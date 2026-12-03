@@ -62,9 +62,9 @@ export default defineConfig([
     extends: [reactHooks.configs.flat['recommended-latest']],
   },
 
-  // Tool configuration files run in Node
+  // Tool configuration files and repository tooling (tools/, S00-C7) run in Node
   {
-    files: ['**/*.config.{js,mjs,ts}'],
+    files: ['**/*.config.{js,mjs,ts}', 'tools/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 ]);

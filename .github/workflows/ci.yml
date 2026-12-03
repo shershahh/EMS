@@ -1,7 +1,11 @@
-# EMS CI foundation (R0 S00-C4; tests added in S00-C5).
+# EMS CI foundation (R0 S00-C4; tests added in S00-C5; security gates added in S00-C7).
 # Runs the repository's own quality gates on the declared toolchain:
 #   Node from .nvmrc, pnpm from package.json "packageManager", locked dependencies.
-# Unit tests (Vitest) and integration tests (Vitest + Testcontainers PostgreSQL) run after build.
+# Unit tests (Vitest) and integration tests (Vitest + Testcontainers PostgreSQL, including the
+# S00-C6 RLS / tenant-isolation suite) run after build.
+# Security gates (R0 LLD §15.3 "dependency" + "security" rows, TEST-059; Blueprint §11.8): secret
+# detection, SAST, dependency audit + SCA, container/IaC configuration scan, each failing the job on
+# a high or critical finding. Scanner images are pinned by digest.
 # No service containers, secrets, caches or deployments.
 name: CI
 
@@ -71,3 +75,63 @@ jobs:
 
       - name: Integration tests (Testcontainers)
         run: pnpm test:integration
+
+  # [LLD-DECISION] Tool choice (S00-C7): R0 LLD §15.3 names gate categories and `pnpm audit`, not tools.
+  # Every scanner runs from a digest-pinned image, so no third-party action code runs with the checkout.
+  security:
+    name: Security gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+      SEMGREP_IMAGE: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+      TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    steps:
+      - name: Checkout (full history for secret detection)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node (version from .nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # TEST-059: the pipeline itself is checked (gates present, blocking, pinned, RLS suite wired).
+      - name: CI policy (TEST-059)
+        run: pnpm test:ci-policy
+
+      # Whole git history; suppressions are exact fingerprints in .gitleaksignore.
+      - name: Secret detection (gitleaks)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
+          "$GITLEAKS_IMAGE" git /repo --redact --no-banner --exit-code 1
+
+      # Scope: .semgrepignore (test code included). ERROR = high severity.
+      - name: SAST (Semgrep)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
+          "$SEMGREP_IMAGE" semgrep scan --metrics off --error --severity ERROR
+          --config p/javascript --config p/typescript --config p/nodejs --config p/github-actions
+
+      - name: Dependency audit (pnpm audit)
+        run: pnpm audit --audit-level high
+
+      - name: Dependency SCA (Trivy)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" "$TRIVY_IMAGE"
+          fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules /repo
+
+      # Dockerfile / Compose / Kubernetes / Terraform misconfiguration. Scanning built images is added
+      # with the first deployable image (none exists in S00).
+      - name: Container and IaC scan (Trivy)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" "$TRIVY_IMAGE"
+          config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules /repo
