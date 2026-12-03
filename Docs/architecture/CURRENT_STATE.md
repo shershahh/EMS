@@ -56,7 +56,8 @@ R1 LLD approved and frozen. Implementation readiness check done: R1-FIRST-IMPLEM
 
 CURRENT TASK:
 R0 implementation S00 Foundation, checkpointed S00-C0 … S00-C10 (resumed by Architecture Owner instruction 2026-12-02; this lifts the
-S00 sequencing pause). CKPT-R0-S00-C1, -C2, -C3 and -C4 COMPLETE; waiting for explicit approval to begin S00-C5.
+S00 sequencing pause). CKPT-R0-S00-C1, -C2, -C3 and -C4 COMPLETE; C4-CLOSURE partially complete (pushed, real CI green; `main` required check
+pending owner admin action). C5 waits for that and for explicit approval.
 (Previous:) None in progress. Awaiting Architecture Owner instruction to resume R0 implementation at S00.
 
 LAST COMPLETED SECTION:
@@ -83,7 +84,8 @@ CKPT-R1-P1 — R1 LLD Part 1: scope (51 features), traceability (REQ-R1-052..118
 migrations 0101–0117, seeds, config namespaces, 102 APIs, R1 error codes. ADRs LLD-R1-ADR-001..005 PROPOSED.
 
 NEXT ACTION:
-S00-C5 — Vitest + Testcontainers Foundation, on explicit approval (Docker required). Then S00-C6 … S00-C10, S01 → S13, R0 release gate, R1 implementation.
+Owner: make `Quality gates` a required status check on `main` (C4-CLOSURE). Then S00-C5 — Vitest + Testcontainers Foundation, on
+explicit approval (Docker required). Then S00-C6 … S00-C10, S01 → S13, R0 release gate, R1 implementation.
 (Superseded 2026-12-02 by the S00 resume instruction:) Architecture Owner instruction to resume R0 implementation at S00 Foundation (R0 LLD §17 row S00), then R0 S01 → S13 and the R0
 release gate; only then R1 implementation (first slice re-evaluated at that point; by dependency it is SLC-R1-01).
 Do not start S00 without that instruction (sequencing decision still stands). Do not start R2a design.
@@ -99,7 +101,7 @@ LAST VERIFIED CHECKPOINT:
 Design baseline checkpoint: CKPT-R0-REM-03 (2026-12-01) + R0 Architecture Owner approval event (2026-12-01).
 
 CHECKPOINTS:
-CKPT-PHASE0-01, CKPT-PHASE0-02, CKPT-PHASE0-03, CKPT-R0-P1, CKPT-R0-P2, CKPT-R0-P3, CKPT-R0-REM-01, CKPT-R0-REM-02, CKPT-R0-REM-03, CKPT-R0-SYNC-01, CKPT-R1-KO-01, CKPT-R1-KO-02, CKPT-R1-P1, CKPT-R1-P2, CKPT-R1-P3, CKPT-R1-P4, CKPT-R1-APPROVAL (historical); CKPT-R0-S00-C0, CKPT-R0-S00-C1, CKPT-R0-S00-C2, CKPT-R0-S00-C3, CKPT-R0-S00-C4 (current)
+CKPT-PHASE0-01, CKPT-PHASE0-02, CKPT-PHASE0-03, CKPT-R0-P1, CKPT-R0-P2, CKPT-R0-P3, CKPT-R0-REM-01, CKPT-R0-REM-02, CKPT-R0-REM-03, CKPT-R0-SYNC-01, CKPT-R1-KO-01, CKPT-R1-KO-02, CKPT-R1-P1, CKPT-R1-P2, CKPT-R1-P3, CKPT-R1-P4, CKPT-R1-APPROVAL (historical); CKPT-R0-S00-C0, CKPT-R0-S00-C1, CKPT-R0-S00-C2, CKPT-R0-S00-C3, CKPT-R0-S00-C4, CKPT-R0-S00-C4-CLOSURE (current, partially complete)
 
 FILES CREATED:
 Docs/master/EMS_LLD_R0_v1.0.md
@@ -169,6 +171,9 @@ are green. Still absent: CI, tests, DB/migrations, infra, telemetry. 0 commits.
 Repository evidence (2026-12-03, CKPT-R0-S00-C4): GitHub Actions workflow `.github/workflows/ci.yml` (PR + push to `main`, read-only,
 SHA-pinned actions, Node from `.nvmrc`, pnpm from `packageManager`, frozen install → lint → format:check → typecheck → build). Verified
 locally only: no git remote and 0 commits, so CI has never run on GitHub. Still absent: tests, DB/migrations, infra, telemetry.
+Repository evidence (2026-12-03, CKPT-R0-S00-C4-CLOSURE): origin https://github.com/shershahh/EMS.git (public, default `main`);
+initial commit `bea3bd7` pushed; GitHub Actions run 47125210175 SUCCESS, check-run `Quality gates`. `main` NOT yet protected
+(required check pending an owner admin action). `Docs/` stored byte-for-byte (`.gitattributes` `Docs/** -text`).
 
 LAST SESSION SUMMARY:
 R0 LLD generated (Sections 1–20): 65 DB catalog entries (64 logical tables, 157 physical DDL objects), 69 APIs,
