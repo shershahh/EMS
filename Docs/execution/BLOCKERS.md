@@ -6,7 +6,8 @@ None. (Phase 0, 2026-12-01, re-checked at decision closure and at R0 LLD complet
 
 ## Gating items (not blockers to starting R0 implementation slice S00; they gate a later slice, S00 completion, production use or R0 exit)
 
-Re-validated 2026-12-03 (CKPT-R0-S00-C4-CLOSURE): one new external gate, not a design blocker — `main` has no required status check (no protection, no rulesets); making check `Quality gates` required needs a repository-admin action by the owner (LLD §17 S00 completion criterion "CI gates required on `main`"). It gates the start of S00-C5 by instruction. BLK-R1-01 unchanged.
+Re-validated 2026-12-03 (CKPT-R0-S00-C4-FINAL-CLOSURE): the external gate below is RESOLVED — ruleset `protect-main` (active, `main`) requires status check `Quality gates` (integration 15368, GitHub Actions); verified via the public rules API. No open S00 gate from C4. Docker (not installed) is a C5 readiness condition, not a blocker. BLK-R1-01 unchanged.
+Re-validated 2026-12-03 (CKPT-R0-S00-C4-CLOSURE, RESOLVED 2026-12-03): one new external gate, not a design blocker — `main` has no required status check (no protection, no rulesets); making check `Quality gates` required needs a repository-admin action by the owner (LLD §17 S00 completion criterion "CI gates required on `main`"). It gates the start of S00-C5 by instruction. BLK-R1-01 unchanged.
 Re-validated 2026-12-02 (CKPT-R0-S00-C1): no new blocker. The repository is now a git repo with a pnpm/Turborepo skeleton (no commit yet); BLK-R1-01 stays OPEN (it clears at the R0 release gate). Environment note, not a blocker: Docker is not installed and is needed from S00-C5.
 Re-validated 2026-12-02 (CKPT-R0-SYNC-01): no change.
 Re-validated 2026-12-02 (CKPT-R1-KO-01): no change. The pause of S00 implementation for R1 LLD design is an Architecture Owner **sequencing decision**, not a blocker, and is deliberately not listed here (see `NEXT_ACTIONS.md`). R1 design kickoff Turn 1 found no Tier-1 blocker.
