@@ -57,8 +57,11 @@ R1 LLD approved and frozen. Implementation readiness check done: R1-FIRST-IMPLEM
 CURRENT TASK:
 R0 implementation S00 Foundation, checkpointed S00-C0 … S00-C10 (resumed by Architecture Owner instruction 2026-12-02; this lifts the
 S00 sequencing pause). CKPT-R0-S00-C1, -C2, -C3 COMPLETE; C4 CLOSED (2026-12-03, CKPT-R0-S00-C4-FINAL-CLOSURE: implementation, real CI, operational
-closure and `main` required check `Quality gates` all verified). C5 (Vitest + Testcontainers foundation) IMPLEMENTED on branch
-`s00-c5-test-infrastructure`, verified locally; PR CI evidence + owner merge pending (2026-12-03, CKPT-R0-S00-C5).
+closure and `main` required check `Quality gates` all verified). C5 CLOSED (PR #2 merged as `5871934`; `main` CI run 47151578859
+`Quality gates` SUCCESS incl. unit + integration steps; verified via public GitHub API at CKPT-R0-S00-C6). C6 (RLS + transaction-local
+tenant-context verification foundation, test-only) IMPLEMENTED on branch `s00-c6-rls-tenanttx`, verified locally; PR CI evidence + owner
+merge pending (2026-12-03, CKPT-R0-S00-C6). Production TenantTx stays S01 (R0 LLD §17).
+(Previous: C5 IMPLEMENTED on branch `s00-c5-test-infrastructure`, PR CI + merge pending.)
 (Previous: C5 READY — PENDING DOCKER; Docker Desktop now installed and verified.)
 (Previous: C4-CLOSURE partially complete — `main` required check pending owner admin action; resolved.)
 (Previous:) None in progress. Awaiting Architecture Owner instruction to resume R0 implementation at S00.
@@ -87,7 +90,9 @@ CKPT-R1-P1 — R1 LLD Part 1: scope (51 features), traceability (REQ-R1-052..118
 migrations 0101–0117, seeds, config namespaces, 102 APIs, R1 error codes. ADRs LLD-R1-ADR-001..005 PROPOSED.
 
 NEXT ACTION:
-Owner reviews and merges the S00-C5 PR (`s00-c5-test-infrastructure` → `main`, required check `Quality gates`). Then S00-C6 on
+Owner reviews and merges the S00-C6 PR (`s00-c6-rls-tenanttx` → `main`, required check `Quality gates`). Then S00-C7 on explicit
+approval. Then S00-C8 … S00-C10, S01 → S13, R0 release gate, R1 implementation.
+(Superseded 2026-12-03 by CKPT-R0-S00-C6:) Owner reviews and merges the S00-C5 PR (`s00-c5-test-infrastructure` → `main`, required check `Quality gates`). Then S00-C6 on
 explicit approval. Then S00-C7 … S00-C10, S01 → S13, R0 release gate, R1 implementation.
 (Superseded 2026-12-03 by CKPT-R0-S00-C5:) S00-C5 — Vitest + Testcontainers Foundation, on explicit approval (Docker required).
 (Superseded 2026-12-02 by the S00 resume instruction:) Architecture Owner instruction to resume R0 implementation at S00 Foundation (R0 LLD §17 row S00), then R0 S01 → S13 and the R0
@@ -105,7 +110,7 @@ LAST VERIFIED CHECKPOINT:
 Design baseline checkpoint: CKPT-R0-REM-03 (2026-12-01) + R0 Architecture Owner approval event (2026-12-01).
 
 CHECKPOINTS:
-CKPT-PHASE0-01, CKPT-PHASE0-02, CKPT-PHASE0-03, CKPT-R0-P1, CKPT-R0-P2, CKPT-R0-P3, CKPT-R0-REM-01, CKPT-R0-REM-02, CKPT-R0-REM-03, CKPT-R0-SYNC-01, CKPT-R1-KO-01, CKPT-R1-KO-02, CKPT-R1-P1, CKPT-R1-P2, CKPT-R1-P3, CKPT-R1-P4, CKPT-R1-APPROVAL (historical); CKPT-R0-S00-C0, CKPT-R0-S00-C1, CKPT-R0-S00-C2, CKPT-R0-S00-C3, CKPT-R0-S00-C4, CKPT-R0-S00-C4-CLOSURE, CKPT-R0-S00-C4-FINAL-CLOSURE (C4 CLOSED), CKPT-R0-S00-C5 (current; implemented, PR pending merge)
+CKPT-PHASE0-01, CKPT-PHASE0-02, CKPT-PHASE0-03, CKPT-R0-P1, CKPT-R0-P2, CKPT-R0-P3, CKPT-R0-REM-01, CKPT-R0-REM-02, CKPT-R0-REM-03, CKPT-R0-SYNC-01, CKPT-R1-KO-01, CKPT-R1-KO-02, CKPT-R1-P1, CKPT-R1-P2, CKPT-R1-P3, CKPT-R1-P4, CKPT-R1-APPROVAL (historical); CKPT-R0-S00-C0, CKPT-R0-S00-C1, CKPT-R0-S00-C2, CKPT-R0-S00-C3, CKPT-R0-S00-C4, CKPT-R0-S00-C4-CLOSURE, CKPT-R0-S00-C4-FINAL-CLOSURE (C4 CLOSED), CKPT-R0-S00-C5 (CLOSED: merged, `main` CI green), CKPT-R0-S00-C6 (current; implemented, PR pending merge)
 
 FILES CREATED:
 Docs/master/EMS_LLD_R0_v1.0.md
@@ -186,6 +191,15 @@ Testcontainers 12.2.2 PostgreSQL `postgres:16.16-alpine` (random host port, modu
 `pg` 8.23.1 for the connectivity check only. Root `test` / `test:unit` / `test:integration` via Turbo; CI `Quality gates` runs unit
 and integration tests after build on the runner's own Docker (no service containers). Still absent: schema, migrations, Prisma, RLS,
 TenantTx, Redis/PgBouncer/MinIO/ClamAV/KMS containers, infra, telemetry.
+Repository evidence (2026-12-03, CKPT-R0-S00-C6): test-only, under `packages/db/test` (nothing in `src`, no migration, no new dependency,
+CI workflow unchanged — its existing unit/integration steps collect the new files). Fixture applied to the throwaway container copies
+the frozen R0 LLD §6.2.1 contract: roles `migrator` (owner) and `app_rw` (NOSUPERUSER NOBYPASSRLS, random per-run password), schema
+`app`, `app.current_tenant()`, ENABLE + FORCE RLS, `tenant_isolation` template policy, PK `(tenant_id, id)` and a composite FK, on
+test-only tables `app.c6_probe` / `app.c6_probe_child`. Harness `withTenantContext` (`pg`) binds `set_config('app.current_tenant', $1,
+true)` after UUID validation; it mirrors, and is not, the S01 Prisma `tenantTx`. 22 integration tests (contract shape; A/B read,
+mutation, insert and FK isolation; fail-closed unset/''/invalid context; owner bound by FORCE; context cleanup on commit, rollback and
+DB error on a reused backend; 60 interleaved A/B transactions on a 3-connection pool) + 7 unit tests. 7 deliberate breaks each turned
+the suite red and were restored byte-exactly. Still absent: production schema/migrations, Prisma, production TenantTx, PgBouncer.
 
 LAST SESSION SUMMARY:
 R0 LLD generated (Sections 1–20): 65 DB catalog entries (64 logical tables, 157 physical DDL objects), 69 APIs,
@@ -363,4 +377,4 @@ Status values: `CLOSED` (decided per user instruction), `ACCEPTED` (Phase 0 temp
 | R1-P3-PATCH (R1 in-document patches) | 01–04 (§18.2) | 05 | — |
 | CONF-R1 / ERRATA-R1 | none new | CONF-R1-03 / ERRATA-R1-01 | — |
 | BLK-R1 | 01 (R1 implementation gate) | 02 | — |
-| Checkpoints | CKPT-PHASE0-01..03, CKPT-R0-P1..P3, CKPT-R0-REM-01..03, CKPT-R0-SYNC-01, CKPT-R1-KO-01..02, CKPT-R1-P1..P4, CKPT-R1-APPROVAL | S00 is checkpointed as CKPT-R0-S00-C0..C10 (C0–C5 used; next CKPT-R0-S00-C6), used in place of the reserved CKPT-R0-IMPL-S00; CKPT-R0-SYNC-02 (state sync) | — |
+| Checkpoints | CKPT-PHASE0-01..03, CKPT-R0-P1..P3, CKPT-R0-REM-01..03, CKPT-R0-SYNC-01, CKPT-R1-KO-01..02, CKPT-R1-P1..P4, CKPT-R1-APPROVAL | S00 is checkpointed as CKPT-R0-S00-C0..C10 (C0–C6 used; next CKPT-R0-S00-C7), used in place of the reserved CKPT-R0-IMPL-S00; CKPT-R0-SYNC-02 (state sync) | — |
