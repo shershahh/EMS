@@ -1,0 +1,34 @@
+# EMS — Blockers
+
+## Active Tier-1 blockers
+
+None. (Phase 0, 2026-12-01, re-checked at decision closure and at R0 LLD completion: no item requires fabricating tenant-isolation boundaries, statutory behaviour, destructive security/migration behaviour, or release ownership.)
+
+## Gating items (not blockers to starting R0 implementation slice S00; they gate a later slice, S00 completion, production use or R0 exit)
+
+Re-validated 2026-12-02 (CKPT-R0-S00-C1): no new blocker. The repository is now a git repo with a pnpm/Turborepo skeleton (no commit yet); BLK-R1-01 stays OPEN (it clears at the R0 release gate). Environment note, not a blocker: Docker is not installed and is needed from S00-C5.
+Re-validated 2026-12-02 (CKPT-R0-SYNC-01): no change.
+Re-validated 2026-12-02 (CKPT-R1-KO-01): no change. The pause of S00 implementation for R1 LLD design is an Architecture Owner **sequencing decision**, not a blocker, and is deliberately not listed here (see `NEXT_ACTIONS.md`). R1 design kickoff Turn 1 found no Tier-1 blocker.
+Re-validated 2026-12-02 (CKPT-R1-APPROVAL): no Tier-1 design blocker. R1 design APPROVED/FROZEN. One implementation-gate blocker recorded in the ledger: BLK-R1-01. CONFIG-HIERARCHY row below closed (approved).
+Re-validated 2026-12-02 (CKPT-R1-P3, R1 LLD complete): no Tier-1 blocker. R1 exit depends on OPEN-R1-01, -03, -04, -06, -07, -08 and OPEN-R0-06, -07 (slice gates, R1 LLD §17); Architecture Owner approval of the R1 LLD is the next gate.
+Re-validated 2026-12-02 (CKPT-R1-KO-02): no Tier-1 blocker; R1 open decisions OPEN-R1-04..06 and ADR candidates AD-01..06 are gates for the R1 freeze or R1 exit, not blockers to generating the R1 LLD.
+
+| ID | Item | Blocks | Owner | Deadline |
+|---|---|---|---|---|
+| OPEN-R0-02 | IdP vendor (architecture already decided: managed IdP behind `IdentityProviderPort`) | Final freeze of the IdP vendor adapter (excluded from FC-R0-v1.0) | Abhishek Sharma | Before R0 implementation of slice S07 |
+| OPEN-R0-07 | Super-Admin #2, a distinct human | Production use of two-person approvals (SECURITY_LOCK, storage-migration completion, grace extensions); R0 exit evidence for those flows | Abhishek Sharma | Before R0 exit |
+| OPEN-R0-01 | RPO/RTO approval (Blueprint §11.3 targets are proposals) | R0 exit gate | Abhishek Sharma (business owner) | R0 exit |
+| CONF-R0-20 | SCIM paging exception — PROVISIONAL (not in the R0 approval) | Implementing SCIM list paging (slice S07) | Architecture Owner | before S07 |
+| ~~CONFIG-HIERARCHY~~ | Configuration hierarchy (R0 LLD §6.6) — **APPROVED as written 2026-12-02** (closed; row kept for history) | — | Architecture Owner | closed |
+| ADR-003 spike | PgBouncer/Prisma mode evidence (S00 work item) | S00 completion; freezing the connection configuration — not S00 start | Engineering Owner | R0 implementation week 1 |
+| OPEN-R0-03 | Secret store + observability backend vendors | S00 completion only (secret-store wiring, TEST-060 rotation drill, base dashboards) — not S00 start; email/push vendor gates S11 | Abhishek Sharma + security | before S00 completion |
+| OPEN-R2a-02 | Specialist Compliance Owner and Payroll SME Reviewer, two distinct humans | First statutory rule-set review (DRAFT → REVIEWED) | Abhishek Sharma | Before R2a rule-set work |
+
+Removed at decision closure: OPEN-R0-05 (owners named, `CURRENT_STATE.md`).
+Resolved 2026-12-01: R0-APPROVAL (Architecture Owner approved the R0 LLD, ADR-001..010, FC-R0-v1.0 and CONF-R0-19; CONF-R0-20 and the configuration hierarchy were split out above as PROVISIONAL gates).
+
+## Blocker ledger
+
+| ID | Raised | Severity | Feature | Status | Resolution |
+|---|---|---|---|---|---|
+| BLK-R1-01 | 2026-12-02 | Implementation gate (not a design blocker) | all R1 (SLC-R1-01..15) | OPEN | R1 implementation BLOCKED: repository contains only Docs/ (no code, migrations, DB, infra, tests; not a git repo). R1 LLD §17 global entry gate = R0 release gate. Clears when R0 S00–S13 are implemented and the R0 release gate passes; first R0 step = S00 Foundation (paused by the sequencing decision until the Architecture Owner instructs) |

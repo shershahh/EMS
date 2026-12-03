@@ -1,0 +1,25 @@
+{
+  "name": "@ems/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS web SPA shell (React 19 + Vite + TypeScript 5, per R0 LLD §12). No features in S00-C1.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ems/contracts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}

@@ -1,0 +1,20 @@
+# Normalize line endings to LF in the repository
+* text=auto eol=lf
+
+# Canonical governance documents are stored byte-for-byte (no line-ending
+# normalization): Blueprint, LLDs, frozen contracts and ADRs must not be rewritten.
+Docs/** -text
+
+# Windows scripts keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# Lockfile: no textual merge
+pnpm-lock.yaml -diff merge=binary linguist-generated

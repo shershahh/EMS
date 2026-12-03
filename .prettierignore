@@ -1,0 +1,7 @@
+# Canonical architecture, contracts, ADRs and history: never reformatted by tooling.
+Docs/
+
+# Generated / installed
+pnpm-lock.yaml
+**/dist/
+**/.turbo/

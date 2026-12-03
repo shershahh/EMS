@@ -1,0 +1,23 @@
+{
+  "name": "@ems/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS database package (SQL-first: canonical SQL migrations, Prisma mapping and Gate 1 scanner arrive in later slices; empty shell in S00-C1).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

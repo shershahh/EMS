@@ -1,0 +1,349 @@
+# EMS — CURRENT STATE
+
+```text
+PROJECT:
+EMS (Enterprise Employee Management System)
+
+BLUEPRINT:
+Docs/EMS_Master_Blueprint_v5.1.pdf   (canonical, read-only, 59 pages, dated 1 Dec 2026)
+
+BLUEPRINT VERSION:
+v5.1
+
+GOVERNING PROMPT:
+Docs/prompts/LLD_MASTER_PROMPT.md
+
+CURRENT PHASE:
+R1 DESIGN APPROVED / FROZEN (2026-12-02). Implementation not started anywhere: R1 IMPLEMENTATION BLOCKED until the R0 release gate; R0 implementation PAUSED (sequencing decision below).
+
+CURRENT RELEASE:
+R1 design = APPROVED / FROZEN. R0 = approved, frozen baseline (unchanged). Next executable work = R0 implementation S00.
+
+CURRENT RELEASE STATUS:
+R1 DESIGN = APPROVED / FROZEN (2026-12-02, CKPT-R1-APPROVAL): R1 LLD v1.0 incl. R1-P3-PATCH-01..04; FC-R1-v1.0 FROZEN (provisional portions
+preserved); LLD-R1-ADR-001..005 APPROVED (ADR-004 gated by AD-01 spike before SLC-R1-07).
+R1 IMPLEMENTATION = BLOCKED (BLK-R1-01). R1-FIRST-IMPLEMENTATION-SLICE = NONE.
+(History: design IN_PROGRESS → LLD complete CKPT-R1-P3 → PATCH-04 CKPT-R1-P4 → approved 2026-12-02.)
+R0: ARCHITECTURE APPROVED → BASELINE FROZEN → IMPLEMENTATION READY (implementation not started; intentionally paused).
+
+SEQUENCING DECISION (Architecture Owner, 2026-12-02):
+R1 LLD DESIGN is completed before R0 S00 implementation proceeds. Sequencing only — NOT an R0 architecture change,
+NOT a blocker, NOT a defect. R0 approval, R0 LLD, FC-R0-v1.0 and all DB/API/Event contracts are unchanged.
+  S00 START READINESS      = READY
+  S00 IMPLEMENTATION STATUS = INTENTIONALLY PAUSED/DEFERRED FOR R1 LLD DESIGN
+  S00 COMPLETION           = GATED (OPEN-R0-03 secret store + observability vendors; ADR-003 spike result)
+S00 resumes only on an explicit Architecture Owner instruction after R1 LLD design (or on an explicit override).
+
+ARCHITECTURE OWNER APPROVAL (R0):
+GRANTED — Architecture Owner approval event, 2026-12-01 (explicit in-session approval of the R0 architecture baseline).
+Covers: R0 LLD v1.0, LLD-R0-ADR-001..010, FC-R0-v1.0, CONF-R0-19.
+NOT covered (remain PROVISIONAL): CONF-R0-20 (SCIM paging exception). Configuration hierarchy (R0 LLD §6.6) was NOT covered on 2026-12-01
+and was APPROVED as written by the Architecture Owner on 2026-12-02 together with R1 (R0 LLD text and FC-R0-v1.0 content unchanged).
+OPEN decisions remain OPEN; implementation-time decisions remain implementation-time.
+
+R0 LLD:
+GENERATED — Docs/master/EMS_LLD_R0_v1.0.md v1.0 (Sections 1–20, Parts 1–3)
+
+R0 GENERATION AUTHORIZATION:
+GRANTED by user command "Proceed with R0" (2026-12-01)
+
+R1 GENERATION AUTHORIZATION:
+GRANTED by user command "Proceed with R1" (2026-12-02), after the final pre-generation gate PASSED.
+Authorizes generating the R1 LLD document only — not approving or freezing it, not implementing R0 or R1.
+
+CURRENT SECTION:
+R1 LLD approved and frozen. Implementation readiness check done: R1-FIRST-IMPLEMENTATION-SLICE = NONE (no R0 implementation in repo).
+
+CURRENT TASK:
+R0 implementation S00 Foundation, checkpointed S00-C0 … S00-C10 (resumed by Architecture Owner instruction 2026-12-02; this lifts the
+S00 sequencing pause). CKPT-R0-S00-C1, -C2, -C3 and -C4 COMPLETE; waiting for explicit approval to begin S00-C5.
+(Previous:) None in progress. Awaiting Architecture Owner instruction to resume R0 implementation at S00.
+
+LAST COMPLETED SECTION:
+R0 Sections 1–20 (design, approved). R1: Sections 1–20 (design APPROVED / FROZEN). No implementation exists for R0 or R1.
+
+LAST COMPLETED ITEM:
+CKPT-R1-APPROVAL (2026-12-02) — Architecture Owner approved R1 LLD, LLD-R1-ADR-001..005, CONFIG-HIERARCHY; FC-R1-v1.0 FROZEN; repository
+readiness check: only Docs/ exists (no code, DB, infra, tests; not a git repo) → R1 implementation BLOCKED (BLK-R1-01). Previous item:
+CKPT-R1-P4 — R1-P3-PATCH-04 (HIGH R1-F-16: `StorageFacade.storeGenerated` now drives the unchanged R0 storage lifecycle
+with a real `created_by` user; DB-008/045/048/051 adjusted; EVT-007 `reviewerUserId`; max_bytes 10 MiB / 100 MiB [ASSUMPTION]);
+cleanup of PATCH-01/02/03 references, `leave.attachment` in §6.5; TEST-081/082; TRACEABILITY_MATRIX R1 rows + REQ-R1-052..118.
+Previous item:
+CKPT-R1-P3 — R1 LLD Part 3: §15 tests TEST-001..080 + isolation matrix + gates; §16 ADR-001..005 full text (PROPOSED),
+conflicts (none new), open decisions, risks RK-01..20; §17 slice plan SLC-R1-01..15 + release verification; §18 review
+(HIGH R1-F-01 fixed by R1-P3-PATCH-01: per-policy leave approval definitions; PATCH-02 tickets requester_user_id nullable;
+PATCH-03 billing-owner emails via control-plane EmailPort); §19 compatibility (no R0 conflict); §20 FC-R1-v1.0
+FROZEN-PENDING-APPROVAL. Previous item:
+CKPT-R1-P2 — R1 LLD Part 2: §8 locking (advisory key catalog, aggregates, intent→call→persist), §9 events EVT-001..033 +
+jobs JOB-001..029 + fair-share dispatch, §10 cache, §11 workflows/notifications/files/search/integrations, §12 PWA + billing
+precision, §13 R1 permission catalog (no new scope/role), classification, threats LLD-R1-SEC-001..019, audit, §14 SLOs/
+resilience/DR (runbooks RB-R1-01..05)/deployment. Previous item:
+CKPT-R1-P1 — R1 LLD Part 1: scope (51 features), traceability (REQ-R1-052..118, TRC-R1-001..051), architecture,
+11 domains + state machines, full DDL (83 DB catalog entries, 82 tables, 247 physical objects), isolation proof,
+migrations 0101–0117, seeds, config namespaces, 102 APIs, R1 error codes. ADRs LLD-R1-ADR-001..005 PROPOSED.
+
+NEXT ACTION:
+S00-C5 — Vitest + Testcontainers Foundation, on explicit approval (Docker required). Then S00-C6 … S00-C10, S01 → S13, R0 release gate, R1 implementation.
+(Superseded 2026-12-02 by the S00 resume instruction:) Architecture Owner instruction to resume R0 implementation at S00 Foundation (R0 LLD §17 row S00), then R0 S01 → S13 and the R0
+release gate; only then R1 implementation (first slice re-evaluated at that point; by dependency it is SLC-R1-01).
+Do not start S00 without that instruction (sequencing decision still stands). Do not start R2a design.
+(Superseded:) Architecture Owner reviews and explicitly approves (or requests changes to) EMS_LLD_R1_v1.0.md, LLD-R1-ADR-001..005,
+FC-R1-v1.0 and the CONFIG-HIERARCHY decision. Do not implement; do not start S00 without explicit instruction.
+After approval: FC-R1-v1.0 -> FROZEN; then 'Proceed with R2a' (design) or an R0 S00 instruction, as the owner decides.
+(Superseded:) Generate R1 LLD Part 3 — Sections 15–20 (testing/CI incl. TEST-001..080, ADR full text LLD-R1-ADR-001..005, conflicts/
+open decisions/risks incl. RK-17, execution plan SLC-R1-01..15, principal architect review, cross-release compatibility,
+FC-R1-v1.0 snapshot as FROZEN-PENDING-APPROVAL) — appending to Docs/master/EMS_LLD_R1_v1.0.md, without repeating Sections 1–14. Nothing in R1 is approved or frozen. Do not start S00.
+
+LAST VERIFIED CHECKPOINT:
+2026-12-02 / CKPT-R1-APPROVAL (R1 design approved/frozen; no R0 contract change). Previous: CKPT-R1-P4.
+Design baseline checkpoint: CKPT-R0-REM-03 (2026-12-01) + R0 Architecture Owner approval event (2026-12-01).
+
+CHECKPOINTS:
+CKPT-PHASE0-01, CKPT-PHASE0-02, CKPT-PHASE0-03, CKPT-R0-P1, CKPT-R0-P2, CKPT-R0-P3, CKPT-R0-REM-01, CKPT-R0-REM-02, CKPT-R0-REM-03, CKPT-R0-SYNC-01, CKPT-R1-KO-01, CKPT-R1-KO-02, CKPT-R1-P1, CKPT-R1-P2, CKPT-R1-P3, CKPT-R1-P4, CKPT-R1-APPROVAL (historical); CKPT-R0-S00-C0, CKPT-R0-S00-C1, CKPT-R0-S00-C2, CKPT-R0-S00-C3, CKPT-R0-S00-C4 (current)
+
+FILES CREATED:
+Docs/master/EMS_LLD_R0_v1.0.md
+Docs/master/EMS_R1_Design_Kickoff.md (CKPT-R1-KO-01; pre-LLD analysis, not an LLD)
+Docs/master/EMS_R1_Design_Kickoff_Turn2.md (CKPT-R1-KO-02; pre-LLD analysis, not an LLD)
+Docs/master/EMS_LLD_R1_v1.0.md (CKPT-R1-APPROVAL; Sections 1–20 incl. R1-P3-PATCH-01..04; APPROVED / FROZEN 2026-12-02)
+(Phase 0 files unchanged in location: architecture/, execution/, contracts/, decisions/, traceability/,
+ quality/ incl. quality/EMS_Phase0_Readiness_Audit.md, master/EMS_LLD_Master_Index.md)
+
+FILES MODIFIED (R0 generation and remediations CKPT-R0-REM-01..03):
+architecture/CURRENT_STATE.md, execution/progress.md, execution/NEXT_ACTIONS.md, execution/BLOCKERS.md,
+contracts/FROZEN_CONTRACTS.md, contracts/DB_CONTRACTS.md, contracts/API_CONTRACTS.md, contracts/EVENT_CONTRACTS.md,
+decisions/ADR-INDEX.md, traceability/TRACEABILITY_MATRIX.md, master/EMS_LLD_Master_Index.md, quality/ARCHITECTURE_AUDIT.md.
+quality/ERRATA.md (ERRATA-R0-03, ERRATA-R0-04 and follow-ups). Blueprint and master prompt untouched.
+CKPT-R0-SYNC-01 (2026-12-02) also touched architecture/ARCHITECTURE.md (status lines only).
+
+LATEST FROZEN CONTRACT VERSION:
+FC-R0-v1.0 — FROZEN (approved 2026-12-01). Changes only via ADR + compatibility analysis + new snapshot.
+FC-R1-v1.0 — FROZEN (2026-12-02, Architecture Owner approval; R1 LLD §20). Provisional portions: OPEN-R1-07 (BILLABLE-1 exit clause),
+OPEN-R1-08 (competitor import templates), OPEN-R1-02 (entitlement codes), OPEN-R1-04 (GST values/rounding rule), OPEN-R0-06 (retention values).
+Not frozen: IdP vendor adapter (OPEN-R0-02), ADR-003 mode selection (spike), SCIM paging exception CONF-R0-20 (PROVISIONAL).
+Configuration hierarchy (R0 §6.6): APPROVED 2026-12-02.
+
+LATEST ADR:
+LLD-R0-ADR-010 (ADR-001..010 APPROVED 2026-12-01; ADR-003 mode selection pending spike; ADR-009 vendor OPEN-R0-02)
+LLD-R1-ADR-001..005 — APPROVED 2026-12-02 (ADR-004 implementation-gated by the AD-01 spike before SLC-R1-07); allocated at CKPT-R1-P1 (001 billing control plane = AD-03; 002 ticket engine =
+AD-05; 003 outbound webhooks = AD-06; 004 PostGIS `ext` = AD-01; 005 ledger/punch partitioning = AD-02). AD-04 is an LLD-decision.
+
+OPEN DECISIONS:
+OPEN-R0-01, OPEN-R0-02 (vendor only), OPEN-R0-03, OPEN-R0-06, OPEN-R0-07,
+OPEN-R1-01 … OPEN-R1-08 (07, 08 slice-gated), OPEN-R2a-01, OPEN-R2a-02
+
+CLOSED DECISIONS:
+OPEN-R0-04 (KMS CMK architecture), OPEN-R0-05 (owners named; residuals moved to OPEN-R0-07, OPEN-R2a-02),
+CONFIG-HIERARCHY (R0 §6.6 approved as written, 2026-12-02)
+
+ACTIVE CONFLICTS:
+CONF-R0-20 (PROVISIONAL — Architecture Owner decision before S07). Configuration hierarchy: APPROVED 2026-12-02 (S06 no longer gated by it).
+
+CONFLICTS (full register):
+CONF-R0-01 … CONF-R0-18, CONF-R1-01, CONF-R1-02, CONF-R5-01 — RESOLVED/ACCEPTED (register below).
+CONF-R0-19 (KMS keys: no root key, independent KEK-A/KEK-B, multi-Region replicas) and CONF-R0-20 (SCIM RFC 7644
+paging as protocol-boundary exception) — corrected by ERRATA-R0-03/04 (CKPT-R0-REM-01), gate-reviewed at CKPT-R0-REM-02;
+CONF-R0-19 APPROVED via LLD-R0-ADR-010 (2026-12-01); CONF-R0-20 PROVISIONAL (not included in the R0 approval).
+
+ACTIVE BLOCKERS:
+none Tier-1 (design). Implementation gate: BLK-R1-01 (R1 implementation blocked until the R0 release gate; no R0 code exists).
+
+TRACEABILITY STATUS:
+221/221 feature-level REQ IDs. R0: 14/14 features design-traced (TRC-R0-001..048, REQ-R0-015..062, 73 test IDs),
+status IN_PROGRESS (designed, not implemented). R1–R5: PLANNED.
+
+IMPLEMENTATION READINESS:
+R0: READY (technical) — S00 START READINESS = READY; S00 IMPLEMENTATION STATUS = INTENTIONALLY PAUSED/DEFERRED FOR
+R1 LLD DESIGN (Architecture Owner sequencing decision 2026-12-02). First slice S00 Foundation (R0 LLD §17). S00 completion: GATED by OPEN-R0-03
+(secret store + observability backend vendors: secret-store wiring, TEST-060 drill, base dashboards) and the ADR-003
+spike result (an S00 work item). Detail: NEXT_ACTIONS.md "S00 gate semantics". R1: DESIGN APPROVED / FROZEN; IMPLEMENTATION BLOCKED (BLK-R1-01) — R1-FIRST-IMPLEMENTATION-SLICE = NONE.
+Repository evidence (2026-12-02): only Docs/ exists; no monorepo, no migrations, no DB, no infra, no tests, no git repository.
+Repository evidence (2026-12-02, CKPT-R0-S00-C1): git repository initialised (branch `main`, no commit); pnpm 12.25.1 workspace + Turborepo
+2.11.13; shells `apps/web` (React 19 + Vite 8 + TS 5), `packages/contracts`, `packages/db` (empty, SQL-first placeholder). Typecheck and
+build pass. Still absent: lint, CI, tests, DB/migrations, infra, telemetry. Node baseline: 26 (Active LTS).
+Repository evidence (2026-12-02, CKPT-R0-S00-C2): library packages compile NodeNext and export a `default` condition (consumable by Node
+CJS `require` and ESM `import`); web stays Bundler; no ambient types; still 0 commits.
+Repository evidence (2026-12-02, CKPT-R0-S00-C3): `pnpm lint` (ESLint 10, typescript-eslint, react-hooks; package boundaries
+enforced by `no-restricted-imports`, proven by a reverted negative test) and `pnpm format` / `format:check` (Prettier; `Docs/` excluded)
+are green. Still absent: CI, tests, DB/migrations, infra, telemetry. 0 commits.
+Repository evidence (2026-12-03, CKPT-R0-S00-C4): GitHub Actions workflow `.github/workflows/ci.yml` (PR + push to `main`, read-only,
+SHA-pinned actions, Node from `.nvmrc`, pnpm from `packageManager`, frozen install → lint → format:check → typecheck → build). Verified
+locally only: no git remote and 0 commits, so CI has never run on GitHub. Still absent: tests, DB/migrations, infra, telemetry.
+
+LAST SESSION SUMMARY:
+R0 LLD generated (Sections 1–20): 65 DB catalog entries (64 logical tables, 157 physical DDL objects), 69 APIs,
+22 events, 25 jobs, 15 threats, 73 tests, 10 ADRs (PROPOSED at generation; APPROVED 2026-12-01), CONF-R0-19/20, P3-PATCH-01/02, snapshot FC-R0-v1.0.
+Remediations: REM-01 (KMS semantics, SCIM RFC 7644 paging, DB count, config PROVISIONAL; ERRATA-R0-03/04),
+REM-02 (multi-Region destruction flow, ADR-010, audit ledger), REM-03 (KMS deletion phases, MRK = selected
+implementation not Blueprint mandate, state refresh). Then: Architecture Owner approved R0 (2026-12-01); FC-R0-v1.0 FROZEN; CONF-R0-20 and configuration hierarchy stay PROVISIONAL.
+2026-12-02 (CKPT-R0-SYNC-01): memory layer validated against the R0 LLD; stale pre-approval wording reconciled in
+ARCHITECTURE.md, ADR-INDEX.md, ERRATA.md, EVENT_CONTRACTS.md, FROZEN_CONTRACTS.md, BLOCKERS.md, progress.md,
+TRACEABILITY_MATRIX.md and this file. No design, contract, decision or ID change; no code exists in the workspace yet.
+2026-12-02 (CKPT-R1-KO-01): Architecture Owner decided R1 LLD design before R0 S00 implementation (sequencing only).
+R1 kickoff Turn 1: R1 scope 51/51 features verified against Blueprint §8.3 p38 and §14 pp52-58 (word coordinates; all
+P1; dependencies match TRACEABILITY_MATRIX); R0→R1 dependency map and frozen-contract impact recorded in
+Docs/master/EMS_R1_Design_Kickoff.md. No frozen contract changed; no confirmed frozen-contract conflict; no new stable IDs.
+
+2026-12-02 (CKPT-R1-KO-02): kickoff Turn 2 complete — 10 new R1 modules, candidate tables, W-1 resolved to candidate
+AD-01 (PostGIS in dedicated `ext` schema, no search_path change), 6 ADR candidates (AD-01..06), new OPEN-R1-04..06,
+16 risks (RK-01..16, working IDs), slices SLC-R1-01..15, freeze plan for FC-R1-v1.0. Turn 1 scope error corrected
+(GSP e-invoice/credit notes = BL-05, TDS receivable = BL-06, R2a; Stripe = BL-10, R3). R1 NOT approved, NOT frozen.
+
+2026-12-02 (pre-generation gate, PASS): SLC-R1-08 dependency on SLC-R1-05 added; AD-04 → LLD-decision; AD-06 narrowed;
+Prisma/PostGIS assumption recorded. Then "Proceed with R1".
+2026-12-02 (CKPT-R1-P1): R1 LLD Part 1 written (Sections 1–7). New: OPEN-R1-07 (billable treatment of exited employees
+when the tenant has no payroll), OPEN-R1-08 (competitor import formats for the R1 exit criterion); btree_gin added to the
+`ext` schema with PostGIS (ADR-004) so GIN indexes lead with tenant_id; module count corrected to 11. No R0 change.
+
+2026-12-02 (CKPT-R1-P2): R1 LLD Part 2 written (Sections 8–14). Additive items recorded in its checkpoint: upload purpose
+`leave.attachment`, `StorageFacade.storeGenerated`, kernel `EgressClient`, config `core_hr.directory.show_work_email`,
+template `inbox.daily_digest`. No new R0 scope/role/queue/actor/capability. No R0 change.
+
+2026-12-02 (CKPT-R1-P3): R1 LLD Part 3 written (Sections 15–20). Review found 1 HIGH design defect (leave approval
+graphs under one workflow definition) fixed in-document by R1-P3-PATCH-01; PATCH-02/03 MEDIUM. R1 LLD COMPLETE, DRAFT.
+
+2026-12-02 (CKPT-R1-P4): final approval-readiness check found 1 HIGH (R1-F-16, R0 storage lifecycle bypass) → fixed by
+R1-P3-PATCH-04 with consistency cleanup and registry parity. No LLD correction outstanding; R1 ready for human approval.
+
+2026-12-02 (CKPT-R1-APPROVAL): Architecture Owner approved R1 (LLD, ADR-001..005, FC-R1-v1.0) and CONFIG-HIERARCHY. Readiness check:
+R1 IMPLEMENTATION = BLOCKED (BLK-R1-01): the repository contains only Docs/ — no code, migrations, database, infrastructure or tests exist and the folder is not a git repository. Every R1 slice needs R0 code/DB/runtime/test foundations, and the approved R1 LLD §17 global entry gate requires the R0 release gate (S00–S13). Prerequisite: complete R0 implementation S00 → S13, starting with S00 Foundation (currently paused by the 2026-12-02 sequencing decision; resumes only on Architecture Owner instruction).
+
+RESUME INSTRUCTION (supersedes the branches below while the sequencing decision stands):
+0. Run the Session Start protocol (step 1 below). Then read Docs/master/EMS_LLD_R1_v1.0.md §1, §16–§20 and the
+   CKPT-R1-P3 block + Session Handoff Manifest at its end (plus the two kickoff files for background). Do not start S00.
+   R1 is APPROVED / FROZEN. Never regenerate R0 or R1 sections; changes go through ERRATA-R1/ERRATA-R0 + ADR + new snapshot.
+   Next executable work is R0 S00 — only on Architecture Owner instruction. R1 implementation waits for the R0 release gate (BLK-R1-01). Allocate from the "Next free" column below; IDs already allocated in Part 1 are used, not re-allocated.
+
+RESUME INSTRUCTION (R0 baseline, kept for reference):
+1. Run the Session Start protocol (prompt §10): read this file, progress.md, FROZEN_CONTRACTS.md, ADR-INDEX.md,
+   TRACEABILITY_MATRIX.md, ERRATA.md, EMS_LLD_Master_Index.md and Docs/master/EMS_LLD_R0_v1.0.md
+   (Sections 2.4, 16, 17, 19, 20 at minimum).
+2. R0 is APPROVED and FROZEN. Do nothing new until the user gives one of the two commands below.
+   Branch A — user instructs R0 implementation: start slice S00 Foundation (R0 LLD §17 row S00): monorepo, CI gates,
+   lint rules, OTel bootstrap + collector, ADR-003 PgBouncer/Prisma spike; tests TEST-055, 057, 059, 061. Do not
+   redesign frozen tables/APIs/events. Vendor-dependent S00 items wait for OPEN-R0-03.
+   Branch B — user types exactly "Proceed with R1": do step 3.
+3. (Branch B only) re-read Blueprint §2.4-2.5, §4, §6.1-6.7, §8.3 (R1 row), §8.5, §11, §12.2, §14 (R1 rows) and generate
+   Docs/master/EMS_LLD_R1_v1.0.md Sections 1–20 for the 51 R1 features, consuming FC-R0-v1.0 without changing it
+   (any change needs ADR + compatibility analysis + new snapshot).
+   Start ID allocation at REQ-R1-052, LLD-R1-*-001, CONF-R1-03, OPEN-R1-07 (04..06 allocated at CKPT-R1-KO-02), ERRATA-R1-01, BLK-R1-01 (ERRATA-R0 next free: 05).
+4. Do not regenerate Phase 0 or R0. Do not modify the Blueprint.
+```
+
+## Governance (OPEN-R0-05 closed 2026-12-01)
+
+Roles come from Blueprint §10.1 p43 (Compliance Owner, Payroll SME Reviewer, Engineering Owner), §11.11 p47 (architecture owner approves ADRs), §12.4 p49 (product owner) and §2.1 p20 (Super-Admin two-person approval). Primary governance authority: **Abhishek Sharma**.
+
+| Role | Blueprint ref | Owner | Status |
+|---|---|---|---|
+| Architecture Owner | §1 p14, §11.11 p47 | Abhishek Sharma | CLOSED |
+| Product Owner | §12.4 p49 | Abhishek Sharma | CLOSED |
+| Engineering Owner | §10.1 p43 | Abhishek Sharma | CLOSED |
+| Compliance Owner | §8.6 p39 ("assigned from R0"), §10.1 p43 | Interim owner: Abhishek Sharma; permanent/specialist owner: OPEN-DECISION (OPEN-R2a-02) | INTERIM — OPEN |
+| Payroll SME Reviewer | §10.1 p43 | Interim owner: Abhishek Sharma; permanent/specialist owner: OPEN-DECISION (OPEN-R2a-02) | INTERIM — OPEN |
+| Super-Admin #1 | §2.1 p20 | Abhishek Sharma | CLOSED |
+| Super-Admin #2 | §2.1 p20 | OPEN-DECISION (OPEN-R0-07) — must be a distinct human | OPEN |
+| Tenant Payroll Owner | §10.1 p43, §7.10 p36 | Tenant-side role, named per tenant; not a platform owner | N/A |
+
+Governance constraints [DERIVED]:
+- [BP] §10.1 p43 assigns the Payroll SME Reviewer the "Independent second review of every rule-set change" and the Compliance Owner "Owns rule-set content … and certification sign-off" (row mapping verified from PDF word coordinates, 2026-12-01; plain-text extraction shifts the rows). [BP] §10.2 p43 step 3: "two people approve (author and reviewer must differ)". One person holding both the Compliance Owner and Payroll SME roles cannot satisfy that. Acceptable now because no statutory rule-set change happens before R2a; two distinct humans are required before the first rule-set moves DRAFT → REVIEWED (OPEN-R2a-02).
+- Two-person Super-Admin approvals (§2.1 SECURITY_LOCK, §3.4.7 storage-migration completion, §4.6 grace extensions) cannot be exercised in production until Super-Admin #2 is named (OPEN-R0-07). The R0 design still builds the two-person flow.
+- §12.4 priority changes need product owner *and* architecture owner approval; both are currently the same person, so the approval collapses to one signature. Recorded as a governance risk, not a blocker.
+- AI/Claude agents are **execution actors only**: they prepare artifacts, proposals, tests, ADR drafts, migrations and analysis. They hold no governance, approval, compliance, legal, product-owner or Super-Admin authority, and are never nominated as Super-Admin #2.
+
+## Decision register (Phase 0 closure, 2026-12-01)
+
+Status values: `CLOSED` (decided per user instruction), `ACCEPTED` (Phase 0 temporary resolution carried forward), `OPEN`.
+
+| ID | Final disposition | Tag | Status | ADR |
+|---|---|---|---|---|
+| CONF-R0-01 | Tenant GUC is `app.current_tenant`, read as `NULLIF(current_setting('app.current_tenant', true), '')::uuid`; never `app.tenant_id` | [BP] §1.1 p15 | CLOSED | No |
+| CONF-R0-02 | Money is `NUMERIC(15,4)` line / `NUMERIC(20,4)` aggregate in PostgreSQL, `decimal.js` in the application, `MoneyString` across APIs/contracts; no bigint minor units | [BP] §1.3 p16 | CLOSED | No |
+| CONF-R0-03 | Composite indexes on tenant tables lead with `tenant_id` by default; a justified exception carries a written query-pattern rationale and an ADR approved by the architecture owner where performance-sensitive | [BP-CONSTRAINT] §1.1 p15 + [LLD-DECISION] exception path | CLOSED | Per exception only |
+| CONF-R0-04 | Tenant-plane tables: mandatory ENABLE+FORCE RLS + TenantTx. `control` schema: explicit, narrow allowlist, no `app_rw` grants, read via `platform_ro` / control-plane role only. No `BYPASSRLS` anywhere | [DERIVED] §1.1 p14-15, Gate 1 p50 | CLOSED | Yes |
+| CONF-R0-05 | TenantTx ≤ 5 s is the invariant; no 60 s TenantTx profile. Payroll calculation runs outside any DB transaction; only short read/persist/state-transition TenantTx; no network calls inside a transaction. Supersedes the Phase 0 temporary decision (ERRATA-R0-01) | [BP] §1.1 p15 "MUST NOT … 5 seconds"; [CONFLICT] with §1.1 p15 60 s statement_timeout sentence, resolved by the MUST | CLOSED | Yes |
+| CONF-R0-06 | Outbox relay: short claim/lease TenantTx → commit → publish → separate short ack TenantTx → idempotent retry; per-aggregate ordering preserved; never publish while a transaction is open; no `BYPASSRLS`. Refines the Phase 0 decision (ERRATA-R0-02) | [DERIVED] §1.2 p15 + [LLD-DECISION] | CLOSED | Yes |
+| CONF-R0-07 | SCIM, signed one-tap deep links, API keys, biometric device credentials: verified credential → `tenant_id` through a control-plane mapping; fail closed on miss; never inferred | [DERIVED] §1.1 p14 | CLOSED | Yes |
+| CONF-R0-08 | R0 ships the S3-compatible ap-south-1 adapter with Object Lock/WORM behind `IStorageProvider` and one single-provider `tenant_storage_configs` row per tenant; multi-provider routing and `TenantStorageMigrationJob` stay R2b | [DERIVED] §1.4 p16, §3.4 p24-26 | CLOSED | Yes |
+| CONF-R0-09 | Class C encrypted under a platform-owned KMS key; no per-tenant Class C hierarchy invented | [LLD-DECISION] (§1.9 defines only Class A/B KEKs) | CLOSED | No (record in R0 security section) |
+| CONF-R0-10 | R0 proves kill switch on HTTP, worker, webhook + synthetic probe; PWA path re-verified at R1 exit, bot path at R5 exit | [LLD-DECISION — TEMPORARY] | ACCEPTED | No |
+| CONF-R0-11 | Cloudflare R2 written as `CF-R2` in all LLDs | [LLD-DECISION] | ACCEPTED | No |
+| CONF-R0-12 | Audit chain stores `before_hash`/`after_hash`, not payloads; value history lives in the owning module under its own class | [BP] §1.4 p16 | ACCEPTED | No |
+| CONF-R0-13 | Table-by-table: partition key inside the uniqueness key, or a non-partitioned dedupe/registry table written in the same transaction; no blanket rule; schemas designed only with their table | [LLD-DECISION — TEMPORARY] | ACCEPTED | Yes, per table family at its release |
+| CONF-R0-14 | Spike in R0 against the pinned Prisma + PgBouncer versions; choose one documented prepared-statement/pooling mode; migrations use a direct (non-pooled) connection | [LLD-DECISION — TEMPORARY] | ACCEPTED | Yes (records spike result) |
+| CONF-R0-15 | Deploy freeze = union of the default 25th–3rd window and every active tenant's cut-off window; approved hotfix path | [LLD-DECISION — TEMPORARY] | ACCEPTED | No |
+| CONF-R0-16 | PA-23 treated as a dependency of every feature storing Class A/B data | [DERIVED] | ACCEPTED | No |
+| CONF-R0-17 | Add PAST_DUE/RESTRICTED → ACTIVE (§4.6); SECURITY_LOCK exit = two-person Super-Admin approval to prior state; unlisted states deny every capability | [DERIVED] + [LLD-DECISION — TEMPORARY] | ACCEPTED | No |
+| CONF-R0-18 | `IMalwareScanner` port, ClamAV in `doc-worker`; a managed scanner can replace it | [LLD-DECISION] | ACCEPTED | No |
+| CONF-R1-01 | R1 free-tier directory = HR-01 + HR-18 read views; HR-21 stays R2a | [DERIVED] | ACCEPTED | No |
+| CONF-R1-02 | No Cmd+K palette in R1; PA-27 stays R2a (matrix wins) | [BP] §8.1 | ACCEPTED | No |
+| CONF-R5-01 | AI-01 is an AI feature, not a data source; no §12.2 rule 8 violation | [LLD-DECISION] | ACCEPTED | No |
+| CONF-R0-19 | (R0 LLD §5.4.9.1, §16.2; ERRATA-R0-03) No Tenant Root CMK key: KEK-A/KEK-B are independent per-tenant AWS KMS keys (alias/policy are not keys); multi-Region replicas in ap-south-2 | [CONFLICT] §1.9 vs §2.6 → [LLD-DECISION] | APPROVED via LLD-R0-ADR-010 (2026-12-01) | LLD-R0-ADR-010 |
+| CONF-R0-20 | (R0 LLD §5.4.2, §7, §16.2; ERRATA-R0-04) `/scim/v2/*` uses RFC 7644 `startIndex`/`count` paging; generic EMS APIs keep cursor pagination | [CONFLICT] §11.1 vs §5.1/RFC 7644 → [LLD-DECISION — PROVISIONAL] | PROVISIONAL — technically resolved; not included in the R0 approval | No |
+| OPEN-R0-04 | CLOSED — Blueprint per-tenant AWS KMS CMK retained for Class A/B; R0 tracks key count, quota, usage and cost telemetry; any change needs an ADR plus business decision | [BP] §1.9 p18-19, A2.5 | CLOSED | No (Blueprint rule, no deviation) |
+| OPEN-R0-05 | CLOSED — owners named above; residuals split to OPEN-R0-07 (Super-Admin #2) and OPEN-R2a-02 (specialist Compliance Owner / Payroll SME). Successor IDs, not duplicates: OPEN-R0-05 is closed and no other open ID covers either item | — | CLOSED | No |
+
+## Open decisions
+
+| ID | Decision | Nature | Architectural position | Owner | Needed by |
+|---|---|---|---|---|---|
+| OPEN-R0-01 | RPO/RTO targets | Business decision pending | Blueprint §11.3 p45-46 targets are *proposals*: payroll/ledger 5 min / 1 h; general 15 min / 4 h; control plane 5 min / 1 h; Class B "near zero" / 4 h (qualitative, no number invented); Class A + public 24 h / 8 h; reporting replica 1 h / 24 h. Approval status: PROPOSED. Validation [BP] §11.3 p46: "restore from backup quarterly, regional failover twice a year, each with a written post-mortem" (a drill rule; the "proposals" sentence covers the targets) | Abhishek Sharma (business owner) | Before R0 exit |
+| OPEN-R0-02 | IdP vendor | Vendor selection pending | Architecturally decided: managed IdP behind EMS `IdentityProviderPort`; domain model never coupled to a vendor | Abhishek Sharma (architecture + product) | Before slice S07 (IdP vendor adapter; excluded from FC-R0-v1.0) |
+| OPEN-R0-03 | Email/push, observability backend, secret store, GSP, e-sign vendors | Vendor selection pending | Ports defined in LLD; India-region-capable vendors; chosen when each adapter is built | Abhishek Sharma + security | Before each adapter |
+| OPEN-R0-06 | Retention seed values (Class A/B/C, audit chain 8 years) | Legal/compliance decision pending | Stored as configuration; never asserted as legal conclusions | Counsel + Compliance Owner | Before first live tenant / R1 free-tier launch |
+| OPEN-R0-07 | Super-Admin #2 (distinct human) | Governance decision pending | Two-person flows built in R0; not usable in production until named | Abhishek Sharma | Before production two-person approvals / R0 exit evidence |
+| OPEN-R1-01 | Plan catalogue, prices, payroll minimum, trial length, free/paid boundary | Business decision pending | Plan data is configuration | Product Owner | Before R1 billing contract freeze |
+| OPEN-R1-02 | Entitlement codes for R1 features absent from §2.4 | Business decision pending | Default map to `CORE_HR` unless sold separately | Product Owner | Before R1 Section 13 |
+| OPEN-R1-03 | Counsel-approved STANDARD residency DPA | Legal decision pending | — | Counsel | Before first tenant document upload |
+| OPEN-R1-04 | GST invoicing reference data: GST rate(s), SAC code per plan, platform billing entity/GSTIN/state | Tax/business decision pending | Configuration rows; engineering ships no values [BP] §4.7 | Business owner + tax advisor/counsel | Before first paid invoice (R1 exit) |
+| OPEN-R1-05 | Legal-entity verification source for PA-17 (PAN/GSTIN check, domain proof) | Vendor/process selection pending | `EntityVerificationPort` candidate; manual Super-Admin review until chosen; no vendor assumed | Abhishek Sharma | Before free-tier self-signup launch |
+| OPEN-R1-06 | R1 load profile and capacity budget | Product/QA input pending | [BP] §12.2 rule 7; inbox 300 ms load test volumes | Product Owner + QA | R1 LLD §14/§15 load-test design; R1 exit |
+| OPEN-R1-07 | Billable treatment of exited employees for tenants without payroll ([BP] §4.2 ties billability to the last month's payroll being SETTLED; R1 has no payroll) | Business decision pending | `BillableExitPort`; R1 interim `[LLD-DECISION — TEMPORARY]`: billable through the end of the exit month | Product Owner | Before the first paid invoice (R1 exit) |
+| OPEN-R1-08 | Which competitor export formats the R1 import toolkit supports (R1 exit criterion "migrates employees and balances from a competitor export") | Product decision pending | `ref.import_templates` rows; EMS-native template ships regardless | Product Owner | Before SLC-R1-14 exit |
+| OPEN-R2a-01 | Statutory seed values, pilot tenant agreements | Legal/compliance + business decision pending | Statutory values are data reviewed by the Compliance Owner; never invented | Compliance Owner + business owner | End of R1 |
+| OPEN-R2a-02 | Permanent/specialist Compliance Owner and Payroll SME Reviewer, two distinct humans | Governance/compliance decision pending | Interim: Abhishek Sharma | Abhishek Sharma | Before the first statutory rule-set review (R2a) |
+
+## Stable-ID registry
+
+| Family | Allocated | Next free | Reserved |
+|---|---|---|---|
+| REQ-R0 | 001–062 | 063 | — |
+| REQ-R1 | 001–118 | 119 | — |
+| REQ-R2a | 001–038 | 039 | — |
+| REQ-R2b | 001–030 | 031 | — |
+| REQ-R3 | 001–033 | 034 | — |
+| REQ-R4 | 001–041 | 042 | — |
+| REQ-R5 | 001–014 | 015 | — |
+| TRC-R0 (traceability records, new family) | 001–048 | 049 | — |
+| CONF-R0 | 01–20 | 21 | — |
+| CONF-R1 | 01–02 | 03 | — |
+| CONF-R5 | 01 | 02 | — |
+| OPEN-R0 | 01–07 | 08 | — |
+| OPEN-R1 | 01–08 | 09 | — |
+| SLC-R1 (R1 implementation slices, new family) | 01–15 | 16 | — |
+| OPEN-R2a | 01–02 | 03 | — |
+| ERRATA-R0 | 01–04 | 05 | — |
+| LLD-R0-DOM | 001–014 | 015 | — |
+| LLD-R0-DB | 000–064 | 065 | — |
+| LLD-R0-API | 001–069 | 070 | — |
+| LLD-R0-EVT | 001–022 | 023 | — |
+| LLD-R0-JOB | 001–025 | 026 | — |
+| LLD-R0-SEC | 001–015 | 016 | — |
+| LLD-R0-ADR | 001–010 | 011 | — |
+| LLD-R0-TEST | 001–073 | 074 | — |
+| P3-PATCH (R0 in-document patches) | 01–02 | 03 | — |
+| TRC-R1 | 001–051 | 052 | — |
+| LLD-R1-DOM | 001–011 | 012 | — |
+| LLD-R1-DB | 000–082 | 083 | — |
+| LLD-R1-API | 001–102 | 103 | — |
+| LLD-R1-EVT | 001–033 (specified in §9.1) | 034 | — |
+| LLD-R1-JOB | 001–029 (specified in §9.2) | 030 | — |
+| LLD-R1-TEST | 001–082 (specified in §15.1) | 083 | — |
+| LLD-R1-ADR | 001–005 (APPROVED 2026-12-02; ADR-004 spike-gated) | 006 | — |
+| LLD-R1-SEC | 001–019 (§13.3) | 020 | — |
+| RB-R1 (runbooks) | 01–05 (§14.4) | 06 | — |
+| RK-R1 | RK-01..20 (§16.4) | RK-21 | — |
+| R1-P3-PATCH (R1 in-document patches) | 01–04 (§18.2) | 05 | — |
+| CONF-R1 / ERRATA-R1 | none new | CONF-R1-03 / ERRATA-R1-01 | — |
+| BLK-R1 | 01 (R1 implementation gate) | 02 | — |
+| Checkpoints | CKPT-PHASE0-01..03, CKPT-R0-P1..P3, CKPT-R0-REM-01..03, CKPT-R0-SYNC-01, CKPT-R1-KO-01..02, CKPT-R1-P1..P4, CKPT-R1-APPROVAL | S00 is checkpointed as CKPT-R0-S00-C0..C10 (C0–C4 used; next CKPT-R0-S00-C5), used in place of the reserved CKPT-R0-IMPL-S00; CKPT-R0-SYNC-02 (state sync) | — |

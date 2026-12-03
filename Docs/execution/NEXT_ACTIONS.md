@@ -1,0 +1,79 @@
+# EMS — Next Actions
+
+## Next exact action
+
+**Current (2026-12-02): R0 S00 resumed by Architecture Owner instruction, run as checkpoints C0 → C10. CKPT-R0-S00-C1 COMPLETE (monorepo skeleton); CKPT-R0-S00-C2 COMPLETE (workspace/package foundation); CKPT-R0-S00-C3 COMPLETE (ESLint + Prettier + import boundaries); CKPT-R0-S00-C4 COMPLETE (GitHub Actions CI workflow, verified locally; no remote run yet). Next exact action: S00-C5 — Vitest + Testcontainers Foundation, only on explicit approval; prerequisite: Docker installed on the development machine.** Owner actions outstanding from C4: add a GitHub remote + initial commit so CI can run for real, then make the CI job required on `main`. C3 deferred: LLD-named boundary tools (`eslint-plugin-boundaries`, `dependency-cruiser`) and EMS custom lint rules — added with the code they govern (see progress.md). Deferred to later S00 checkpoints (from C0 §H): placement of TEST-055/059/060/061 and API-054; C6 harness scope kept clear of S01 TenantTx; Docker install before S00-C5; OPEN-R0-03 vendors still gate S00 completion. The rest of this section is history.
+
+**Sequencing decision (Architecture Owner, 2026-12-02): R1 LLD design is completed before R0 S00 implementation proceeds.** Sequencing only. R0 stays APPROVED, FC-R0-v1.0 stays FROZEN, and no blocker or defect is recorded.
+
+| Item | State |
+|---|---|
+| S00 START READINESS | READY |
+| S00 IMPLEMENTATION STATUS | INTENTIONALLY PAUSED/DEFERRED FOR R1 LLD DESIGN |
+| S00 COMPLETION | GATED (see "S00 gate semantics") |
+| R1 design | **APPROVED / FROZEN** (2026-12-02, CKPT-R1-APPROVAL): LLD incl. PATCH-01..04, FC-R1-v1.0 FROZEN, LLD-R1-ADR-001..005 APPROVED (ADR-004 spike-gated), CONFIG-HIERARCHY APPROVED |
+| R1 implementation | **BLOCKED** (BLK-R1-01) — R1-FIRST-IMPLEMENTATION-SLICE = NONE; repository has no R0 implementation |
+
+**Next exact action:** Architecture Owner instruction to resume R0 implementation at **S00 Foundation** (R0 LLD §17), followed by S01 → S13 and the R0 release gate. R1 implementation starts after that gate (first slice by dependency: SLC-R1-01, re-checked then). No R2a design. LLD-R1-ADR-001..005 stay PROPOSED until the Architecture Owner approves the completed LLD.
+
+R0 implementation (deferred): S00 Foundation (`Docs/master/EMS_LLD_R0_v1.0.md` §17), then slice order S01 → S13. Resumes only on an explicit Architecture Owner instruction.
+
+**S00 gate semantics** (from R0 LLD §17 row S00, §15.1, §15.3 DoD, §14.1, §14.5, §16.1 ADR-003):
+
+| Dimension | State |
+|---|---|
+| S00 start | READY — S00 has no dependency (§17 "Depends on: —") |
+| S00 vendor-independent work | monorepo, CI gates, lint rules, OTel SDK bootstrap + collector, ADR-003 spike; tests TEST-055, 057, 059, 061 |
+| S00 vendor-dependent work (OPEN-R0-03) | secret-store wiring and the TEST-060 secret-rotation drill (managed secret store, §14.5); base dashboards (observability backend, §14.1) |
+| S00 spike dependency | ADR-003 spike must select Mode A or B (§16.1 ADR-003) — an S00 work item, not a start dependency |
+| S00 completion | GATED — §17 criterion "CI gates required on `main`" plus §15.3 DoD (all S00 tests green) need: OPEN-R0-03 secret-store and observability-backend vendors, and the ADR-003 spike result |
+
+## Decisions the R1 design depends on (from Turn 1)
+
+| Item | Status | Needed before |
+|---|---|---|
+| Configuration hierarchy L0–L5 (R0 LLD §6.6) | PROVISIONAL | Freezing any R1 configuration contract (PA-08, PA-25, HR-04, AT-02, leave/holiday policy). R1 design may consume it as provisional |
+| OPEN-R1-01 plans, prices, trial, free/paid boundary | OPEN | R1 billing contract freeze (BL-01, BL-02, BL-11, PA-14) |
+| OPEN-R1-02 entitlement codes for R1 features absent from §2.4 | OPEN | R1 Section 13 |
+| OPEN-R1-03 counsel-approved STANDARD residency DPA | OPEN | First tenant document upload (ES-03, HR-11) |
+| OPEN-R0-06 retention seed values | OPEN | First live tenant / R1 free-tier launch |
+| OPEN-R1-04 GST rate(s), SAC per plan, platform billing entity | OPEN | First paid invoice (R1 exit) |
+| OPEN-R1-05 legal-entity verification source (PA-17) | OPEN | Free-tier self-signup launch |
+| OPEN-R1-06 R1 load profile and capacity budget | OPEN | R1 LLD §14/§15 load tests; R1 exit |
+| LLD-R1-ADR-001..005 (billing control plane, ticket engine, outbound webhooks, PostGIS `ext`, ledger/punch partitioning) — allocated at CKPT-R1-P1 from AD-03, -05, -06, -01, -02. AD-04 is an LLD-decision | PROPOSED |
+| OPEN-R1-07 billable treatment of exited employees when the tenant has no payroll | OPEN | First paid invoice (R1 exit) |
+| OPEN-R1-08 competitor export formats for the import toolkit | OPEN | SLC-R1-14 exit (R1 exit criterion) | Architecture Owner approval before R1 freeze |
+| OPEN-R0-03 e-sign (optional, HR-11) and email/push vendors | OPEN | Each R1 adapter. (GSP is not R1: e-invoice is BL-05, R2a — correction recorded at CKPT-R1-KO-02) |
+
+## Decisions needed by slice (R0 implementation — deferred)
+
+| Item | Status | Needed before |
+|---|---|---|
+| ADR-003 connection mode (spike result) | APPROVED ADR; mode selection pending spike (S00 work item) | S00 completion |
+| OPEN-R0-03 secret store + observability backend vendors | OPEN (vendor selection) | S00 completion (secret-store wiring, TEST-060 drill, base dashboards) — not S00 start |
+| Configuration hierarchy L0–L5 + precedence (R0 LLD §6.6) | PROVISIONAL — Architecture Owner decision | S06 |
+| OPEN-R0-02 IdP vendor | OPEN (vendor; architecture approved in ADR-009) | S07 |
+| CONF-R0-20 SCIM paging exception | PROVISIONAL — Architecture Owner decision | S07 |
+| OPEN-R0-03 email/push vendor | OPEN (vendor selection) | S11 |
+| KMS key/request prices as configuration | human input | before R0 exit (cost telemetry) |
+| R0 load profile and capacity budget values | Product Owner / QA input | S13 |
+
+## Decisions needed from people (exit, live tenant, future)
+
+| ID | Decision | Nature | Owner | Needed by |
+|---|---|---|---|---|
+| OPEN-R0-01 | Approve or amend the §11.3 RPO/RTO proposals | Business | Abhishek Sharma | R0 exit |
+| OPEN-R0-07 | Nominate Super-Admin #2 (distinct human, never an AI agent) | Governance | Abhishek Sharma | R0 exit |
+| OPEN-R0-06 | Retention seed values (also gates prod WORM COMPLIANCE mode, R0 LLD R-05) | Legal/compliance | Counsel + Compliance Owner | before first live tenant / R1 launch |
+| OPEN-R1-03 | Counsel-approved STANDARD residency DPA | Legal | Counsel | before first tenant document upload |
+| OPEN-R1-01..02 | Plans/prices/trial; entitlement codes | Business | Product Owner | before R1 contract freeze |
+| OPEN-R2a-01 | Statutory seeds, pilot agreements | Legal/compliance + business | Compliance Owner, business | End of R1 |
+| OPEN-R2a-02 | Specialist Compliance Owner and Payroll SME Reviewer (two distinct humans) | Governance/compliance | Abhishek Sharma | Before R2a rule-set work |
+
+## Post-approval change control
+
+FC-R0-v1.0 is frozen: any material change to an R0 table, API, event, queue, permission, state machine, facade or configuration contract needs an ADR, compatibility analysis, migration/versioning, deprecation plan and a new snapshot (master prompt §17, R0 LLD §19).
+
+## EMS internal clarification / ERRATA items (Blueprint is not edited by engineering)
+
+CONF-R0-04, -05 (5 s MUST vs 60 s statement-timeout sentence), -07, -09, -11, -16, -17, -19, -20, CONF-R1-02 are recorded as EMS internal clarification / ERRATA items. No Blueprint v5.2 exists in the workspace; any Blueprint revision is a separate decision of the Architecture Owner.
