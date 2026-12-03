@@ -1,7 +1,8 @@
-# EMS CI foundation (R0 S00-C4).
+# EMS CI foundation (R0 S00-C4; tests added in S00-C5).
 # Runs the repository's own quality gates on the declared toolchain:
 #   Node from .nvmrc, pnpm from package.json "packageManager", locked dependencies.
-# No services, secrets, caches, deployments or tests yet (tests arrive in S00-C5).
+# Unit tests (Vitest) and integration tests (Vitest + Testcontainers PostgreSQL) run after build.
+# No service containers, secrets, caches or deployments.
 name: CI
 
 on:
@@ -59,3 +60,14 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      # Testcontainers uses the runner's own Docker engine (preinstalled on ubuntu-latest);
+      # containers get random host ports, so no service containers are declared.
+      - name: Docker
+        run: docker version --format 'client {{.Client.Version}} / server {{.Server.Version}}'
+
+      - name: Integration tests (Testcontainers)
+        run: pnpm test:integration
