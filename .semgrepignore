@@ -1,0 +1,8 @@
+# SAST scope (S00-C7). A repository .semgrepignore replaces Semgrep's built-in defaults, which skip
+# test/ directories; EMS test code (SQL fixtures, tenant-context harness) is in scope, so only
+# dependencies, build output and the canonical design documents are excluded.
+node_modules/
+dist/
+.turbo/
+Docs/
+pnpm-lock.yaml

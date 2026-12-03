@@ -1,0 +1,8 @@
+# Secret-detection suppressions (S00-C7). Exact gitleaks fingerprints only (commit:file:rule:line); no
+# path or rule allowlists. Each entry needs a reason.
+#
+# False positives: the documented example `Idempotency-Key` ULID values in the frozen LLDs
+# (R0 §8.3 example request, R1 example request). They are illustrative identifiers, not credentials,
+# and the frozen documents cannot be edited.
+bea3bd73f668638116f49f0262b92bdcd43e954e:Docs/master/EMS_LLD_R0_v1.0.md:generic-api-key:2278
+bea3bd73f668638116f49f0262b92bdcd43e954e:Docs/master/EMS_LLD_R1_v1.0.md:generic-api-key:3122

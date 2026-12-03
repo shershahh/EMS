@@ -1,0 +1,160 @@
+// LLD-R0-TEST-059 (CI policy, S00-C7): the PR pipeline contains SAST, dependency, container and secret
+// scans and the RLS suite, and none of them can be skipped or made non-blocking.
+// Source: R0 LLD §15.3 (dependency, security, RLS rows), REQ-R0-055, Blueprint §11.8.
+// Built-in `node:test` only (no dependency); the workflow is read as text and split per job and step.
+// Whether these jobs are *required* status checks on `main` is a repository ruleset setting and is
+// verified outside the repository (ruleset `protect-main`).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+
+const root = new URL('../../', import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, '\n');
+
+const workflow = read('.github/workflows/ci.yml');
+
+/** Splits `jobs:` into { id: { header, steps: [{ name, body }] } } using the file's 2/6-space layout. */
+function parseJobs(text) {
+  const body = text.slice(text.indexOf('\njobs:\n') + '\njobs:\n'.length);
+  const jobs = {};
+  let job;
+  let step;
+  for (const line of body.split('\n')) {
+    const jobMatch = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (jobMatch) {
+      job = { header: '', steps: [] };
+      jobs[jobMatch[1]] = job;
+      step = undefined;
+      continue;
+    }
+    if (!job) continue;
+    const stepMatch = /^ {6}- name: (.+)$/.exec(line);
+    if (stepMatch) {
+      step = { name: stepMatch[1].trim(), body: '' };
+      job.steps.push(step);
+    } else if (step) {
+      step.body += `${line}\n`;
+    } else {
+      job.header += `${line}\n`;
+    }
+  }
+  return jobs;
+}
+
+const jobs = parseJobs(workflow);
+const stepOf = (jobId, name) => {
+  const step = jobs[jobId]?.steps.find((s) => s.name === name);
+  assert.ok(step, `job "${jobId}" must have step "${name}"`);
+  return step;
+};
+// Folded `>-` scalars: compare on single-spaced text.
+const flat = (s) => s.replace(/\s+/g, ' ');
+
+describe('TEST-059 CI policy', () => {
+  it('runs on every pull request and on pushes to main', () => {
+    assert.match(workflow, /\non:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]\n/);
+  });
+
+  it('keeps the existing quality gates in job "Quality gates"', () => {
+    assert.match(jobs.quality?.header ?? '', /name: Quality gates\n/);
+    const expected = {
+      'Install (frozen lockfile)': 'pnpm install --frozen-lockfile',
+      Lint: 'pnpm lint',
+      'Format check': 'pnpm format:check',
+      Typecheck: 'pnpm typecheck',
+      Build: 'pnpm build',
+      'Unit tests': 'pnpm test:unit',
+      'Integration tests (Testcontainers)': 'pnpm test:integration',
+    };
+    for (const [name, command] of Object.entries(expected)) {
+      assert.match(stepOf('quality', name).body, new RegExp(`run: ${command}\\n`));
+    }
+  });
+
+  it('runs the RLS suite inside the integration gate', () => {
+    // Vitest's integration project collects test/**/*.int.test.ts in @ems/db.
+    assert.match(
+      read('packages/db/vitest.config.ts'),
+      /include: \['test\/\*\*\/\*\.int\.test\.ts'\]/,
+    );
+    assert.match(
+      read('packages/db/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+    const suite = read('packages/db/test/tenant-isolation.int.test.ts');
+    assert.match(suite, /FORCE RLS binds the table owner/);
+    assert.match(suite, /cross-tenant access \(forced RLS, no tenant filter in SQL\)/);
+  });
+
+  describe('job "Security gates"', () => {
+    it('exists', () => {
+      assert.match(jobs.security?.header ?? '', /name: Security gates\n/);
+    });
+
+    it('detects secrets over the whole git history', () => {
+      assert.match(jobs.security.steps[0]?.body ?? '', /fetch-depth: 0\n/);
+      const run = flat(stepOf('security', 'Secret detection (gitleaks)').body);
+      assert.match(run, /"\$GITLEAKS_IMAGE" git \/repo /);
+      assert.match(run, /--exit-code 1/);
+      assert.match(run, /--redact/);
+    });
+
+    it('runs SAST that fails on high-severity findings', () => {
+      const run = flat(stepOf('security', 'SAST (Semgrep)').body);
+      assert.match(run, /"\$SEMGREP_IMAGE" semgrep scan /);
+      assert.match(run, /--error --severity ERROR/);
+      for (const pack of ['p/javascript', 'p/typescript', 'p/nodejs', 'p/github-actions']) {
+        assert.ok(run.includes(`--config ${pack}`), `SAST config ${pack}`);
+      }
+    });
+
+    it('audits dependencies (pnpm audit + SCA), failing on high or critical', () => {
+      assert.match(
+        stepOf('security', 'Dependency audit (pnpm audit)').body,
+        /run: pnpm audit --audit-level high\n/,
+      );
+      const sca = flat(stepOf('security', 'Dependency SCA (Trivy)').body);
+      assert.match(
+        sca,
+        /"\$TRIVY_IMAGE" fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /,
+      );
+    });
+
+    it('scans container and IaC configuration, failing on high or critical', () => {
+      const run = flat(stepOf('security', 'Container and IaC scan (Trivy)').body);
+      assert.match(run, /"\$TRIVY_IMAGE" config --severity HIGH,CRITICAL --exit-code 1 /);
+    });
+
+    it('checks this policy on every run', () => {
+      assert.match(stepOf('security', 'CI policy (TEST-059)').body, /run: pnpm test:ci-policy\n/);
+    });
+
+    it('pins every scanner image by sha256 digest', () => {
+      for (const name of ['GITLEAKS_IMAGE', 'SEMGREP_IMAGE', 'TRIVY_IMAGE']) {
+        assert.match(jobs.security.header, new RegExp(`${name}: \\S+:\\S+@sha256:[0-9a-f]{64}\\n`));
+      }
+    });
+  });
+
+  it('has no way to skip or soften a gate', () => {
+    assert.doesNotMatch(workflow, /continue-on-error/);
+    assert.doesNotMatch(workflow, /\|\|\s*(true|:|exit 0)/);
+    assert.doesNotMatch(workflow, /--exit-code 0|--audit-level (critical|moderate|low|info)/);
+    for (const [id, job] of Object.entries(jobs)) {
+      assert.doesNotMatch(job.header, /^ {4}if:/m, `job ${id} must not be conditional`);
+      for (const step of job.steps) {
+        assert.doesNotMatch(step.body, /^ {8}if:/m, `step "${step.name}" must not be conditional`);
+      }
+    }
+  });
+
+  it('suppresses secret findings only by exact fingerprint', () => {
+    const entries = read('.gitleaksignore')
+      .split('\n')
+      .filter((l) => l.trim() !== '' && !l.startsWith('#'));
+    assert.ok(entries.length > 0);
+    for (const entry of entries) {
+      assert.match(entry, /^[0-9a-f]{40}:[^:\s]+:[a-z0-9-]+:\d+$/, `fingerprint: ${entry}`);
+    }
+  });
+});
