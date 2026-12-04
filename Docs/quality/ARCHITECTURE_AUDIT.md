@@ -13,6 +13,7 @@ One entry per audit (Phase 0 readiness audit; each release's Section 18 Principa
 | 2026-12-01 | R0 Architecture Owner approval (governance event, recorded on top of CKPT-R0-REM-03) | R0 LLD v1.0, ADR-001..010, FC-R0-v1.0 | APPROVED; baseline FROZEN; CONF-R0-20 and configuration hierarchy remain PROVISIONAL | 0 | 0 | ledger below |
 | 2026-12-02 | Memory-layer validation and state reconciliation (CKPT-R0-SYNC-01) | 15 memory-layer files vs R0 LLD | Consistent on all decisions, contracts and IDs; stale pre-approval wording reconciled in 10 files; no design change | 0 | 0 | [progress.md](../execution/progress.md) |
 | 2026-12-04 | S00-C7 post-merge governance verification (CKPT-R0-SYNC-02) | PR #4 merge, CI runs, ruleset `protect-main`, C7 known limits | C7 merged and green on `main`; `Security gates` added as a required check by the Architecture Owner, verified 2026-12-04T07:26Z (both checks required); 2 tracked non-blocking findings SECF-R0-01/02; no design or contract change | 0 | 0 | ledger below |
+| 2026-12-04 | S00-C9 ADR-003 pooling-mode spike (CKPT-R0-S00-C9) | PgBouncer 1.26.1 + Prisma 7.10.1, Mode A/B, 1 000 concurrent TenantTx | Both modes pass; mode selection pending AO; SECF-R0-03 proposed (lint gap); GHSA-7589-6fvf-x4pw remediated by override | 0 | 0 | [ADR-003_SPIKE_EVIDENCE.md](ADR-003_SPIKE_EVIDENCE.md) |
 
 ## R0 findings ledger (original finding → remediation → current status)
 
@@ -72,6 +73,19 @@ Non-blocking security and quality findings from implementation checkpoints, trac
 | C5/C6 compatibility | Any change must keep PostgreSQL major 16 ([LLD-DECISION] R0 LLD §15.1) and re-run the unit guard, `postgres.int.test.ts` and the 22 C6 `tenant-isolation.int.test.ts` cases (roles, FORCE RLS, fail-closed context, pooled interleaving) |
 | Upgrade proposal (not approved, not implemented) | Candidate: the next upstream `postgres:16.x-alpine` rebuild that clears the findings, preferably pinned by digest. Steps: scan the candidate with the pinned Trivy, change the one constant, run unit + integration suites locally and in CI. Rollback: revert the one-line change. Alternative to compare: `postgres:16.16` Debian variant (not scanned) |
 | Blocks anything? | No. Not an S00, C8 or R0 gate item |
+| Owner | Engineering Owner |
+
+### SECF-R0-03 — `PrismaClient` import ban does not cover the Prisma 7 generated-client path (PROPOSED)
+
+| Field | Value |
+|---|---|
+| Status | PROPOSED — awaiting Engineering/Architecture Owner acceptance (OPEN, non-blocking) |
+| Detected | CKPT-R0-S00-C9 (2026-12-04) |
+| Source requirement | R0 LLD §4.4 [BP-CONSTRAINT] §1.1 p15: `PrismaClient` only in `packages/kernel/tenant-tx` and `packages/modules/*/infrastructure`; enforced by `eslint.config.mjs` (C8) on the module name `@prisma/client` |
+| Demonstrated gap [VERIFIED, local] | Prisma 7's `prisma-client` generator emits the client inside the repository. `import { PrismaClient } from '../generated/prisma/client.js'` linted at `packages/db/src/x.ts` exits 0; the `@prisma/client` form is still rejected |
+| Residual risk | Today none: no production code imports Prisma; only the test-only `packages/adr-003-spike` does. Rises in S01 when the generated client lands |
+| Recommended fix | With S01 TenantTx: extend the ban to the generated-client import path (for example a `no-restricted-imports` pattern on `**/generated/prisma/**`) with failing and passing fixtures in `tools/lint-policy`; exempt only the allowed paths |
+| Blocks anything? | No |
 | Owner | Engineering Owner |
 
 ## Phase 0 headline findings

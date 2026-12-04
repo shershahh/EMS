@@ -1,0 +1,23 @@
+{
+  "name": "@ems/adr-003-spike",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TEST-ONLY ADR-003 spike harness (S00-C9): PgBouncer + Prisma pooling-mode evidence. Not a production package; nothing imports it.",
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "spike": "prisma generate && vitest run"
+  },
+  "devDependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "prisma": "7.10.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

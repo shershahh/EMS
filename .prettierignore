@@ -5,3 +5,4 @@ Docs/
 pnpm-lock.yaml
 **/dist/
 **/.turbo/
+**/generated/
