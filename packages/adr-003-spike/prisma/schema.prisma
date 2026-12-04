@@ -1,0 +1,19 @@
+// TEST-ONLY ADR-003 spike schema (S00-C9). Maps the spike fixture table only; not the EMS schema.
+// Canonical EMS schema is SQL-first and arrives in S01 (R0 LLD §6.4); Prisma Migrate is never used.
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model SpikeProbe {
+  tenantId String @map("tenant_id") @db.Uuid
+  id       String @db.Uuid
+  payload  String
+
+  @@id([tenantId, id])
+  @@map("spike_probe")
+}

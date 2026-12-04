@@ -89,7 +89,7 @@ const childProcessCalls = [
 ];
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/.turbo/', '**/node_modules/', 'Docs/']),
+  globalIgnores(['**/dist/', '**/.turbo/', '**/node_modules/', '**/generated/', 'Docs/']),
 
   js.configs.recommended,
   tseslint.configs.recommended,

@@ -5,3 +5,9 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+  '@prisma/engines': false
+  prisma: false
+# S00-C9: GHSA-7589-6fvf-x4pw (high, ReDoS) — @prisma/config@7.10.1 pins effect@3.20.0; 3.22.6 is the
+# patched release on the same major. Scoped to that edge; remove when Prisma ships a patched pin.
+overrides:
+  '@prisma/config>effect': 3.22.6

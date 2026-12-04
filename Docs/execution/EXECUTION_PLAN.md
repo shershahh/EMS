@@ -55,7 +55,7 @@ Acceptance = the source's completion criterion; evidence = merged PR + green req
 | S00-C0..C6 | R0 LLD §17, §15.1 | — | monorepo, tooling, CI, tests, RLS foundation | per checkpoint | — | VERIFIED COMPLETE | `progress.md` |
 | S00-C7 CI security gates | TEST-059 | C4 | `Security gates` job | required on `main` | — | VERIFIED COMPLETE | PR #4 `a713e51`; ruleset 28665602 |
 | S00-C8 static governance | §15.3 lint row, TEST-061 | C7 | lint rules, feature-matrix validator | lint fixtures, 5 structural checks, capacity | capacity values (§5 D-1) | IN PROGRESS | PR #6 `a58befd` |
-| ADR-003 spike (proposed C9) | ADR-003; CONF-R0-14 | C6 | mode A/B selected with pinned versions | ADR-003 acceptance tests (§6) | AO approval of C9 (§5 D-2) | AWAITING OWNER | — |
+| ADR-003 spike (C9) | ADR-003; CONF-R0-14 | C6 | mode A/B selected with pinned versions | ADR-003 acceptance tests (§6) | AO mode selection + ADR-003 text update | SPIKE EXECUTED — both modes pass; selection awaiting AO | branch `s00-c9-adr-003-pooling-spike`; `Docs/quality/ADR-003_SPIKE_EVIDENCE.md` |
 | OTel bootstrap + collector, TEST-055, TEST-057 (mechanism), API-054 (proposed C10) | §17 S00; PA-26; API-054 | C8 | `apps/api` skeleton (NestJS/Fastify, [LLD-DECISION] §4.3), OTel SDK + local collector config, redacting logger, health endpoints | TEST-055 pass; TEST-057 mechanism; API-054 200/503 | AO approval of C10 (§5 D-2) | AWAITING OWNER | — |
 | Secret store wiring + TEST-060 | §17 S00; §14.5 | C10 | secret-store adapter, rotation drill on staging | TEST-060 | OPEN-R0-03 vendor; staging account (§5 D-3, D-4) | BLOCKED | — |
 | Base dashboards | §17 S00; §14 | C10 | SLO/kill-switch/eventing… dashboards | dashboards exist on backend | OPEN-R0-03 observability backend | BLOCKED | — |
@@ -103,6 +103,8 @@ entity), OPEN-R1-05 (legal-entity verification), OPEN-R1-07, OPEN-R1-08 (competi
 | D-7 | R1 owner inputs listed in §4.3 | R1 LLD §16.3 | R1 slices / exit | R1 cannot release |
 
 ## 6. Proposed C9 / C10 (awaiting D-2)
+
+Update 2026-12-04 (CKPT-R0-S00-C9): C9 authorized by the owner master execution prompt (step 2) and executed; results and the proposed ADR-003 update are in `Docs/quality/ADR-003_SPIKE_EVIDENCE.md`. C10 remains as proposed below.
 
 C9 — ADR-003 pooling-mode spike. Scope: pinned Prisma and PgBouncer (test containers), Mode A and Mode B run against the C6
 DB-level tenant-context pattern (interactive transaction + `set_config(…, true)` + forced RLS) with 1 000 concurrent
