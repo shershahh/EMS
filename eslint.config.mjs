@@ -1,9 +1,10 @@
-// EMS root ESLint flat config (S00-C3).
-// Scope: correctness rules only. Formatting belongs to Prettier.
-// Not type-aware yet: the R0 lint gates that need type information or EMS
-// custom rules (no-tenant-literal, no-money-number, PrismaClient import ban,
-// eslint-plugin-boundaries, dependency-cruiser; R0 LLD §4.4, §15.3) are added
-// when the code they govern exists.
+// EMS root ESLint flat config (S00-C3; security governance rules added in S00-C8).
+// Scope: correctness and governance rules only. Formatting belongs to Prettier.
+// Not type-aware yet. Deferred until the code they govern exists (R0 LLD §4.4, §15.3):
+// no-tenant-literal, no-money-number, no-io-in-tenant-tx, `queue.add` ban outside
+// EnqueueService, eslint-plugin-boundaries, dependency-cruiser.
+// Every governance rule below has a failing and a passing fixture in
+// tools/lint-policy/lint-policy.test.mjs.
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -30,12 +31,62 @@ const noDb = {
     'Architecture boundary: only backend code may depend on @ems/db (web and contracts must not).',
 };
 
+// R0 LLD §4.4 [BP-CONSTRAINT] §1.1 p15: `PrismaClient` may be imported only in
+// packages/kernel/tenant-tx and packages/modules/*/infrastructure (through the TenantTx provider).
+const prismaClientAllowed = [
+  'packages/kernel/tenant-tx/**',
+  'packages/modules/*/infrastructure/**',
+];
+const prismaClient = {
+  name: '@prisma/client',
+  importNames: ['PrismaClient'],
+  message:
+    'PrismaClient may be imported only in packages/kernel/tenant-tx and packages/modules/*/infrastructure (R0 LLD §4.4). Use the TenantTx provider.',
+};
+
+// LLD-R0-SEC-007: no `child_process` in api/worker; the threat row's component is doc-worker.
+const childProcessMessage =
+  'No child_process in api/worker/doc-worker code (LLD-R0-SEC-007). Talk to external tools over their protocol, never a shell.';
+const childProcess = ['child_process', 'node:child_process'].map((name) => ({
+  name,
+  message: childProcessMessage,
+}));
+const serverApps = ['apps/api/**', 'apps/worker/**', 'apps/doc-worker/**'];
+
+// One `no-restricted-imports` entry per file scope: in flat config a later matching block
+// replaces the rule's options, so every block carries the PrismaClient ban explicitly.
 const restrict = (...patterns) => ({
   'no-restricted-imports': [
     'error',
-    { patterns: [deepWorkspaceImport, crossPackageRelative, ...patterns] },
+    { paths: [prismaClient], patterns: [deepWorkspaceImport, crossPackageRelative, ...patterns] },
   ],
 });
+
+// LLD-R0-SEC-006: `$queryRawUnsafe` is banned by lint except with a constant literal.
+// `$executeRawUnsafe` (same raw-SQL risk) is held to the same rule [DERIVED, owner-approved C8 scope].
+const rawUnsafeName = '/^\\$(queryRawUnsafe|executeRawUnsafe)$/';
+const constantSql =
+  ":not([arguments.0.type='Literal']):not([arguments.0.type='TemplateLiteral'][arguments.0.expressions.length=0])";
+const rawUnsafe = [
+  {
+    selector: `CallExpression[callee.type='MemberExpression'][callee.property.name=${rawUnsafeName}]${constantSql}`,
+    message:
+      '$queryRawUnsafe/$executeRawUnsafe only with a constant SQL literal (LLD-R0-SEC-006). Use the $queryRaw tagged template for values.',
+  },
+  {
+    selector: `CallExpression[callee.type='MemberExpression'][callee.computed=true][callee.property.value=${rawUnsafeName}]${constantSql}`,
+    message:
+      '$queryRawUnsafe/$executeRawUnsafe only with a constant SQL literal (LLD-R0-SEC-006). Use the $queryRaw tagged template for values.',
+  },
+];
+// `no-restricted-imports` does not see require() or import(); these cover the same modules.
+const childProcessCalls = [
+  {
+    selector:
+      "CallExpression[callee.name='require'][arguments.0.value=/^(node:)?child_process$/], ImportExpression[source.value=/^(node:)?child_process$/]",
+    message: childProcessMessage,
+  },
+];
 
 export default defineConfig([
   globalIgnores(['**/dist/', '**/.turbo/', '**/node_modules/', 'Docs/']),
@@ -47,6 +98,25 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
+      // R0 LLD §15.3 lint row: `no-eval`; `no-implied-eval` covers string timers and Function-like eval.
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-restricted-syntax': ['error', ...rawUnsafe],
+    },
+  },
+
+  // PrismaClient import ban everywhere except its two allowed locations.
+  {
+    ignores: prismaClientAllowed,
+    rules: { 'no-restricted-imports': ['error', { paths: [prismaClient] }] },
+  },
+
+  // Server deployables (R0 LLD §4.3): no child_process (LLD-R0-SEC-007).
+  {
+    files: serverApps,
+    rules: {
+      'no-restricted-imports': ['error', { paths: [prismaClient, ...childProcess] }],
+      'no-restricted-syntax': ['error', ...rawUnsafe, ...childProcessCalls],
     },
   },
 

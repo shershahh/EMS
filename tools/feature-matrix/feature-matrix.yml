@@ -1,0 +1,1575 @@
+# EMS feature matrix (Blueprint v5.1 §12.3: stored as feature-matrix.yml; fields id, name, priority,
+# release, depends_on, department, source).
+# Transcribed verbatim from Blueprint v5.1 §14 "Complete Consolidated Feature & Priority Master Matrix"
+# (PDF pages 52-59, 221 rows) at S00-C8, 2026-12-04. The Blueprint is canonical: a change here that is
+# not in the Blueprint is a roadmap change and needs the §12.3/§12.4 process (matrix + capacity budget
+# + ADR where relevant, Product Owner and Architecture Owner approval).
+# department = the §14 subsection; source = Src column (B baseline, N new).
+# Validated in CI by tools/feature-matrix/validate.mjs (LLD-R0-TEST-061).
+features:
+  # §14.1 Platform & Admin
+  - id: PA-01
+    name: 'Identity: OIDC SSO, MFA, SAML and SCIM (Enterprise)'
+    priority: P0
+    release: R0
+    depends_on: []
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-02
+    name: 'RBAC and contextual or ABAC resource access'
+    priority: P0
+    release: R0
+    depends_on: [PA-01]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-03
+    name: 'Organization configuration: entities, departments, teams, locations, cost centres'
+    priority: P0
+    release: R0
+    depends_on: []
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-04
+    name: 'Tenant settings, isolation controls, RLS and TenantTx, tenant routing'
+    priority: P0
+    release: R0
+    depends_on: [PA-01]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-05
+    name: 'Audit and security events (hash-chained, sensitive-read audit)'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-06
+    name: 'Workflow runtime: JSON graphs, timers, approver resolution, versioning'
+    priority: P0
+    release: R0
+    depends_on: [PA-02, PA-03, PA-07]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-07
+    name: 'Notification engine and channel and template configuration'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-08
+    name: 'Notification preferences'
+    priority: P1
+    release: R1
+    depends_on: [PA-07]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-09
+    name: 'Feature flags, entitlement checks, system configuration'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-10
+    name: 'Integrations configuration: outbound webhooks, API keys'
+    priority: P1
+    release: R1
+    depends_on: [PA-09]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-11
+    name: 'Admin monitoring (minimal): DLQ, job failures, tenant health'
+    priority: P1
+    release: R1
+    depends_on: [PA-05, PA-26]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-12
+    name: 'Admin monitoring (full): operational dashboards, queue monitoring'
+    priority: P3
+    release: R4
+    depends_on: [PA-11]
+    department: 'Platform & Admin'
+    source: B
+  - id: PA-13
+    name: 'Control plane: tenant lifecycle and capability-matrix kill-switch'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-14
+    name: 'Control plane: entitlement and quota console'
+    priority: P1
+    release: R1
+    depends_on: [PA-13, PA-09]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-15
+    name: 'Control plane: billing and usage console'
+    priority: P1
+    release: R1
+    depends_on: [PA-14, BL-01]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-16
+    name: 'JIT support access: KMS grants, break-glass, session audit'
+    priority: P2
+    release: R2b
+    depends_on: [PA-13, PA-05]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-17
+    name: 'Tenant onboarding anti-abuse: verified entity, trial limits'
+    priority: P1
+    release: R1
+    depends_on: [PA-13]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-18
+    name: 'Plugin registry and strategy-plugin sandbox'
+    priority: P2
+    release: R2b
+    depends_on: [PA-09, PA-05]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-19
+    name: 'Import, export and migration toolkit with dry-run and rollback'
+    priority: P1
+    release: R1
+    depends_on: [PA-03, PA-21]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-20
+    name: 'Public API, API keys and outbound webhook portal'
+    priority: P2
+    release: R2b
+    depends_on: [PA-10]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-21
+    name: 'IStorageProvider, R2 adapter, upload and malware pipeline'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-22
+    name: 'Multi-provider storage routing, tenant_storage_configs, TenantStorageMigrationJob'
+    priority: P2
+    release: R2b
+    depends_on: [PA-21, PA-13]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-23
+    name: 'Data classification and key hierarchy: Class A, B, C, per-class HMAC'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-24
+    name: 'Offboarding, export, statutory archive and crypto-shred workflow'
+    priority: P2
+    release: R2b
+    depends_on: [PA-23, PA-21, PA-13]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-25
+    name: 'Internationalization, fiscal-year and time-zone settings'
+    priority: P1
+    release: R1
+    depends_on: [PA-03]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-26
+    name: 'Observability platform: OpenTelemetry, SLO dashboards, alerting'
+    priority: P0
+    release: R0
+    depends_on: []
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-27
+    name: 'Global command palette and permission-aware search'
+    priority: P2
+    release: R2a
+    depends_on: [PA-02]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-28
+    name: 'Security operations baseline: secrets, scanning gates, penetration testing'
+    priority: P0
+    release: R0
+    depends_on: []
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-29
+    name: 'Outbox and inbox event backbone and BullMQ queue classes'
+    priority: P0
+    release: R0
+    depends_on: [PA-04]
+    department: 'Platform & Admin'
+    source: N
+  - id: PA-30
+    name: 'Noisy-neighbour controls: per-tenant quotas, fair-share scheduling'
+    priority: P1
+    release: R1
+    depends_on: [PA-29]
+    department: 'Platform & Admin'
+    source: N
+  # §14.2 Billing & Subscription
+  - id: BL-01
+    name: 'Subscription checkout (Rail 1: UPI AutoPay or e-Mandate) and plan management'
+    priority: P1
+    release: R1
+    depends_on: [PA-13, PA-09]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-02
+    name: 'Invoicing with GST: GSTIN capture, SAC, place of supply'
+    priority: P1
+    release: R1
+    depends_on: [BL-01]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-03
+    name: 'Razorpay Virtual Accounts (Rail 2) with auto-reconciliation'
+    priority: P2
+    release: R2a
+    depends_on: [BL-02]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-04
+    name: 'Invoice and annual-prepay rail (Rail 3) with receivables ledger'
+    priority: P1
+    release: R1
+    depends_on: [BL-02]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-05
+    name: 'GST e-invoice (IRN and QR via GSP) and credit notes'
+    priority: P2
+    release: R2a
+    depends_on: [BL-02]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-06
+    name: 'B2B TDS reconciliation and TDS-receivable ledger'
+    priority: P2
+    release: R2a
+    depends_on: [BL-04]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-07
+    name: 'Usage metering ledger and nightly aggregation'
+    priority: P2
+    release: R2b
+    depends_on: [BL-01]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-08
+    name: 'Metered overages with spend caps: OCR, AI, WhatsApp, e-sign'
+    priority: P2
+    release: R2b
+    depends_on: [BL-07]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-09
+    name: 'Dunning and grace engine (rail-aware)'
+    priority: P1
+    release: R1
+    depends_on: [BL-01, BL-04]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-10
+    name: 'Stripe global billing adapter'
+    priority: P3
+    release: R3
+    depends_on: [BL-01]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-11
+    name: 'Free-tier enforcement, billable-employee snapshots, anti-abuse'
+    priority: P1
+    release: R1
+    depends_on: [PA-17, HR-01]
+    department: 'Billing & Subscription'
+    source: N
+  - id: BL-12
+    name: 'Billing webhook integrity and daily gateway reconciliation'
+    priority: P1
+    release: R1
+    depends_on: [BL-01]
+    department: 'Billing & Subscription'
+    source: N
+  # §14.3 Employee
+  - id: ES-01
+    name: 'Employee self-service dashboard'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, ES-11]
+    department: 'Employee'
+    source: B
+  - id: ES-02
+    name: 'Employee profile: view and update permitted data'
+    priority: P1
+    release: R1
+    depends_on: [HR-01]
+    department: 'Employee'
+    source: B
+  - id: ES-03
+    name: 'My documents: secure upload and download'
+    priority: P1
+    release: R1
+    depends_on: [PA-21, HR-01]
+    department: 'Employee'
+    source: B
+  - id: ES-04
+    name: 'My requests: timeline, status, comments'
+    priority: P1
+    release: R1
+    depends_on: [TK-01]
+    department: 'Employee'
+    source: B
+  - id: ES-05
+    name: 'Request catalog: unified request creation'
+    priority: P1
+    release: R1
+    depends_on: [TK-02]
+    department: 'Employee'
+    source: B
+  - id: ES-06
+    name: 'My tasks and acknowledgments'
+    priority: P1
+    release: R1
+    depends_on: [ES-11]
+    department: 'Employee'
+    source: B
+  - id: ES-07
+    name: 'Knowledge base: policy and FAQ search'
+    priority: P2
+    release: R2a
+    depends_on: [PA-21]
+    department: 'Employee'
+    source: B
+  - id: ES-08
+    name: 'Announcements: targeted company communications'
+    priority: P1
+    release: R1
+    depends_on: [PA-07]
+    department: 'Employee'
+    source: B
+  - id: ES-09
+    name: 'Benefits portal'
+    priority: P3
+    release: R3
+    depends_on: [EB-06]
+    department: 'Employee'
+    source: B
+  - id: ES-10
+    name: 'Learning portal'
+    priority: P3
+    release: R3
+    depends_on: [PF-05]
+    department: 'Employee'
+    source: B
+  - id: ES-11
+    name: 'Unified action inbox: bulk approve, delegation, out-of-office, deep- link approvals'
+    priority: P1
+    release: R1
+    depends_on: [PA-06, PA-29]
+    department: 'Employee'
+    source: N
+  - id: ES-12
+    name: 'Installable PWA: ESS shell and push notifications'
+    priority: P1
+    release: R1
+    depends_on: [ES-01]
+    department: 'Employee'
+    source: N
+  - id: ES-13
+    name: 'Mobile app (React Native): approvals and payslips'
+    priority: P2
+    release: R3
+    depends_on: [ES-11, PY-08]
+    department: 'Employee'
+    source: N
+  # §14.4 Manager
+  - id: MG-01
+    name: 'Team dashboard: headcount, availability, status'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, LV-02]
+    department: 'Manager'
+    source: B
+  - id: MG-02
+    name: 'Leave approvals: approve, reject, return, delegate'
+    priority: P1
+    release: R1
+    depends_on: [LV-02, ES-11]
+    department: 'Manager'
+    source: B
+  - id: MG-03
+    name: 'Request approvals: assets, software, reimbursement, other'
+    priority: P1
+    release: R1
+    depends_on: [PA-06, ES-11]
+    department: 'Manager'
+    source: B
+  - id: MG-04
+    name: 'Attendance review: team attendance and corrections'
+    priority: P2
+    release: R2a
+    depends_on: [AT-05]
+    department: 'Manager'
+    source: B
+  - id: MG-05
+    name: 'Team leave calendar'
+    priority: P1
+    release: R1
+    depends_on: [LV-02]
+    department: 'Manager'
+    source: B
+  - id: MG-06
+    name: 'Team assets: view assigned assets'
+    priority: P2
+    release: R2a
+    depends_on: [AM-02]
+    department: 'Manager'
+    source: B
+  - id: MG-07
+    name: 'Onboarding tasks: manager checklist and progress'
+    priority: P1
+    release: R1
+    depends_on: [HR-02]
+    department: 'Manager'
+    source: B
+  - id: MG-08
+    name: 'Exit and handover: handover tasks and exit workflow'
+    priority: P2
+    release: R2b
+    depends_on: [HR-09]
+    department: 'Manager'
+    source: B
+  - id: MG-09
+    name: 'Performance reviews: goals, reviews, feedback'
+    priority: P3
+    release: R3
+    depends_on: [PF-03]
+    department: 'Manager'
+    source: B
+  - id: MG-10
+    name: 'Team analytics: configurable insights'
+    priority: P3
+    release: R3
+    depends_on: [AN-02]
+    department: 'Manager'
+    source: B
+  # §14.5 HR
+  - id: HR-01
+    name: 'Employee master: effective-dated employment information and history'
+    priority: P1
+    release: R1
+    depends_on: [PA-03]
+    department: 'HR'
+    source: B
+  - id: HR-02
+    name: 'Onboarding: checklist, tasks, documents, progress'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, PA-06, HR-11, CL-02]
+    department: 'HR'
+    source: B
+  - id: HR-03
+    name: 'Background verification: initiation, status, discrepancy, restricted access'
+    priority: P2
+    release: R2b
+    depends_on: [HR-02]
+    department: 'HR'
+    source: B
+  - id: HR-04
+    name: 'Leave policy setup: types, eligibility, accrual, carry-forward, caps'
+    priority: P1
+    release: R1
+    depends_on: [HR-01]
+    department: 'HR'
+    source: B
+  - id: HR-05
+    name: 'Leave administration: balances, ledger, corrections'
+    priority: P1
+    release: R1
+    depends_on: [LV-01]
+    department: 'HR'
+    source: B
+  - id: HR-06
+    name: 'Leave rollback and cancellation with balance refund'
+    priority: P1
+    release: R1
+    depends_on: [LV-02]
+    department: 'HR'
+    source: B
+  - id: HR-07
+    name: 'Leave timeout rules: escalation'
+    priority: P1
+    release: R1
+    depends_on: [LV-02, PA-06]
+    department: 'HR'
+    source: B
+  - id: HR-08
+    name: 'Employee changes: transfer, manager, location, title (effective-dated)'
+    priority: P1
+    release: R1
+    depends_on: [HR-01]
+    department: 'HR'
+    source: B
+  - id: HR-09
+    name: 'Resignation: notice period, approvals, exit tasks'
+    priority: P2
+    release: R2b
+    depends_on: [HR-01, PA-06]
+    department: 'HR'
+    source: B
+  - id: HR-10
+    name: 'Termination: restricted workflow and documentation'
+    priority: P2
+    release: R2b
+    depends_on: [HR-09]
+    department: 'HR'
+    source: B
+  - id: HR-11
+    name: 'HR documents and letters: templates and merge (offer, appointment, confirmation)'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, PA-21]
+    department: 'HR'
+    source: B
+  - id: HR-12
+    name: 'Policy acknowledgments: publication and tracking (HR view)'
+    priority: P1
+    release: R1
+    depends_on: [CL-02]
+    department: 'HR'
+    source: B
+  - id: HR-13
+    name: 'HR reports: headcount, joiners and leavers, leave balances, CSV export'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, LV-01]
+    department: 'HR'
+    source: B
+  - id: HR-14
+    name: 'Performance management: cycles and review administration'
+    priority: P3
+    release: R3
+    depends_on: [PF-01]
+    department: 'HR'
+    source: B
+  - id: HR-15
+    name: 'Learning management: courses and assignment administration'
+    priority: P3
+    release: R3
+    depends_on: [PF-05]
+    department: 'HR'
+    source: B
+  - id: HR-16
+    name: 'Employee engagement: surveys, recognition, events administration'
+    priority: P3
+    release: R4
+    depends_on: [EB-01]
+    department: 'HR'
+    source: B
+  - id: HR-17
+    name: 'Probation confirmation and extension workflow'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, HR-11, PA-06]
+    department: 'HR'
+    source: N
+  - id: HR-18
+    name: 'Org chart and reporting lines (read-only, permission-aware)'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, PA-03]
+    department: 'HR'
+    source: N
+  - id: HR-19
+    name: 'Recruitment and ATS-lite: requisitions, pipeline, offer approval, referral'
+    priority: P3
+    release: R4
+    depends_on: [HR-01, HR-11]
+    department: 'HR'
+    source: N
+  - id: HR-20
+    name: 'E-sign and bulk letter mail-merge (increment, relieving, experience)'
+    priority: P2
+    release: R2b
+    depends_on: [HR-11]
+    department: 'HR'
+    source: N
+  - id: HR-21
+    name: 'Employee directory, birthdays and anniversaries with visibility controls'
+    priority: P2
+    release: R2a
+    depends_on: [HR-01, ES-08]
+    department: 'HR'
+    source: N
+  - id: HR-22
+    name: 'Data change requests (bank, address, PAN) with proof and approval'
+    priority: P1
+    release: R1
+    depends_on: [HR-01, PA-06]
+    department: 'HR'
+    source: N
+  - id: HR-23
+    name: 'Alumni portal: payslips, Form 16, experience letters after exit'
+    priority: P3
+    release: R3
+    depends_on: [HR-09]
+    department: 'HR'
+    source: N
+  - id: HR-24
+    name: 'HR helpdesk and confidential cases (restricted visibility)'
+    priority: P1
+    release: R1
+    depends_on: [TK-01]
+    department: 'HR'
+    source: N
+  - id: HR-25
+    name: 'Leave auto-approval on timeout (policy-configured)'
+    priority: P2
+    release: R2a
+    depends_on: [HR-07]
+    department: 'HR'
+    source: N
+  - id: HR-26
+    name: 'Org chart editing with effective-dated reassignment preview'
+    priority: P2
+    release: R3
+    depends_on: [HR-18, PA-06]
+    department: 'HR'
+    source: N
+  # §14.6 Leave
+  - id: LV-01
+    name: 'Leave ledger and accrual engine (append-only)'
+    priority: P1
+    release: R1
+    depends_on: [HR-04, PA-29]
+    department: 'Leave'
+    source: N
+  - id: LV-02
+    name: 'Leave requests, approvals and balance views'
+    priority: P1
+    release: R1
+    depends_on: [LV-01, PA-06, ES-11]
+    department: 'Leave'
+    source: N
+  # §14.7 Attendance
+  - id: AT-01
+    name: 'Basic web attendance: punch and monthly view'
+    priority: P1
+    release: R1
+    depends_on: [HR-01]
+    department: 'Attendance'
+    source: N
+  - id: AT-02
+    name: 'Holiday calendars per location with optional and restricted holidays'
+    priority: P1
+    release: R1
+    depends_on: [PA-03]
+    department: 'Attendance'
+    source: N
+  - id: AT-03
+    name: 'Shifts and rosters (fixed, rotational, flexible)'
+    priority: P2
+    release: R2a
+    depends_on: [AT-01]
+    department: 'Attendance'
+    source: N
+  - id: AT-04
+    name: 'Regularization, missed punch, on-duty, WFH and outstation requests'
+    priority: P2
+    release: R2a
+    depends_on: [AT-01, PA-06]
+    department: 'Attendance'
+    source: N
+  - id: AT-05
+    name: 'Attendance derivation engine: recomputable attendance days'
+    priority: P2
+    release: R2a
+    depends_on: [AT-01]
+    department: 'Attendance'
+    source: N
+  - id: AT-06
+    name: 'Overtime and night-shift allowance rules'
+    priority: P2
+    release: R2a
+    depends_on: [AT-03]
+    department: 'Attendance'
+    source: N
+  - id: AT-07
+    name: 'Comp-off accrual, expiry and overtime-to-comp-off conversion'
+    priority: P2
+    release: R2a
+    depends_on: [AT-05, LV-01]
+    department: 'Attendance'
+    source: N
+  - id: AT-08
+    name: 'Shift swap and open-shift bidding'
+    priority: P3
+    release: R3
+    depends_on: [AT-03]
+    department: 'Attendance'
+    source: N
+  - id: AT-09
+    name: 'Leave encashment, carry-forward lapse run, LOP preview'
+    priority: P2
+    release: R2a
+    depends_on: [LV-01]
+    department: 'Attendance'
+    source: N
+  - id: AT-10
+    name: 'Timesheets and project or billable hours'
+    priority: P3
+    release: R3
+    depends_on: [AT-05]
+    department: 'Attendance'
+    source: N
+  - id: AT-11
+    name: 'Mobile attendance: offline punch, geofence, attestation, sync protocol'
+    priority: P2
+    release: R3
+    depends_on: [AT-14, ES-13]
+    department: 'Attendance'
+    source: N
+  - id: AT-12
+    name: 'PWA attendance: web geolocation punch'
+    priority: P2
+    release: R2a
+    depends_on: [AT-01, ES-12]
+    department: 'Attendance'
+    source: N
+  - id: AT-13
+    name: 'Biometric device integration (push terminals, device registry)'
+    priority: P3
+    release: R3
+    depends_on: [AT-05]
+    department: 'Attendance'
+    source: N
+  - id: AT-14
+    name: 'Server-side attendance integrity: geofence, velocity, clock-skew checks'
+    priority: P2
+    release: R2a
+    depends_on: [AT-01]
+    department: 'Attendance'
+    source: N
+  # §14.8 IT Support / ITSM
+  - id: IT-01
+    name: 'IT service catalog: hardware, software, access and incident requests'
+    priority: P3
+    release: R4
+    depends_on: [TK-02]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-02
+    name: 'Incident management: categorization, priority, assignment, resolution'
+    priority: P3
+    release: R4
+    depends_on: [TK-01]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-03
+    name: 'IT SLA and escalation'
+    priority: P3
+    release: R4
+    depends_on: [IT-02]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-04
+    name: 'IT ticket routing: category, team and skill based'
+    priority: P3
+    release: R4
+    depends_on: [TK-01]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-05
+    name: 'Knowledge articles: troubleshooting and resolution'
+    priority: P3
+    release: R4
+    depends_on: [ES-07]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-06
+    name: 'Software installation: request, approval, tracking'
+    priority: P3
+    release: R4
+    depends_on: [IT-01]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-07
+    name: 'Application access: requests, approvals, provisioning'
+    priority: P3
+    release: R4
+    depends_on: [IT-01, PA-18]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-08
+    name: 'VPN and network support'
+    priority: P3
+    release: R4
+    depends_on: [IT-01]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-09
+    name: 'Security incident: restricted workflow'
+    priority: P3
+    release: R4
+    depends_on: [IT-02]
+    department: 'IT Support / ITSM'
+    source: B
+  - id: IT-10
+    name: 'Ticket satisfaction: feedback and analytics'
+    priority: P3
+    release: R4
+    depends_on: [IT-02]
+    department: 'IT Support / ITSM'
+    source: B
+  # §14.9 Ticketing Core
+  - id: TK-01
+    name: 'Universal ticket engine'
+    priority: P1
+    release: R1
+    depends_on: [PA-06, PA-07, PA-21]
+    department: 'Ticketing Core'
+    source: N
+  - id: TK-02
+    name: 'Generic request categories and forms (catalog backend)'
+    priority: P1
+    release: R1
+    depends_on: [TK-01]
+    department: 'Ticketing Core'
+    source: N
+  # §14.10 IT Asset Management
+  - id: AM-01
+    name: 'Asset register (lite): ID, serial, category, assignee'
+    priority: P2
+    release: R2a
+    depends_on: [HR-01]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-02
+    name: 'Asset allocation and acknowledgment (lite)'
+    priority: P2
+    release: R2a
+    depends_on: [AM-01]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-03
+    name: 'Asset return and inspection (lite)'
+    priority: P2
+    release: R2a
+    depends_on: [AM-02]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-04
+    name: 'Asset lifecycle: available, assigned, maintenance, retired'
+    priority: P3
+    release: R4
+    depends_on: [AM-03]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-05
+    name: 'Asset inventory: stock, location, condition'
+    priority: P3
+    release: R4
+    depends_on: [AM-01]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-06
+    name: 'QR and barcode asset scanning'
+    priority: P3
+    release: R4
+    depends_on: [AM-05]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-07
+    name: 'Maintenance and repair'
+    priority: P3
+    release: R4
+    depends_on: [AM-04]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-08
+    name: 'Asset audit: physical inventory reconciliation'
+    priority: P3
+    release: R4
+    depends_on: [AM-05]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-09
+    name: 'License inventory: assignment and utilization'
+    priority: P3
+    release: R4
+    depends_on: [AM-01]
+    department: 'IT Asset Management'
+    source: B
+  - id: AM-10
+    name: 'Asset reporting'
+    priority: P3
+    release: R4
+    depends_on: [AM-05]
+    department: 'IT Asset Management'
+    source: B
+  # §14.11 Finance & Accounts
+  - id: FA-01
+    name: 'Reimbursement intake: expense claims, receipts, categories'
+    priority: P2
+    release: R2b
+    depends_on: [PA-06, PY-03]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-02
+    name: 'Expense validation: receipt, duplicate and policy checks'
+    priority: P2
+    release: R2b
+    depends_on: [FA-01]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-03
+    name: 'Approval workflow: configurable manager, HR and finance steps'
+    priority: P2
+    release: R2b
+    depends_on: [FA-01, PA-06]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-04
+    name: 'Payment processing records: status and reference'
+    priority: P2
+    release: R2b
+    depends_on: [FA-03, PY-07]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-05
+    name: 'Reconciliation: match payments and requests, bank statement import'
+    priority: P2
+    release: R2b
+    depends_on: [PY-07]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-06
+    name: 'Payroll finance review: summary and validation'
+    priority: P2
+    release: R2a
+    depends_on: [PY-05]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-07
+    name: 'Vendor invoices: linkage and review'
+    priority: P3
+    release: R4
+    depends_on: [PR-05]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-08
+    name: 'Budget and cost centre: checks and allocation'
+    priority: P3
+    release: R4
+    depends_on: [PA-03]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-09
+    name: 'Financial reports: expenses, payment status, cost'
+    priority: P2
+    release: R2b
+    depends_on: [FA-04]
+    department: 'Finance & Accounts'
+    source: B
+  - id: FA-10
+    name: 'Multi-currency travel per-diem by grade and city, FX at transaction date'
+    priority: P3
+    release: R3
+    depends_on: [FA-01]
+    department: 'Finance & Accounts'
+    source: N
+  - id: FA-11
+    name: 'Corporate card statement import and matching'
+    priority: P3
+    release: R3
+    depends_on: [FA-01]
+    department: 'Finance & Accounts'
+    source: N
+  # §14.12 Payroll
+  - id: PY-01
+    name: 'Salary structure: components, templates, assignments'
+    priority: P2
+    release: R2a
+    depends_on: [HR-01, PA-03]
+    department: 'Payroll'
+    source: B
+  - id: PY-02
+    name: 'Salary revision: effective-dated with approvals and history'
+    priority: P2
+    release: R2a
+    depends_on: [PY-01, HR-08]
+    department: 'Payroll'
+    source: B
+  - id: PY-03
+    name: 'Payroll inputs: attendance, leave, LOP, adjustments, reimbursements'
+    priority: P2
+    release: R2a
+    depends_on: [AT-05, LV-01, PY-01]
+    department: 'Payroll'
+    source: B
+  - id: PY-04
+    name: 'Payroll calculation: gross-to-net with EPF, ESI, PT, LWF'
+    priority: P2
+    release: R2a
+    depends_on: [PY-03, PY-19]
+    department: 'Payroll'
+    source: B
+  - id: PY-05
+    name: 'Payroll validation: exceptions, minimum-wage check, variance'
+    priority: P2
+    release: R2a
+    depends_on: [PY-04]
+    department: 'Payroll'
+    source: B
+  - id: PY-06
+    name: 'Payroll approval and lock: INPUT_FROZEN state machine'
+    priority: P2
+    release: R2a
+    depends_on: [PY-05, PY-11]
+    department: 'Payroll'
+    source: B
+  - id: PY-07
+    name: 'Payment tracking: bank-advice files, statement import, reconciliation'
+    priority: P2
+    release: R2a
+    depends_on: [PY-06]
+    department: 'Payroll'
+    source: B
+  - id: PY-08
+    name: 'Payslip generation: PDF and secure portal'
+    priority: P2
+    release: R2a
+    depends_on: [PY-06]
+    department: 'Payroll'
+    source: B
+  - id: PY-09
+    name: 'Scheduled payslip delivery (configured date, default the 3rd)'
+    priority: P2
+    release: R2a
+    depends_on: [PY-08, PA-07]
+    department: 'Payroll'
+    source: B
+  - id: PY-10
+    name: 'Reimbursements and variable pay through payroll'
+    priority: P2
+    release: R2b
+    depends_on: [FA-03]
+    department: 'Payroll'
+    source: N
+  - id: PY-11
+    name: 'Arrears and adjustments with reversal runs'
+    priority: P2
+    release: R2a
+    depends_on: [PY-03]
+    department: 'Payroll'
+    source: B
+  - id: PY-12
+    name: 'Tax declarations: regime choice, Form 12BB, proof submission and review'
+    priority: P2
+    release: R2b
+    depends_on: [PY-04]
+    department: 'Payroll'
+    source: B
+  - id: PY-13
+    name: 'TDS engine: average-rate recalculation, regimes, previous-employer income'
+    priority: P2
+    release: R2b
+    depends_on: [PY-04, PY-19]
+    department: 'Payroll'
+    source: N
+  - id: PY-14
+    name: 'Year-end documents: Form 16 Part A and B (signed) and Form 24Q (FVU-ready)'
+    priority: P2
+    release: R2b
+    depends_on: [PY-13]
+    department: 'Payroll'
+    source: B
+  - id: PY-15
+    name: 'Statutory returns: ECR, ESI contribution files, PF forms'
+    priority: P2
+    release: R2a
+    depends_on: [PY-04]
+    department: 'Payroll'
+    source: N
+  - id: PY-16
+    name: 'Statutory challans: PT, LWF, TDS challan mapping'
+    priority: P2
+    release: R2b
+    depends_on: [PY-13]
+    department: 'Payroll'
+    source: N
+  - id: PY-17
+    name: 'Statutory bonus and minimum-wage compliance with retroactive revisions'
+    priority: P2
+    release: R2b
+    depends_on: [PY-04]
+    department: 'Payroll'
+    source: N
+  - id: PY-18
+    name: 'PF options (wage-ceiling and higher-wage), UAN and KYC tracker'
+    priority: P2
+    release: R2a
+    depends_on: [HR-01]
+    department: 'Payroll'
+    source: N
+  - id: PY-19
+    name: 'Versioned statutory rule-set engine and rounding rules'
+    priority: P2
+    release: R2a
+    depends_on: [PA-05]
+    department: 'Payroll'
+    source: N
+  - id: PY-20
+    name: 'PT and LWF multi-state resolution and transfer simulation'
+    priority: P2
+    release: R2a
+    depends_on: [PY-19, HR-08]
+    department: 'Payroll'
+    source: N
+  - id: PY-21
+    name: 'Loans and salary advances with EMI auto-deduction'
+    priority: P2
+    release: R2a
+    depends_on: [PY-03]
+    department: 'Payroll'
+    source: N
+  - id: PY-22
+    name: 'Full-and-final settlement with gratuity, encashment, recovery and clearance checklist'
+    priority: P2
+    release: R2b
+    depends_on: [HR-09, AM-03, PY-21]
+    department: 'Payroll'
+    source: N
+  - id: PY-23
+    name: 'Parallel-run, variance and certification tooling'
+    priority: P2
+    release: R2a
+    depends_on: [PY-04, PA-19]
+    department: 'Payroll'
+    source: N
+  - id: PY-24
+    name: 'Flexi-benefits and CTC templates'
+    priority: P2
+    release: R2b
+    depends_on: [PY-01]
+    department: 'Payroll'
+    source: N
+  - id: PY-25
+    name: 'Payroll plugin hook (IPayrollCalculationHook)'
+    priority: P2
+    release: R2b
+    depends_on: [PA-18, PY-04]
+    department: 'Payroll'
+    source: N
+  - id: PY-26
+    name: 'Finance journal export via IIntegrationExporter (Tally, SAP, Zoho Books)'
+    priority: P3
+    release: R3
+    depends_on: [PA-18, PY-07]
+    department: 'Payroll'
+    source: N
+  - id: PY-27
+    name: 'Opening-balance and YTD payroll and tax import'
+    priority: P2
+    release: R2a
+    depends_on: [PA-19, PY-01]
+    department: 'Payroll'
+    source: N
+  # §14.13 Facilities
+  - id: FC-01
+    name: 'Facilities request catalog: maintenance, access card, seating, supplies'
+    priority: P3
+    release: R4
+    depends_on: [TK-02]
+    department: 'Facilities'
+    source: B
+  - id: FC-02
+    name: 'Work orders: assignment, status, completion'
+    priority: P3
+    release: R4
+    depends_on: [TK-01]
+    department: 'Facilities'
+    source: B
+  - id: FC-03
+    name: 'Office and location management: floors, desks, location data'
+    priority: P3
+    release: R4
+    depends_on: [PA-03]
+    department: 'Facilities'
+    source: B
+  - id: FC-04
+    name: 'Desk allocation: seat assignment and change'
+    priority: P3
+    release: R4
+    depends_on: [FC-03]
+    department: 'Facilities'
+    source: B
+  - id: FC-05
+    name: 'Access card: issue, return, status'
+    priority: P3
+    release: R4
+    depends_on: [HR-01]
+    department: 'Facilities'
+    source: B
+  - id: FC-06
+    name: 'Maintenance schedule: preventive maintenance'
+    priority: P3
+    release: R4
+    depends_on: [FC-02]
+    department: 'Facilities'
+    source: B
+  - id: FC-07
+    name: 'Facilities vendor management: records and tasks'
+    priority: P3
+    release: R4
+    depends_on: [FC-02]
+    department: 'Facilities'
+    source: B
+  - id: FC-08
+    name: 'Facilities dashboard: requests, SLA, utilization'
+    priority: P3
+    release: R4
+    depends_on: [FC-02]
+    department: 'Facilities'
+    source: B
+  # §14.14 Procurement
+  - id: PR-01
+    name: 'Purchase requisition: request, purpose, budget, specification'
+    priority: P3
+    release: R4
+    depends_on: [PA-06]
+    department: 'Procurement'
+    source: B
+  - id: PR-02
+    name: 'Vendor onboarding: profile and documents'
+    priority: P3
+    release: R4
+    depends_on: [PA-06]
+    department: 'Procurement'
+    source: B
+  - id: PR-03
+    name: 'Quote management: quotes and comparison'
+    priority: P4
+    release: R5
+    depends_on: [PR-01]
+    department: 'Procurement'
+    source: B
+  - id: PR-04
+    name: 'Purchase approval: thresholds, budget, approvers'
+    priority: P3
+    release: R4
+    depends_on: [PR-01, PA-06]
+    department: 'Procurement'
+    source: B
+  - id: PR-05
+    name: 'Purchase order: creation, status, history'
+    priority: P3
+    release: R4
+    depends_on: [PR-04]
+    department: 'Procurement'
+    source: B
+  - id: PR-06
+    name: 'Delivery tracking: delivery, inspection, acceptance'
+    priority: P4
+    release: R5
+    depends_on: [PR-05]
+    department: 'Procurement'
+    source: B
+  - id: PR-07
+    name: 'Invoice linkage: invoice and PO matching'
+    priority: P4
+    release: R5
+    depends_on: [PR-05]
+    department: 'Procurement'
+    source: B
+  - id: PR-08
+    name: 'Inventory handoff: register received assets and items'
+    priority: P4
+    release: R5
+    depends_on: [PR-06, AM-01]
+    department: 'Procurement'
+    source: B
+  # §14.15 Compliance & Legal
+  - id: CL-01
+    name: 'Policy management: versioning and approval'
+    priority: P1
+    release: R1
+    depends_on: [PA-21]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-02
+    name: 'Policy acknowledgment tracking and reporting'
+    priority: P1
+    release: R1
+    depends_on: [CL-01]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-03
+    name: 'Compliance calendar: dates, owners, reminders'
+    priority: P3
+    release: R4
+    depends_on: [PA-07]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-04
+    name: 'Legal documents: restricted contract and document repository'
+    priority: P3
+    release: R4
+    depends_on: [PA-21]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-05
+    name: 'Privacy requests: access, correction, erasure, grievance, consent log'
+    priority: P2
+    release: R2b
+    depends_on: [PA-23, PA-06]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-06
+    name: 'Incident register: compliance incidents, breach readiness and follow- up'
+    priority: P2
+    release: R2b
+    depends_on: [CL-05]
+    department: 'Compliance & Legal'
+    source: B
+  - id: CL-07
+    name: 'Audit support: evidence packs and authorized reports'
+    priority: P3
+    release: R4
+    depends_on: [PA-05]
+    department: 'Compliance & Legal'
+    source: B
+  # §14.16 Performance & Learning
+  - id: PF-01
+    name: 'Performance cycle: configuration and review schedule'
+    priority: P3
+    release: R3
+    depends_on: [HR-01, PA-06]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-02
+    name: 'Goal management: goals, KPIs, OKRs, progress'
+    priority: P3
+    release: R3
+    depends_on: [PF-01]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-03
+    name: 'Self and manager review: forms and workflow'
+    priority: P3
+    release: R3
+    depends_on: [PF-01]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-04
+    name: 'Peer feedback and 360 feedback (configurable, anonymous option)'
+    priority: P3
+    release: R3
+    depends_on: [PF-03]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-05
+    name: 'Learning catalog: courses and learning paths'
+    priority: P3
+    release: R3
+    depends_on: [HR-01]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-06
+    name: 'Mandatory training: assignment, due dates, completion'
+    priority: P3
+    release: R3
+    depends_on: [PF-05]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-07
+    name: 'Certification tracking: expiry reminders and records'
+    priority: P3
+    release: R3
+    depends_on: [PF-05]
+    department: 'Performance & Learning'
+    source: B
+  - id: PF-08
+    name: '1:1 notes with action items, PIP workflow, calibration'
+    priority: P3
+    release: R3
+    depends_on: [PF-03]
+    department: 'Performance & Learning'
+    source: N
+  # §14.17 Engagement, Benefits & Travel
+  - id: EB-01
+    name: 'Employee surveys with privacy controls'
+    priority: P3
+    release: R4
+    depends_on: [PA-07]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-02
+    name: 'Pulse surveys and eNPS with minimum-group-size anonymity'
+    priority: P3
+    release: R4
+    depends_on: [EB-01]
+    department: 'Engagement, Benefits & Travel'
+    source: N
+  - id: EB-03
+    name: 'Recognition and awards'
+    priority: P3
+    release: R4
+    depends_on: [ES-08]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-04
+    name: 'Company events: catalog and registration'
+    priority: P4
+    release: R5
+    depends_on: [ES-08]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-05
+    name: 'Benefits catalog: eligibility and benefit information'
+    priority: P3
+    release: R3
+    depends_on: [HR-01]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-06
+    name: 'Benefits enrollment: employee enrollment and history'
+    priority: P3
+    release: R3
+    depends_on: [EB-05]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-07
+    name: 'Travel request: purpose, dates, approvals, advance and settlement'
+    priority: P3
+    release: R3
+    depends_on: [FA-01]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-08
+    name: 'Travel booking integration (optional external)'
+    priority: P4
+    release: R5
+    depends_on: [EB-07]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  - id: EB-09
+    name: 'Visitor management: registration, host, check-in and check-out'
+    priority: P4
+    release: R5
+    depends_on: [FC-03]
+    department: 'Engagement, Benefits & Travel'
+    source: B
+  # §14.18 Analytics
+  - id: AN-01
+    name: 'Core dashboards: role-specific widgets'
+    priority: P2
+    release: R2b
+    depends_on: [ES-01, MG-01]
+    department: 'Analytics'
+    source: B
+  - id: AN-02
+    name: 'HR analytics: headcount, hiring, attrition, lifecycle'
+    priority: P3
+    release: R3
+    depends_on: [HR-13]
+    department: 'Analytics'
+    source: B
+  - id: AN-03
+    name: 'Leave and attendance analytics: usage, exceptions, trends'
+    priority: P3
+    release: R3
+    depends_on: [AT-05]
+    department: 'Analytics'
+    source: B
+  - id: AN-04
+    name: 'IT and asset analytics: tickets, SLA, inventory, licenses'
+    priority: P3
+    release: R4
+    depends_on: [AM-10]
+    department: 'Analytics'
+    source: B
+  - id: AN-05
+    name: 'Finance and payroll analytics: expense and payroll summaries'
+    priority: P3
+    release: R3
+    depends_on: [FA-09, PY-08]
+    department: 'Analytics'
+    source: B
+  - id: AN-06
+    name: 'Custom report builder with permission-aware datasets'
+    priority: P3
+    release: R3
+    depends_on: [HR-13, PA-02]
+    department: 'Analytics'
+    source: N
+  # §14.19 AI
+  - id: AI-01
+    name: 'Knowledge AI search: permission-aware policy and document answers'
+    priority: P4
+    release: R5
+    depends_on: [ES-07, PA-21]
+    department: 'AI'
+    source: B
+  - id: AI-02
+    name: 'Ticket classification: suggested category, routing, priority'
+    priority: P4
+    release: R5
+    depends_on: [TK-01]
+    department: 'AI'
+    source: B
+  - id: AI-03
+    name: 'AI summarization: ticket and workflow summaries'
+    priority: P4
+    release: R5
+    depends_on: [TK-01]
+    department: 'AI'
+    source: B
+  - id: AI-04
+    name: 'Document OCR: expense-receipt metadata extraction with validation'
+    priority: P3
+    release: R3
+    depends_on: [FA-02, BL-08]
+    department: 'AI'
+    source: B
+  - id: AI-05
+    name: 'AI governance: evaluation, sources, authorization and audit'
+    priority: P4
+    release: R5
+    depends_on: [AI-01]
+    department: 'AI'
+    source: B
+  - id: AI-06
+    name: 'WhatsApp and Slack HR bot: leave, attendance, payslips, approvals'
+    priority: P4
+    release: R5
+    depends_on: [LV-02, PY-08, ES-11]
+    department: 'AI'
+    source: N
+  - id: AI-07
+    name: 'Predictive attrition and burnout analytics'
+    priority: P4
+    release: R5
+    depends_on: [AN-02]
+    department: 'AI'
+    source: N
+  - id: AI-08
+    name: 'Duplicate-bill fraud detection'
+    priority: P4
+    release: R5
+    depends_on: [AI-04]
+    department: 'AI'
+    source: N

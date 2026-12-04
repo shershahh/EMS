@@ -60,6 +60,9 @@ describe('TEST-059 CI policy', () => {
     const expected = {
       'Install (frozen lockfile)': 'pnpm install --frozen-lockfile',
       Lint: 'pnpm lint',
+      'Lint policy': 'pnpm test:lint-policy',
+      'Feature matrix validator tests': 'pnpm test:feature-matrix',
+      'Feature matrix (TEST-061)': 'pnpm validate:feature-matrix',
       'Format check': 'pnpm format:check',
       Typecheck: 'pnpm typecheck',
       Build: 'pnpm build',

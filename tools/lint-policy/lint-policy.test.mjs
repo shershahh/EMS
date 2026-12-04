@@ -1,0 +1,171 @@
+// S00-C8 lint policy: every security governance rule in eslint.config.mjs has a fixture that must
+// fail and a fixture that must pass, linted through the repository's real config.
+// Sources: R0 LLD §15.3 lint row (`no-eval`, `no-restricted-imports` for PrismaClient), §4.4
+// (PrismaClient allowed locations), LLD-R0-SEC-006 ($queryRawUnsafe), LLD-R0-SEC-007 (child_process).
+// Fixtures are inline code linted at virtual paths, so the rule scope (which directory) is part of
+// each case and `pnpm lint` never sees a deliberately failing file.
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'node:test';
+import { ESLint } from 'eslint';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const eslint = new ESLint({ cwd: root });
+
+/** Lints `code` as if it lived at `path`; returns the error messages. */
+async function lint(path, code) {
+  const [result] = await eslint.lintText(code, { filePath: `${root}${path}` });
+  assert.ok(result, `no lint result for ${path}`);
+  return result.messages.filter((m) => m.severity === 2);
+}
+
+async function fails(path, code, ruleId, alsoAllowed = []) {
+  const errors = await lint(path, code);
+  assert.ok(
+    errors.some((e) => e.ruleId === ruleId),
+    `${path}: expected ${ruleId}, got ${JSON.stringify(errors.map((e) => e.ruleId ?? e.message))}`,
+  );
+  assert.ok(
+    errors.every((e) => e.ruleId === ruleId || alsoAllowed.includes(e.ruleId)),
+    `${path}: unexpected errors ${JSON.stringify(errors.map((e) => `${e.ruleId}: ${e.message}`))}`,
+  );
+}
+
+async function passes(path, code) {
+  const errors = await lint(path, code);
+  assert.deepEqual(
+    errors.map((e) => `${e.ruleId}: ${e.message}`),
+    [],
+    `${path} must lint clean`,
+  );
+}
+
+describe('no-eval / no-implied-eval (R0 LLD §15.3)', () => {
+  it('fails on eval', () =>
+    fails(
+      'packages/db/src/fixture.ts',
+      'export const run = (input: string): unknown => eval(input);\n',
+      'no-eval',
+    ));
+  it('passes on JSON.parse', () =>
+    passes(
+      'packages/db/src/fixture.ts',
+      'export const run = (input: string): unknown => JSON.parse(input);\n',
+    ));
+  it('fails on a string-evaluated timer', () =>
+    fails('apps/web/src/fixture.ts', "setTimeout('location.reload()', 10);\n", 'no-implied-eval'));
+  it('passes on a function timer', () =>
+    passes('apps/web/src/fixture.ts', 'setTimeout(() => location.reload(), 10);\n'));
+});
+
+describe('PrismaClient import restriction (R0 LLD §4.4, §15.3)', () => {
+  const importIt =
+    "import { PrismaClient } from '@prisma/client';\n\nexport const db = new PrismaClient();\n";
+  for (const path of [
+    'packages/db/src/fixture.ts',
+    'packages/contracts/src/fixture.ts',
+    'apps/web/src/fixture.ts',
+    'apps/api/src/fixture.ts',
+    'apps/worker/src/fixture.ts',
+    'packages/kernel/src/fixture.ts',
+    'packages/modules/org/application/fixture.ts',
+  ]) {
+    it(`fails in ${path}`, () => fails(path, importIt, 'no-restricted-imports'));
+  }
+  for (const path of [
+    'packages/kernel/tenant-tx/src/fixture.ts',
+    'packages/modules/org/infrastructure/fixture.ts',
+  ]) {
+    it(`passes in allowed location ${path}`, () => passes(path, importIt));
+  }
+  it('still allows other @prisma/client imports elsewhere', () =>
+    passes(
+      'packages/db/src/fixture.ts',
+      "import { Prisma } from '@prisma/client';\n\nexport const sql = Prisma.sql;\n",
+    ));
+  it('keeps the existing workspace boundary rules alongside the ban', () =>
+    fails(
+      'packages/contracts/src/fixture.ts',
+      "import { x } from '@ems/db';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+});
+
+describe('child_process ban in api/worker/doc-worker (LLD-R0-SEC-007)', () => {
+  const cases = [
+    [
+      'apps/api/src/fixture.ts',
+      "import { exec } from 'node:child_process';\n\nexport const run = exec;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'apps/worker/src/fixture.ts',
+      "import cp from 'child_process';\n\nexport const run = cp.spawn;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'apps/doc-worker/src/fixture.ts',
+      "export const load = () => import('node:child_process');\n",
+      'no-restricted-syntax',
+    ],
+  ];
+  for (const [path, code, ruleId] of cases) {
+    it(`fails in ${path} (${ruleId})`, () => fails(path, code, ruleId));
+  }
+  // TypeScript already forbids require() (@typescript-eslint/no-require-imports); the ban still
+  // names child_process explicitly so it holds if that rule is ever relaxed.
+  it('fails on require() in api code (no-restricted-syntax)', () =>
+    fails(
+      'apps/api/src/fixture.ts',
+      "declare const require: (id: string) => unknown;\n\nexport const cp = require('child_process');\n",
+      'no-restricted-syntax',
+      ['@typescript-eslint/no-require-imports'],
+    ));
+  it('passes for other Node modules in api code', () =>
+    passes(
+      'apps/api/src/fixture.ts',
+      "import { readFile } from 'node:fs/promises';\n\nexport const load = readFile;\n",
+    ));
+  it('passes outside the server deployables (repository tooling)', () =>
+    passes(
+      'tools/fixture.mjs',
+      "import { execFileSync } from 'node:child_process';\n\nexport const run = execFileSync;\n",
+    ));
+});
+
+describe('$queryRawUnsafe / $executeRawUnsafe (LLD-R0-SEC-006)', () => {
+  const decl =
+    'declare const prisma: Record<string, (sql: string) => Promise<unknown>> & {\n' +
+    '  $queryRawUnsafe(sql: string): Promise<unknown>;\n' +
+    '  $executeRawUnsafe(sql: string): Promise<unknown>;\n' +
+    '  $queryRaw(sql: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;\n' +
+    '};\n';
+  const bad = [
+    [
+      'interpolated template',
+      'export const q = (id: string) => prisma.$queryRawUnsafe(`SELECT * FROM t WHERE id = ${id}`);\n',
+    ],
+    ['variable', 'export const q = (sql: string) => prisma.$executeRawUnsafe(sql);\n'],
+    ['concatenation', "export const q = (id: string) => prisma.$queryRawUnsafe('SELECT ' + id);\n"],
+    ['computed member', "export const q = (sql: string) => prisma['$queryRawUnsafe'](sql);\n"],
+  ];
+  for (const [label, code] of bad) {
+    it(`fails on a ${label}`, () =>
+      fails('packages/modules/org/infrastructure/fixture.ts', decl + code, 'no-restricted-syntax'));
+  }
+  it('fails in api code too (scope block keeps the rule)', () =>
+    fails('apps/api/src/fixture.ts', decl + bad[1][1], 'no-restricted-syntax'));
+  it('passes with a constant literal', () =>
+    passes(
+      'packages/modules/org/infrastructure/fixture.ts',
+      decl +
+        "export const a = () => prisma.$queryRawUnsafe('SELECT 1');\n" +
+        'export const b = () => prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = 1000`);\n',
+    ));
+  it('passes with the $queryRaw tagged template', () =>
+    passes(
+      'packages/modules/org/infrastructure/fixture.ts',
+      decl +
+        'export const q = (id: string) => prisma.$queryRaw`SELECT * FROM t WHERE id = ${id}`;\n',
+    ));
+});

@@ -15,6 +15,9 @@
     "test:unit": "turbo run test:unit",
     "test:integration": "turbo run test:integration",
     "test:ci-policy": "node --test \"tools/ci-policy/*.test.mjs\"",
+    "test:lint-policy": "node --test \"tools/lint-policy/*.test.mjs\"",
+    "test:feature-matrix": "node --test \"tools/feature-matrix/*.test.mjs\"",
+    "validate:feature-matrix": "node tools/feature-matrix/validate.mjs",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -27,6 +30,7 @@
     "prettier": "3.10.1",
     "turbo": "2.11.13",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "yaml": "2.9.1"
   }
 }
