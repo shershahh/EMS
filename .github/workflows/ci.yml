@@ -1,4 +1,5 @@
-# EMS CI foundation (R0 S00-C4; tests added in S00-C5; security gates added in S00-C7).
+# EMS CI foundation (R0 S00-C4; tests added in S00-C5; security gates added in S00-C7;
+# lint policy and feature matrix (TEST-061) added in S00-C8).
 # Runs the repository's own quality gates on the declared toolchain:
 #   Node from .nvmrc, pnpm from package.json "packageManager", locked dependencies.
 # Unit tests (Vitest) and integration tests (Vitest + Testcontainers PostgreSQL, including the
@@ -55,6 +56,18 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+      # S00-C8: every security lint rule (R0 LLD §15.3, LLD-R0-SEC-006/007) has failing and passing fixtures.
+      - name: Lint policy
+        run: pnpm test:lint-policy
+
+      # LLD-R0-TEST-061 ([BP] §12.3): validator tests, then the real matrix. Capacity budget pending
+      # Product Owner input (budget_points); the validator reports it and never invents a value.
+      - name: Feature matrix validator tests
+        run: pnpm test:feature-matrix
+
+      - name: Feature matrix (TEST-061)
+        run: pnpm validate:feature-matrix
 
       - name: Format check
         run: pnpm format:check
