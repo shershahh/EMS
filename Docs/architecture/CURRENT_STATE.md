@@ -60,7 +60,8 @@ S00 sequencing pause). CKPT-R0-S00-C1, -C2, -C3 COMPLETE; C4 CLOSED (2026-12-03,
 closure and `main` required check `Quality gates` all verified). C5 CLOSED (PR #2 merged as `5871934`; `main` CI run 47151578859
 `Quality gates` SUCCESS incl. unit + integration steps; verified via public GitHub API at CKPT-R0-S00-C6).
 C6 CLOSED (PR #3 merged as `3ffb668`; merged tree identical to `22f3481`; `main` CI run 47156393662 `Quality gates` SUCCESS incl. unit + integration steps; verified via public GitHub API at CKPT-R0-S00-C7). Production TenantTx stays S01 (R0 LLD §17).
-C7 (CI security gates, LLD-R0-TEST-059) IMPLEMENTED on branch `s00-c7-ci-security-gates`, verified locally; PR CI evidence, owner merge and adding check `Security gates` to ruleset `protect-main` pending (2026-12-03, CKPT-R0-S00-C7). C7 objective chosen by the Architecture Owner on 2026-12-03 from the R0 LLD §17 S00 work items (no repository source mapped C7..C10).
+C7 MERGED / Enforcement VERIFIED (PR #4 merged as `a713e51`, merged tree identical to `3bd7ec9`; PR run 47162813450 and `main` run 47163943854 both SUCCESS for `Quality gates` and `Security gates`; verified via public GitHub API at CKPT-R0-SYNC-02, 2026-12-04). C7 enforcement VERIFIED: ruleset `protect-main` (id 28665602, active) requires both `Quality gates` and `Security gates` (GitHub Actions, integration 15368), with `non_fast_forward` and `deletion` preserved; ruleset updated 2026-12-04T07:23:18Z by the Architecture Owner, verified via public GitHub API 2026-12-04T07:26Z. C7 closed. Tracked non-blocking findings: SECF-R0-01 (plain-TypeScript SAST coverage), SECF-R0-02 (test image CVEs) — `Docs/quality/ARCHITECTURE_AUDIT.md`.
+(Previous: C7 (CI security gates, LLD-R0-TEST-059) IMPLEMENTED on branch `s00-c7-ci-security-gates`, verified locally; PR CI evidence, owner merge and adding check `Security gates` to ruleset `protect-main` pending (2026-12-03, CKPT-R0-S00-C7). C7 objective chosen by the Architecture Owner on 2026-12-03 from the R0 LLD §17 S00 work items (no repository source mapped C7..C10).)
 (Previous: C6 IMPLEMENTED on branch `s00-c6-rls-tenanttx`, PR CI + merge pending.)
 (Previous: C5 IMPLEMENTED on branch `s00-c5-test-infrastructure`, PR CI + merge pending.)
 (Previous: C5 READY — PENDING DOCKER; Docker Desktop now installed and verified.)
@@ -91,7 +92,14 @@ CKPT-R1-P1 — R1 LLD Part 1: scope (51 features), traceability (REQ-R1-052..118
 migrations 0101–0117, seeds, config namespaces, 102 APIs, R1 error codes. ADRs LLD-R1-ADR-001..005 PROPOSED.
 
 NEXT ACTION:
-Owner opens and merges the S00-C7 PR (`s00-c7-ci-security-gates` → `main`, required check `Quality gates`) and adds check
+S00-C8 only on explicit approval, with its objective named by the Architecture Owner: no repository source maps C8..C10
+(re-verified CKPT-R0-SYNC-02). C7 is closed: `Quality gates` and `Security gates` are both required on `main` (verified
+2026-12-04T07:26Z). S00 completion stays GATED (remaining R0 LLD §17 work items, ADR-003 spike, OPEN-R0-03); S01 not authorized.
+(Superseded 2026-12-04 — owner ruleset change verified:) Architecture Owner adds check `Security gates` (GitHub Actions) to ruleset `protect-main` (id 28665602) as a required status check,
+keeping `Quality gates` and every other rule unchanged; then re-verify via the public rules API. This closes C7 (TEST-059 "as
+required checks") and the R0 LLD §17 S00 criterion "CI gates required on `main`". Then S00-C8 only on explicit approval, with its
+objective named by the Architecture Owner: no repository source maps C8..C10 (re-verified CKPT-R0-SYNC-02).
+(Superseded 2026-12-04 by CKPT-R0-SYNC-02 — PR #4 merged:) Owner opens and merges the S00-C7 PR (`s00-c7-ci-security-gates` → `main`, required check `Quality gates`) and adds check
 `Security gates` to ruleset `protect-main` (TEST-059 "as required checks"). Then S00-C8 on explicit approval, with its objective
 named by the Architecture Owner (no repository source maps C8..C10).
 (Superseded 2026-12-03 by CKPT-R0-S00-C7:) Owner reviews and merges the S00-C6 PR (`s00-c6-rls-tenanttx` → `main`, required check `Quality gates`). Then S00-C7 on explicit
@@ -211,6 +219,16 @@ and `config` container/IaC scan (HIGH/CRITICAL fail). Images pinned by digest; n
 `.gitleaksignore` holds 2 exact fingerprints (example Idempotency-Key ULIDs in the frozen R0/R1 LLDs); `.semgrepignore` keeps test
 code in SAST scope. Known limits: no deployable image exists yet, so container scanning covers configuration only; Semgrep
 community packs did not flag a plain-TypeScript exec/eval sample (taint rules need framework sources).
+Repository evidence (2026-12-04, CKPT-R0-SYNC-02): PR #4 merged 2026-12-03T17:34:26Z as `a713e51` (parents `3ffb668`, `3bd7ec9`; tree
+identical to `3bd7ec9`). PR run 47162813450 and `main` push run 47163943854: check-runs `Quality gates` and `Security gates` both
+SUCCESS. Ruleset `protect-main` (id 28665602, active, `~DEFAULT_BRANCH`, last updated 2026-12-03T14:39:19Z): non_fast_forward,
+deletion, required_status_checks = [`Quality gates` (integration 15368)] only — `Security gates` NOT required. C7 known limits now
+tracked as SECF-R0-01 and SECF-R0-02 (`Docs/quality/ARCHITECTURE_AUDIT.md`); SECF-R0-02 re-scanned: `postgres:16.16-alpine`
+(digest `sha256:f2f98726…afb6d`, latest PG16 Alpine tag) has 40 fixable HIGH/CRITICAL findings (39 HIGH, 1 CRITICAL), test-only.
+Update (2026-12-04T07:26Z, CKPT-R0-SYNC-02): after the Architecture Owner changed the ruleset, `protect-main` re-read via the public
+API: active, `~DEFAULT_BRANCH`, updated 2026-12-04T07:23:18.743Z; rules non_fast_forward, deletion, required_status_checks =
+[`Quality gates`, `Security gates`] (integration 15368, strict false). `GET /repos/shershahh/EMS/rules/branches/main` returns the
+same three rules. C7 enforcement VERIFIED.
 
 LAST SESSION SUMMARY:
 R0 LLD generated (Sections 1–20): 65 DB catalog entries (64 logical tables, 157 physical DDL objects), 69 APIs,
@@ -365,6 +383,7 @@ Status values: `CLOSED` (decided per user instruction), `ACCEPTED` (Phase 0 temp
 | SLC-R1 (R1 implementation slices, new family) | 01–15 | 16 | — |
 | OPEN-R2a | 01–02 | 03 | — |
 | ERRATA-R0 | 01–04 | 05 | — |
+| SECF-R0 (implementation security findings, tracked non-blocking; new family at CKPT-R0-SYNC-02, ledger in `ARCHITECTURE_AUDIT.md`) | 01–02 | 03 | — |
 | LLD-R0-DOM | 001–014 | 015 | — |
 | LLD-R0-DB | 000–064 | 065 | — |
 | LLD-R0-API | 001–069 | 070 | — |
@@ -388,4 +407,4 @@ Status values: `CLOSED` (decided per user instruction), `ACCEPTED` (Phase 0 temp
 | R1-P3-PATCH (R1 in-document patches) | 01–04 (§18.2) | 05 | — |
 | CONF-R1 / ERRATA-R1 | none new | CONF-R1-03 / ERRATA-R1-01 | — |
 | BLK-R1 | 01 (R1 implementation gate) | 02 | — |
-| Checkpoints | CKPT-PHASE0-01..03, CKPT-R0-P1..P3, CKPT-R0-REM-01..03, CKPT-R0-SYNC-01, CKPT-R1-KO-01..02, CKPT-R1-P1..P4, CKPT-R1-APPROVAL | S00 is checkpointed as CKPT-R0-S00-C0..C10 (C0–C7 used; next CKPT-R0-S00-C8), used in place of the reserved CKPT-R0-IMPL-S00; CKPT-R0-SYNC-02 (state sync) | — |
+| Checkpoints | CKPT-PHASE0-01..03, CKPT-R0-P1..P3, CKPT-R0-REM-01..03, CKPT-R0-SYNC-01, CKPT-R1-KO-01..02, CKPT-R1-P1..P4, CKPT-R1-APPROVAL | S00 is checkpointed as CKPT-R0-S00-C0..C10 (C0–C7 used; next CKPT-R0-S00-C8), used in place of the reserved CKPT-R0-IMPL-S00; CKPT-R0-SYNC-02 used 2026-12-04 (post-C7 governance sync); next state sync CKPT-R0-SYNC-03 | — |
