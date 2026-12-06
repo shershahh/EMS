@@ -89,14 +89,18 @@ describe('TEST-059 CI policy', () => {
     assert.match(suite, /cross-tenant access \(forced RLS, no tenant filter in SQL\)/);
   });
 
-  it('runs Gate 1 (TEST-013), role hygiene (TEST-020) and the migration runner inside the integration gate', () => {
+  it('runs Gate 1 (TEST-013), role hygiene (TEST-020), the migration runner and the ref seeds inside the integration gate', () => {
     // S01 completion criterion "Gate 1 scanner live" (R0 LLD §17): the scanner runs on every PR.
     const gate1 = read('packages/db/test/gate1.int.test.ts');
     assert.match(gate1, /LLD-R0-TEST-013 Gate 1 RLS scanner/);
     assert.match(gate1, /the migrated schema has zero violations against the reviewed allowlist/);
     assert.match(read('packages/db/test/roles.int.test.ts'), /LLD-R0-TEST-020 role hygiene/);
     assert.match(read('packages/db/test/migrate.int.test.ts'), /S01-C1 migration runner/);
-    for (const file of ['gate1', 'roles', 'migrate'])
+    assert.match(
+      read('packages/db/test/ref-seeds.int.test.ts'),
+      /S01-C2 migration 0002: ref tables and seeds/,
+    );
+    for (const file of ['gate1', 'roles', 'migrate', 'ref-seeds'])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
         /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/,
