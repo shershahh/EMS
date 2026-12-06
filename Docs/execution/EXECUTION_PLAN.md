@@ -106,6 +106,8 @@ entity), OPEN-R1-05 (legal-entity verification), OPEN-R1-07, OPEN-R1-08 (competi
 
 Update 2026-12-04 (CKPT-R0-S00-C9): C9 authorized by the owner master execution prompt (step 2) and executed; results and the proposed ADR-003 update are in `Docs/quality/ADR-003_SPIKE_EVIDENCE.md`. C10 remains as proposed below.
 
+Update 2026-12-06 (CKPT-R0-S00-C10): C9 MERGED (PR #7, `28079f5`). C10 implemented as proposed below on branch `s00-c10-runtime-observability-bootstrap`, authorized by the owner master execution prompt 2026-12-06 (D-2 for C10 treated as satisfied by it [DERIVED]; the Architecture Owner confirms at PR review). Details and evidence: `Docs/execution/progress.md` row CKPT-R0-S00-C10. After C10, the remaining S00 items all wait on owners: D-3 (secret store + TEST-060, backend exporter, base dashboards), the ADR-003 mode selection, D-1.
+
 C9 — ADR-003 pooling-mode spike. Scope: pinned Prisma and PgBouncer (test containers), Mode A and Mode B run against the C6
 DB-level tenant-context pattern (interactive transaction + `set_config(…, true)` + forced RLS) with 1 000 concurrent
 transactions, pooled isolation, prepared-statement reuse, and the 5 s transaction abort. [DERIVED] resolution of the earlier

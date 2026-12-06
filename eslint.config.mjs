@@ -22,7 +22,7 @@ const crossPackageRelative = {
   message: 'Do not reach into another workspace by relative path; use its package name.',
 };
 const noApps = {
-  group: ['@ems/web'],
+  group: ['@ems/web', '@ems/api'],
   message: 'Applications are not importable by packages or other applications.',
 };
 const noDb = {
@@ -124,6 +124,22 @@ export default defineConfig([
   { files: ['apps/web/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/contracts/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/db/**'], rules: restrict(noApps) },
+  // S00-C10: observability is a leaf module (no database, no applications).
+  { files: ['packages/modules/observability/**'], rules: restrict(noDb, noApps) },
+  // S00-C10: the api deployable. This block replaces the server-apps `no-restricted-imports`
+  // options for apps/api, so it restates the child_process ban (LLD-R0-SEC-007).
+  {
+    files: ['apps/api/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [prismaClient, ...childProcess],
+          patterns: [deepWorkspaceImport, crossPackageRelative, noApps],
+        },
+      ],
+    },
+  },
 
   // Web: browser + React hooks
   {

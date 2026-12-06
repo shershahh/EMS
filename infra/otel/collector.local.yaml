@@ -1,0 +1,50 @@
+# OpenTelemetry Collector — local / development configuration (S00-C10).
+# R0 LLD §14.1 (traces, metrics, logs → collector), §4.6 ("OTel collector India"), §11.5 (`otel-exporter`
+# port: OTLP out; exporter queue drops oldest on overflow — telemetry is not a record).
+#
+# Scope: receives OTLP from EMS services and prints a summary (debug exporter). The production
+# exporter to the observability backend is NOT configured here: the backend vendor is OPEN-R0-03, and
+# it must keep telemetry in India ([BP] §11.4, REQ-R0-053). Base dashboards follow that decision.
+#
+# Image (core distribution, digest-pinned; only core components are used below):
+#   otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
+# Run (ports published on loopback only):
+#   docker run --rm -e OTELCOL_BIND=0.0.0.0 -p 127.0.0.1:4318:4318 \
+#     -v "$PWD/infra/otel/collector.local.yaml:/etc/otelcol/config.yaml:ro" \
+#     otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
+# then start the api with OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318.
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        # Loopback unless OTELCOL_BIND says otherwise (inside a container, with the port published
+        # on the host loopback as above).
+        endpoint: ${env:OTELCOL_BIND:-127.0.0.1}:4318
+
+processors:
+  # Protects the collector before anything else; telemetry is dropped, never queued unbounded.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch: {}
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]

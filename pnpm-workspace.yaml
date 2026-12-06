@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  - 'packages/modules/*'
 allowBuilds:
   cpu-features: false
   protobufjs: false
