@@ -94,7 +94,7 @@ entity), OPEN-R1-05 (legal-entity verification), OPEN-R1-07, OPEN-R1-08 (competi
 
 | ID | Item | Source | Needed by | Consequence of waiting |
 |---|---|---|---|---|
-| D-1 | `budget_points` per release for `capacity-budget.yml` | R0 LLD §15.3; [BP] §12.3 | C8 closure | C8 stays IN PROGRESS; nothing else blocked |
+| D-1 | `budget_points` per release for `capacity-budget.yml` — RESOLVED 2026-12-06 (Blueprint §8.3 delivery-weeks under Product Owner delegation; CKPT-R0-SYNC-04) | R0 LLD §15.3; [BP] §12.3 | C8 closure | C8 stays IN PROGRESS; nothing else blocked |
 | D-2 | Name/approve C9 and C10 objectives | CURRENT_STATE NEXT ACTION | now | All S00 engineering waits; S01 cannot start |
 | D-3 | OPEN-R0-03 vendors: secret store, observability backend, email/push | R0 LLD §16.3 | S00 completion (secret store), S11 | S00 cannot complete; R0 critical path slips week-for-week |
 | D-4 | Cloud accounts/credentials for staging (AWS incl. KMS, Cloudflare R2) | R0 LLD §14.5, §17 S02/S05/S10 | S02 | Staging-measured criteria and the 7-day soak cannot run |
@@ -107,6 +107,8 @@ entity), OPEN-R1-05 (legal-entity verification), OPEN-R1-07, OPEN-R1-08 (competi
 Update 2026-12-04 (CKPT-R0-S00-C9): C9 authorized by the owner master execution prompt (step 2) and executed; results and the proposed ADR-003 update are in `Docs/quality/ADR-003_SPIKE_EVIDENCE.md`. C10 remains as proposed below.
 
 Update 2026-12-06 (CKPT-R0-S00-C10): C9 MERGED (PR #7, `28079f5`). C10 implemented as proposed below on branch `s00-c10-runtime-observability-bootstrap`, authorized by the owner master execution prompt 2026-12-06 (D-2 for C10 treated as satisfied by it [DERIVED]; the Architecture Owner confirms at PR review). Details and evidence: `Docs/execution/progress.md` row CKPT-R0-S00-C10. After C10, the remaining S00 items all wait on owners: D-3 (secret store + TEST-060, backend exporter, base dashboards), the ADR-003 mode selection, D-1.
+
+Update 2026-12-06 (CKPT-R0-SYNC-04): C10 MERGED (PR #8, `1d2e354`); ADR-003 Mode A SELECTED (ERRATA-R0-05); D-1 resolved (C8 closure PR). S01 eligible and next; S00 completion waits only on D-3.
 
 C9 — ADR-003 pooling-mode spike. Scope: pinned Prisma and PgBouncer (test containers), Mode A and Mode B run against the C6
 DB-level tenant-context pattern (interactive transaction + `set_config(…, true)` + forced RLS) with 1 000 concurrent

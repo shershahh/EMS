@@ -8,7 +8,7 @@ Check this index before any architectural decision; never duplicate an ADR. ADR 
 |---|---|---|---|---|---|
 | LLD-R0-ADR-001 | TenantTx ≤ 5 s and long-work transaction boundary | APPROVED 2026-12-01 | R0–R5 (R2a payroll) | §1.1 p15, §7.9 p36 | R0 §5.4.1, §8, §16.1 |
 | LLD-R0-ADR-002 | Control-schema allowlist, control-plane DB roles, no BYPASSRLS | APPROVED 2026-12-01 | R0–R5 | §1.1 p14-15, Gate 1 | R0 §6.1, §6.2, §16.1 |
-| LLD-R0-ADR-003 | PgBouncer / Prisma prepared-statement and pooling mode | APPROVED 2026-12-01 — mode selection pending spike (implementation-time, slice S00) | R0–R5 | §1.1 p15 | R0 §6.4, §16.1 |
+| LLD-R0-ADR-003 | PgBouncer / Prisma prepared-statement and pooling mode | APPROVED 2026-12-01 — Mode A SELECTED 2026-12-06 by the Architecture Owner on the S00-C9 spike evidence (ERRATA-R0-05; `Docs/quality/ADR-003_SPIKE_EVIDENCE.md`; frozen config `infra/pgbouncer/pgbouncer.ini`) | R0–R5 | §1.1 p15 | R0 §6.4, §16.1 |
 | LLD-R0-ADR-004 | Outbox relay claim/publish/ack, tenant work signal, per-aggregate ordering | APPROVED 2026-12-01 | R0–R5 | §1.1, §1.2 | R0 §9.2, §16.1 |
 | LLD-R0-ADR-005 | Verified-credential tenant-context sources | APPROVED 2026-12-01 | R0, R1, R3 | §1.1, §6.2, §6.3 | R0 §5.4.2, §6.3, §16.1 |
 | LLD-R0-ADR-006 | Identity anchor: user account ↔ person ↔ employee | APPROVED 2026-12-01 | R0–R5 | §1.4 p17 | R0 §5.4.2, §6.2.4, §16.1 |

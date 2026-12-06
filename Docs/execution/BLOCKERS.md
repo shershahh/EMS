@@ -28,7 +28,7 @@ Re-validated 2026-12-02 (CKPT-R1-KO-02): no Tier-1 blocker; R1 open decisions OP
 | OPEN-R0-01 | RPO/RTO approval (Blueprint §11.3 targets are proposals) | R0 exit gate | Abhishek Sharma (business owner) | R0 exit |
 | CONF-R0-20 | SCIM paging exception — PROVISIONAL (not in the R0 approval) | Implementing SCIM list paging (slice S07) | Architecture Owner | before S07 |
 | ~~CONFIG-HIERARCHY~~ | Configuration hierarchy (R0 LLD §6.6) — **APPROVED as written 2026-12-02** (closed; row kept for history) | — | Architecture Owner | closed |
-| ADR-003 spike | PgBouncer/Prisma mode evidence (S00 work item) | S00 completion; freezing the connection configuration — not S00 start | Engineering Owner | R0 implementation week 1 |
+| ~~ADR-003 spike~~ | PgBouncer/Prisma mode evidence (S00 work item) — **RESOLVED 2026-12-06**: spike executed (C9, PR #7), Mode A selected by the Architecture Owner (ERRATA-R0-05); configuration frozen in `infra/pgbouncer/pgbouncer.ini` (row kept for history) | — | Engineering Owner | closed |
 | OPEN-R0-03 | Secret store + observability backend vendors | S00 completion only (secret-store wiring, TEST-060 rotation drill, base dashboards) — not S00 start; email/push vendor gates S11 | Abhishek Sharma + security | before S00 completion |
 | OPEN-R2a-02 | Specialist Compliance Owner and Payroll SME Reviewer, two distinct humans | First statutory rule-set review (DRAFT → REVIEWED) | Abhishek Sharma | Before R2a rule-set work |
 

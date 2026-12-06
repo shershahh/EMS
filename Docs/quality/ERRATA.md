@@ -79,6 +79,22 @@ ERRATA-R0-01/02 correct Phase 0 temporary decisions recorded in `EMS_Phase0_Read
 | Status | APPLIED to LLD; CONF-R0-20 OPEN — Architecture Owner approval required (exception to §11.1) |
 | Current status (2026-12-02, CKPT-R0-SYNC-01) | APPLIED to LLD; CONF-R0-20 PROVISIONAL — technically resolved, not included in the 2026-12-01 R0 approval, not frozen; Architecture Owner decision needed before slice S07 |
 
+### ERRATA-R0-05 — ADR-003 mode selection and Prisma 7 mode wording (CONF-R0-14)
+
+| Field | Value |
+|---|---|
+| Detected In | S00-C9 ADR-003 spike, 2026-12-04 (CKPT-R0-S00-C9); decision 2026-12-06 (CKPT-R0-SYNC-04) |
+| Affected Artifact | `EMS_LLD_R0_v1.0.md` §16.1 LLD-R0-ADR-003 items 1, 4, 6; §16.2 CONF-R0-14; `ADR-INDEX.md` |
+| Affected Release | R0 (all database access), cross-release |
+| Original Decision | Item 1 defines Mode A as "Prisma `pgbouncer=true` … with PgBouncer `max_prepared_statements = 0`" and Mode B as "Prisma without `pgbouncer=true`"; item 4 "Selected: pending spike" |
+| Problem | Prisma 7's driver-adapter client (`@prisma/adapter-pg`) has no consumer for `pgbouncer=true` (spike finding F-1), so the mode cannot be chosen by that URL parameter; the selection itself was pending |
+| Corrected Decision | Mode A = PgBouncer `pool_mode = transaction`, `max_prepared_statements = 0`, and `@prisma/adapter-pg` WITHOUT `statementNameGenerator`; Mode B = `max_prepared_statements > 0` and the adapter WITH `statementNameGenerator`. **Selected: Mode A** (Architecture Owner, 2026-12-06). Verified versions: Prisma 7.10.1, `@prisma/adapter-pg` 7.10.1, `pg` 8.23.1, PgBouncer 1.26.1, PostgreSQL 16.16. Item 6 frozen settings: `infra/pgbouncer/pgbouncer.ini` (pool mode, prepared statements, reset query, startup parameters, auth type); the `app_rw` URL points at PgBouncer and does not rely on `pgbouncer=true`; migrations and DDL use the direct connection (unchanged). Cross-reference LLD-R0-ADR-001 / §5.4.1: the server-side `statement_timeout` line is load-bearing for the 5 s abort (spike F-3) |
+| Reason | Evidence: both modes passed every scenario (3 runs, 15/15); Mode A has no named-statement state to size, is item 7's conservative fallback, and Mode B stays a configuration-only move (item 8) |
+| Migration Impact | None (no production database yet) |
+| Compatibility Impact | None; enforcement: ESLint bans `statementNameGenerator` outside `packages/adr-003-spike`; `packages/db/test/pgbouncer-config.test.ts` guards the frozen settings |
+| Affected Contracts | Connection configuration (frozen by this entry); TEST-068 re-runs on production TenantTx in S01 |
+| Status | CLOSED — APPROVED (Architecture Owner decision 2026-12-06); this entry is authoritative over item 1's `pgbouncer=true` wording |
+
 ## Not errata
 
 Blueprint inconsistencies found in Phase 0 are conflicts (`CONF-*`), not errata — see `Docs/quality/EMS_Phase0_Readiness_Audit.md` §F.1. Engineering does not edit the Blueprint.

@@ -61,8 +61,8 @@ jobs:
       - name: Lint policy
         run: pnpm test:lint-policy
 
-      # LLD-R0-TEST-061 ([BP] §12.3): validator tests, then the real matrix. Capacity budget pending
-      # Product Owner input (budget_points); the validator reports it and never invents a value.
+      # LLD-R0-TEST-061 ([BP] §12.3): validator tests, then the real matrix with the capacity budget
+      # required (S00-C8 closure: tools/feature-matrix/capacity-budget.yml; the script passes --require-capacity).
       - name: Feature matrix validator tests
         run: pnpm test:feature-matrix
 
