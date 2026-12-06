@@ -1,0 +1,4 @@
+{
+  "$comment": "Reviewed allowlist of `control` schema tables (LLD-R0-ADR-002: the Gate 1 allowlist is a reviewed file). Gate 1 requires the live `control` tables to match this list exactly. Adding a table here needs the same review as the migration that creates it.",
+  "tables": []
+}

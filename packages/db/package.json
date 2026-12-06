@@ -2,7 +2,7 @@
   "name": "@ems/db",
   "version": "0.0.0",
   "private": true,
-  "description": "EMS database package (SQL-first: canonical SQL migrations, Prisma mapping and Gate 1 scanner arrive in later slices; empty shell in S00-C1).",
+  "description": "EMS database package (SQL-first): canonical SQL migrations, the repo-pinned migration runner and the Gate 1 RLS scanner.",
   "type": "module",
   "exports": {
     ".": {
@@ -11,7 +11,10 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "migrations",
+    "bootstrap",
+    "gate1-control-allowlist.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -20,10 +23,12 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration"
   },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
   "devDependencies": {
     "@testcontainers/postgresql": "12.2.2",
     "@types/pg": "8.23.1",
-    "pg": "8.23.1",
     "testcontainers": "12.2.2",
     "typescript": "5.9.3",
     "vite": "8.4.0",
