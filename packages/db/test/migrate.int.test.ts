@@ -6,8 +6,19 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DEFAULT_MIGRATIONS_DIR, MigrationError, migrateDown, migrateUp } from '../src/migrate.js';
+import {
+  DEFAULT_MIGRATIONS_DIR,
+  loadMigrations,
+  MigrationError,
+  migrateDown,
+  migrateUp,
+} from '../src/migrate.js';
 import { startCluster, withClient, type TestCluster } from './support/cluster.js';
+
+// Every real migration on disk, so these runner tests stay valid as later slices add migrations.
+const ALL = loadMigrations().map((m) => m.version);
+const LATEST = Math.max(...ALL);
+const NEXT = String(LATEST + 1).padStart(4, '0');
 
 describe('S01-C1 migration runner', () => {
   let cluster: TestCluster | undefined;
@@ -44,8 +55,8 @@ describe('S01-C1 migration runner', () => {
     await expect(migrateUp(c().url('app_rw'))).rejects.toThrow(/only as migrator/);
   });
 
-  it('applies 0001 and creates migrator-owned schemas', async () => {
-    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: [1], current: 1 });
+  it('applies every migration and creates migrator-owned schemas', async () => {
+    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: ALL, current: LATEST });
     expect(await schemas()).toEqual([
       { nspname: 'app', owner: 'migrator' },
       { nspname: 'control', owner: 'migrator' },
@@ -54,7 +65,7 @@ describe('S01-C1 migration runner', () => {
   });
 
   it('is a no-op when nothing is pending', async () => {
-    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: [], current: 1 });
+    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: [], current: LATEST });
   });
 
   it('keeps migration history invisible to runtime roles', async () => {
@@ -119,11 +130,11 @@ describe('S01-C1 migration runner', () => {
   it('rolls a failing migration back completely and does not record it', async () => {
     const dir = copyOfMigrations();
     writeFileSync(
-      join(dir, '0002_broken.sql'),
+      join(dir, `${NEXT}_broken.sql`),
       '-- ems:phase expand\n-- ems:reversible no\nCREATE TABLE app.half_done (tenant_id uuid NOT NULL);\nSELECT 1/0;\n',
     );
     await expect(migrateUp(c().url('migrator'), { dir })).rejects.toThrow(
-      /0002_broken\.sql failed: division by zero/,
+      `${NEXT}_broken.sql failed: division by zero`,
     );
     await withClient(c().url('migrator'), async (m) => {
       expect((await m.query(`SELECT to_regclass('app.half_done') AS t`)).rows[0]).toEqual({
@@ -131,32 +142,35 @@ describe('S01-C1 migration runner', () => {
       });
       expect(
         (await m.query('SELECT max(version) AS v FROM ems_migrations.applied')).rows[0],
-      ).toEqual({ v: 1 });
+      ).toEqual({ v: LATEST });
     });
   });
 
   it('refuses to roll back an irreversible migration', async () => {
     const dir = copyOfMigrations();
     writeFileSync(
-      join(dir, '0002_contract.sql'),
+      join(dir, `${NEXT}_contract.sql`),
       '-- ems:phase contract\n-- ems:reversible no\nSELECT 1;\n',
     );
-    expect(await migrateUp(c().url('migrator'), { dir })).toEqual({ applied: [2], current: 2 });
-    await expect(migrateDown(c().url('migrator'), { dir, target: 1 })).rejects.toThrow(
+    expect(await migrateUp(c().url('migrator'), { dir })).toEqual({
+      applied: [LATEST + 1],
+      current: LATEST + 1,
+    });
+    await expect(migrateDown(c().url('migrator'), { dir, target: LATEST })).rejects.toThrow(
       /not reversible/,
     );
-    // test-only cleanup of the fake 0002 history row
+    // test-only cleanup of the fake history row
     await withClient(c().url('migrator'), (m) =>
-      m.query('DELETE FROM ems_migrations.applied WHERE version = 2'),
+      m.query('DELETE FROM ems_migrations.applied WHERE version = $1', [LATEST + 1]),
     );
   });
 
   it('rolls back to an empty database and re-applies cleanly', async () => {
     expect(await migrateDown(c().url('migrator'), { target: 0 })).toEqual({
-      applied: [1],
+      applied: [...ALL].reverse(),
       current: 0,
     });
     expect(await schemas()).toEqual([]);
-    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: [1], current: 1 });
+    expect(await migrateUp(c().url('migrator'))).toEqual({ applied: ALL, current: LATEST });
   });
 });
