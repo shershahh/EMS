@@ -91,6 +91,44 @@ describe('PrismaClient import restriction (R0 LLD §4.4, §15.3)', () => {
     ));
 });
 
+describe('S00-C10 workspace boundaries (apps/api, packages/modules/observability)', () => {
+  it('api may use observability through its entry point', () =>
+    passes(
+      'apps/api/src/fixture.ts',
+      "import { createLogger } from '@ems/observability';\n\nexport const make = createLogger;\n",
+    ));
+  it('api may not deep-import a workspace package', () =>
+    fails(
+      'apps/api/src/fixture.ts',
+      "import { redactString } from '@ems/observability/src/redact.js';\n\nexport const r = redactString;\n",
+      'no-restricted-imports',
+    ));
+  it('api may not import another application', () =>
+    fails(
+      'apps/api/src/fixture.ts',
+      "import { x } from '@ems/web';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+  it('api keeps the PrismaClient ban', () =>
+    fails(
+      'apps/api/src/fixture.ts',
+      "import { PrismaClient } from '@prisma/client';\n\nexport const c = PrismaClient;\n",
+      'no-restricted-imports',
+    ));
+  it('observability may not depend on the database package', () =>
+    fails(
+      'packages/modules/observability/src/fixture.ts',
+      "import { x } from '@ems/db';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+  it('no package may import the api application', () =>
+    fails(
+      'packages/modules/observability/src/fixture.ts',
+      "import { x } from '@ems/api';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+});
+
 describe('child_process ban in api/worker/doc-worker (LLD-R0-SEC-007)', () => {
   const cases = [
     [
