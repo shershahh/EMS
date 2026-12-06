@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
@@ -161,11 +161,11 @@ describe('determinism', () => {
 });
 
 describe('CLI and exit codes (the CI step fails when validation fails)', () => {
-  it('exits 0 on the real matrix and reports capacity as pending owner input', () => {
-    const r = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  it('exits 0 on the real matrix and passes the capacity check against the real budget (S00-C8 closure)', () => {
+    const r = spawnSync(process.execPath, [script, '--require-capacity'], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /221 features \(R0 14, R1 51, R2a 38, R2b 30, R3 33, R4 41, R5 14\)/);
-    assert.match(r.stdout, /capacity: PENDING OWNER INPUT/);
+    assert.match(r.stdout, /capacity: PASS/);
     assert.match(r.stdout, /TEST-061 structural checks PASS/);
   });
 
@@ -174,7 +174,11 @@ describe('CLI and exit codes (the CI step fails when validation fails)', () => {
       'broken.yml',
       'features:\n  - {id: AA-01, name: A, priority: P0, release: R0, depends_on: [AA-02], department: T, source: N}\n',
     );
-    const r = spawnSync(process.execPath, [script, '--matrix', matrix], { encoding: 'utf8' });
+    // No budget file: isolates the structural violation from the real capacity budget.
+    const noBudget = join(dirname(matrix), 'no-budget.yml');
+    const r = spawnSync(process.execPath, [script, '--matrix', matrix, '--budget', noBudget], {
+      encoding: 'utf8',
+    });
     assert.equal(r.status, 1);
     assert.match(r.stdout, /dangling-dependency: AA-01 depends on AA-02/);
     assert.match(r.stdout, /TEST-061 FAIL: 1 violation\(s\)/);

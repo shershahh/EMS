@@ -88,7 +88,7 @@ Supporting runs before the final harness (same results; earlier harness used `ma
   (`Docs/master/EMS_R1_Design_Kickoff_Turn2.md` line 82). **Not executed**: no `geo_point` column exists in R0 and
   PostGIS is not in the test image. Carried forward.
 
-## 5. Recommendation [PROPOSED — needs Architecture Owner decision]
+## 5. Recommendation [DECIDED 2026-12-06 — Mode A selected by the Architecture Owner; see ERRATA-R0-05]
 
 Select **Mode A** for R0: PgBouncer `max_prepared_statements = 0`; Prisma 7 adapter-pg **without** `statementNameGenerator`;
 migrations and DDL on the direct connection (unchanged). Reasons: both modes passed every scenario, so the evidence does not
@@ -96,7 +96,7 @@ favour Mode B functionally; Mode A has no named-statement state in PgBouncer to 
 "known conservative" fallback; and a later move to Mode B is configuration-only (ADR-003 item 8) and can be re-measured
 on production-shaped infrastructure. Mode B remains viable on this evidence if the Architecture Owner prefers plan caching.
 
-## 6. Proposed ADR-003 update (text NOT applied)
+## 6. ADR-003 update (recorded as ERRATA-R0-05 in `Docs/quality/ERRATA.md`; frozen LLD text not rewritten)
 
 1. Item 1: define the modes by what Prisma 7 actually exposes — Mode A: `max_prepared_statements = 0` + adapter-pg without
    `statementNameGenerator`; Mode B: `max_prepared_statements > 0` + adapter-pg with `statementNameGenerator`. Note that

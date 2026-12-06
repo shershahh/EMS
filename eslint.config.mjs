@@ -79,6 +79,15 @@ const rawUnsafe = [
       '$queryRawUnsafe/$executeRawUnsafe only with a constant SQL literal (LLD-R0-SEC-006). Use the $queryRaw tagged template for values.',
   },
 ];
+// LLD-R0-ADR-003 Mode A (selected 2026-12-06, ERRATA-R0-05): adapter-pg must not get a
+// `statementNameGenerator` (that is Mode B's named prepared statements). Only the spike may.
+const modeBStatementNames = [
+  {
+    selector: "Property[key.name='statementNameGenerator']",
+    message:
+      'ADR-003 Mode A: no statementNameGenerator (named prepared statements are Mode B). Changing mode needs an ADR-003 update.',
+  },
+];
 // `no-restricted-imports` does not see require() or import(); these cover the same modules.
 const childProcessCalls = [
   {
@@ -101,7 +110,7 @@ export default defineConfig([
       // R0 LLD §15.3 lint row: `no-eval`; `no-implied-eval` covers string timers and Function-like eval.
       'no-eval': 'error',
       'no-implied-eval': 'error',
-      'no-restricted-syntax': ['error', ...rawUnsafe],
+      'no-restricted-syntax': ['error', ...rawUnsafe, ...modeBStatementNames],
     },
   },
 
@@ -116,7 +125,7 @@ export default defineConfig([
     files: serverApps,
     rules: {
       'no-restricted-imports': ['error', { paths: [prismaClient, ...childProcess] }],
-      'no-restricted-syntax': ['error', ...rawUnsafe, ...childProcessCalls],
+      'no-restricted-syntax': ['error', ...rawUnsafe, ...childProcessCalls, ...modeBStatementNames],
     },
   },
 
@@ -139,6 +148,12 @@ export default defineConfig([
         },
       ],
     },
+  },
+
+  // The ADR-003 spike measures both modes, so it alone may configure Mode B.
+  {
+    files: ['packages/adr-003-spike/**'],
+    rules: { 'no-restricted-syntax': ['error', ...rawUnsafe] },
   },
 
   // Web: browser + React hooks

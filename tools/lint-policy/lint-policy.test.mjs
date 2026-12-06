@@ -207,3 +207,22 @@ describe('$queryRawUnsafe / $executeRawUnsafe (LLD-R0-SEC-006)', () => {
         'export const q = (id: string) => prisma.$queryRaw`SELECT * FROM t WHERE id = ${id}`;\n',
     ));
 });
+
+describe('ADR-003 Mode A: no statementNameGenerator outside the spike (ERRATA-R0-05)', () => {
+  const modeB =
+    "declare const PrismaPg: new (o: object) => unknown;\n\nexport const a = new PrismaPg({ statementNameGenerator: () => 's1' });\n";
+  for (const path of [
+    'packages/kernel/tenant-tx/src/fixture.ts',
+    'packages/modules/identity/infrastructure/fixture.ts',
+    'apps/api/src/fixture.ts',
+  ]) {
+    it(`fails in ${path}`, () => fails(path, modeB, 'no-restricted-syntax'));
+  }
+  it('passes for the Mode A adapter shape', () =>
+    passes(
+      'packages/kernel/tenant-tx/src/fixture.ts',
+      "declare const PrismaPg: new (o: object) => unknown;\n\nexport const a = new PrismaPg({ connectionString: 'x' });\n",
+    ));
+  it('passes in the ADR-003 spike, which measures both modes', () =>
+    passes('packages/adr-003-spike/src/fixture.ts', modeB));
+});
