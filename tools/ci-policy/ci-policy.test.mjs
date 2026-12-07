@@ -126,6 +126,15 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs TEST-025 (rate limits per tier) against a real redis-cache inside the integration gate', () => {
+    // S01-C4a: Blueprint §11.2 tiers, 429 + Retry-After, cache down -> reads open, auth closed.
+    const suite = read('apps/api/test/rate-limit.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-025 rate limits per tier/);
+    assert.match(suite, /auth endpoints fail closed/);
+    assert.match(suite, /redis:7\.4\.7-alpine@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
   describe('job "Security gates"', () => {
     it('exists', () => {
       assert.match(jobs.security?.header ?? '', /name: Security gates\n/);
