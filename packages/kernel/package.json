@@ -1,0 +1,42 @@
+{
+  "name": "@ems/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS platform kernel (R0 LLD §4.3, §5.4.1 LLD-R0-DOM-001): TenantTx (ADR-001, ADR-003 Mode A), TenantContext, UUIDv7, RFC 9457 Problem Details, external-I/O guard. S01-C3.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "prisma generate --schema tenant-tx/test/prisma/schema.prisma",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "pnpm run generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "pnpm run generate && vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "pnpm run generate && vitest run --project integration"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@opentelemetry/sdk-metrics": "3.1.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "prisma": "7.10.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

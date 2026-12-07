@@ -107,6 +107,25 @@ describe('TEST-059 CI policy', () => {
       );
   });
 
+  it('runs TEST-068 and the ADR-003 acceptance on the production TenantTx inside the integration gate', () => {
+    // S01-C3: TenantTx 5 s abort + I/O guard (LLD-R0-TEST-068) through PgBouncer with the frozen
+    // Mode A config; the kernel's integration script generates its test Prisma client first.
+    const suite = read('packages/kernel/tenant-tx/test/tenant-tx.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-068 \+ ADR-003 acceptance/);
+    assert.match(suite, /aborts at 5 s with SYSTEM_TIMEOUT/);
+    assert.match(suite, /I\/O guard throws SYSTEM_IO_IN_TRANSACTION/);
+    assert.match(suite, /1 000 concurrent TenantTx/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/kernel/tenant-tx/test/support/stack.ts'),
+      /infra\/pgbouncer\/pgbouncer\.ini/,
+    );
+    assert.match(
+      read('packages/kernel/package.json'),
+      /"test:integration": "pnpm run generate && vitest run --project integration"/,
+    );
+  });
+
   describe('job "Security gates"', () => {
     it('exists', () => {
       assert.match(jobs.security?.header ?? '', /name: Security gates\n/);

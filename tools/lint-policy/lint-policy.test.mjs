@@ -226,3 +226,75 @@ describe('ADR-003 Mode A: no statementNameGenerator outside the spike (ERRATA-R0
   it('passes in the ADR-003 spike, which measures both modes', () =>
     passes('packages/adr-003-spike/src/fixture.ts', modeB));
 });
+
+describe('S01-C3: PrismaClient from the generated client path (ADR-003 spike F-4, SECF-R0-03)', () => {
+  const generated =
+    "import { PrismaClient } from '../generated/prisma/client.js';\n\nexport const p = new PrismaClient({} as never);\n";
+  for (const path of [
+    'packages/db/src/fixture.ts',
+    'apps/api/src/fixture.ts',
+    'packages/kernel/uuidv7/fixture.ts',
+  ])
+    it(`fails in ${path}`, () => fails(path, generated, 'no-restricted-imports'));
+  for (const path of [
+    'packages/kernel/tenant-tx/fixture.ts',
+    'packages/kernel/tenant-tx/test/fixture.ts',
+    'packages/modules/identity/infrastructure/fixture.ts',
+  ])
+    it(`passes in allowed location ${path}`, () => passes(path, generated));
+  it('still allows type-only Prisma helpers from the generated path elsewhere', () =>
+    passes(
+      'packages/db/src/fixture.ts',
+      "import type { Prisma } from '../generated/prisma/client.js';\n\nexport type X = Prisma.TransactionIsolationLevel;\n",
+    ));
+});
+
+describe('S01-C3: no-io-in-tenant-tx (R0 LLD §5.4.1, §8.1; syntactic form)', () => {
+  const decl =
+    'declare const tenantTx: (c: unknown, f: (tx: unknown) => Promise<unknown>) => Promise<unknown>;\ndeclare const ctx: unknown;\n';
+  const cases = [
+    ['fetch', 'export const a = tenantTx(ctx, async () => fetch("https://example.invalid"));\n'],
+    [
+      'guardedFetch',
+      'declare const guardedFetch: (u: string) => Promise<unknown>;\nexport const a = tenantTx(ctx, async () => { await guardedFetch("https://x.invalid"); });\n',
+    ],
+    [
+      'https.request',
+      'declare const https: { request: (u: string) => void };\nexport const a = tenantTx(ctx, async () => { https.request("https://x.invalid"); });\n',
+    ],
+    [
+      'member tenantTx + fetch',
+      'declare const svc: { tenantTx: typeof tenantTx };\nexport const t = tenantTx;\nexport const a = svc.tenantTx(ctx, async function () { return fetch("https://x.invalid"); });\n',
+    ],
+    ['dynamic import', 'export const a = tenantTx(ctx, async () => import("node:fs"));\n'],
+  ];
+  for (const [label, code] of cases) {
+    it(`fails on ${label} inside the callback`, () =>
+      fails('packages/modules/org/application/fixture.ts', decl + code, 'no-restricted-syntax'));
+  }
+  it('fails in api code too (scope block keeps the rule)', () =>
+    fails('apps/api/src/fixture.ts', decl + cases[0][1], 'no-restricted-syntax'));
+  it('passes when the I/O happens outside the transaction', () =>
+    passes(
+      'packages/modules/org/application/fixture.ts',
+      decl +
+        'export async function run(): Promise<unknown> {\n  const res = await fetch("https://example.invalid");\n  return tenantTx(ctx, async () => res.status);\n}\n',
+    ));
+});
+
+describe('S01-C3 kernel boundaries', () => {
+  it('kernel production code may not depend on the database package', () =>
+    fails(
+      'packages/kernel/tenant-tx/fixture.ts',
+      "export * from '@ems/db';\n",
+      'no-restricted-imports',
+    ));
+  it('kernel tenant-tx tests may use @ems/db fixtures', () =>
+    passes('packages/kernel/tenant-tx/test/fixture.ts', "export { migrateUp } from '@ems/db';\n"));
+  it('kernel may not import an application', () =>
+    fails(
+      'packages/kernel/problem/fixture.ts',
+      "export * from '@ems/api';\n",
+      'no-restricted-imports',
+    ));
+});

@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": [
+    "index.ts",
+    "uuidv7",
+    "problem",
+    "tenant-context",
+    "tenant-tx",
+    "test",
+    "vitest.config.ts"
+  ],
+  "exclude": ["dist"]
+}

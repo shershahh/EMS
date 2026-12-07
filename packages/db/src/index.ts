@@ -1,6 +1,7 @@
 // @ems/db — SQL-first database package (R0 LLD §4.3, §6.3, §6.4).
 // S01-C1: repo-pinned migration runner and the Gate 1 RLS catalog scanner.
 export {
+  CLUSTER_BOOTSTRAP_FILE,
   DEFAULT_MIGRATIONS_DIR,
   MIGRATOR_ROLE,
   MigrationError,

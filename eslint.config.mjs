@@ -1,8 +1,8 @@
 // EMS root ESLint flat config (S00-C3; security governance rules added in S00-C8).
 // Scope: correctness and governance rules only. Formatting belongs to Prettier.
 // Not type-aware yet. Deferred until the code they govern exists (R0 LLD §4.4, §15.3):
-// no-tenant-literal, no-money-number, no-io-in-tenant-tx, `queue.add` ban outside
-// EnqueueService, eslint-plugin-boundaries, dependency-cruiser.
+// no-tenant-literal, no-money-number, `queue.add` ban outside EnqueueService,
+// eslint-plugin-boundaries, dependency-cruiser. (no-io-in-tenant-tx: syntactic form added in S01-C3.)
 // Every governance rule below has a failing and a passing fixture in
 // tools/lint-policy/lint-policy.test.mjs.
 import js from '@eslint/js';
@@ -37,11 +37,19 @@ const prismaClientAllowed = [
   'packages/kernel/tenant-tx/**',
   'packages/modules/*/infrastructure/**',
 ];
+const prismaMessage =
+  'PrismaClient may be imported only in packages/kernel/tenant-tx and packages/modules/*/infrastructure (R0 LLD §4.4). Use the TenantTx provider.';
 const prismaClient = {
   name: '@prisma/client',
   importNames: ['PrismaClient'],
-  message:
-    'PrismaClient may be imported only in packages/kernel/tenant-tx and packages/modules/*/infrastructure (R0 LLD §4.4). Use the TenantTx provider.',
+  message: prismaMessage,
+};
+// S01-C3 (ADR-003 spike finding F-4, SECF-R0-03): Prisma 7's `prisma-client` generator emits the client
+// into the repository, imported by relative path, which the module-name rule above cannot see.
+const prismaGenerated = {
+  regex: '(^|/)generated/prisma/(client|index)([.][cm]?[jt]s)?$',
+  importNames: ['PrismaClient'],
+  message: prismaMessage,
 };
 
 // LLD-R0-SEC-007: no `child_process` in api/worker; the threat row's component is doc-worker.
@@ -58,7 +66,17 @@ const serverApps = ['apps/api/**', 'apps/worker/**', 'apps/doc-worker/**'];
 const restrict = (...patterns) => ({
   'no-restricted-imports': [
     'error',
-    { paths: [prismaClient], patterns: [deepWorkspaceImport, crossPackageRelative, ...patterns] },
+    {
+      paths: [prismaClient],
+      patterns: [prismaGenerated, deepWorkspaceImport, crossPackageRelative, ...patterns],
+    },
+  ],
+});
+// The same boundaries without the PrismaClient ban, for its allowed locations.
+const restrictAllowingPrisma = (...patterns) => ({
+  'no-restricted-imports': [
+    'error',
+    { patterns: [deepWorkspaceImport, crossPackageRelative, ...patterns] },
   ],
 });
 
@@ -88,6 +106,23 @@ const modeBStatementNames = [
       'ADR-003 Mode A: no statementNameGenerator (named prepared statements are Mode B). Changing mode needs an ADR-003 update.',
   },
 ];
+// R0 LLD §5.4.1 / §8.1 `no-io-in-tenant-tx` (syntactic form, S01-C3): no network I/O inside the
+// callback passed to tenantTx(). The runtime guard (SYSTEM_IO_IN_TRANSACTION) covers what syntax
+// cannot see (adapters called through other functions).
+const tenantTxCall =
+  "CallExpression:matches([callee.name='tenantTx'], [callee.property.name='tenantTx'])";
+const ioInTenantTx = [
+  {
+    selector: `${tenantTxCall} :function CallExpression:matches([callee.name=/^(fetch|guardedFetch)$/], [callee.object.name=/^(https?|axios|got|undici)$/])`,
+    message:
+      'No external I/O inside a TenantTx callback (R0 LLD §5.4.1 no-io-in-tenant-tx, LLD-R0-ADR-001). Read in a short TenantTx, do I/O outside, persist in another.',
+  },
+  {
+    selector: `${tenantTxCall} :function ImportExpression`,
+    message:
+      'No dynamic import inside a TenantTx callback (R0 LLD §5.4.1 no-io-in-tenant-tx): load clients outside the transaction.',
+  },
+];
 // `no-restricted-imports` does not see require() or import(); these cover the same modules.
 const childProcessCalls = [
   {
@@ -110,22 +145,33 @@ export default defineConfig([
       // R0 LLD §15.3 lint row: `no-eval`; `no-implied-eval` covers string timers and Function-like eval.
       'no-eval': 'error',
       'no-implied-eval': 'error',
-      'no-restricted-syntax': ['error', ...rawUnsafe, ...modeBStatementNames],
+      'no-restricted-syntax': ['error', ...rawUnsafe, ...modeBStatementNames, ...ioInTenantTx],
     },
   },
 
   // PrismaClient import ban everywhere except its two allowed locations.
   {
     ignores: prismaClientAllowed,
-    rules: { 'no-restricted-imports': ['error', { paths: [prismaClient] }] },
+    rules: {
+      'no-restricted-imports': ['error', { paths: [prismaClient], patterns: [prismaGenerated] }],
+    },
   },
 
   // Server deployables (R0 LLD §4.3): no child_process (LLD-R0-SEC-007).
   {
     files: serverApps,
     rules: {
-      'no-restricted-imports': ['error', { paths: [prismaClient, ...childProcess] }],
-      'no-restricted-syntax': ['error', ...rawUnsafe, ...childProcessCalls, ...modeBStatementNames],
+      'no-restricted-imports': [
+        'error',
+        { paths: [prismaClient, ...childProcess], patterns: [prismaGenerated] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...rawUnsafe,
+        ...childProcessCalls,
+        ...modeBStatementNames,
+        ...ioInTenantTx,
+      ],
     },
   },
 
@@ -135,6 +181,20 @@ export default defineConfig([
   { files: ['packages/db/**'], rules: restrict(noApps) },
   // S00-C10: observability is a leaf module (no database, no applications).
   { files: ['packages/modules/observability/**'], rules: restrict(noDb, noApps) },
+  // S01-C3: the kernel is a leaf (no applications, no database package in production code).
+  // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
+  {
+    files: ['packages/kernel/**'],
+    ignores: ['packages/kernel/tenant-tx/**', 'packages/kernel/**/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  {
+    files: ['packages/kernel/tenant-tx/**'],
+    ignores: ['packages/kernel/tenant-tx/test/**'],
+    rules: restrictAllowingPrisma(noDb, noApps),
+  },
+  { files: ['packages/kernel/test/**'], rules: restrict(noApps) },
+  { files: ['packages/kernel/tenant-tx/test/**'], rules: restrictAllowingPrisma(noApps) },
   // S00-C10: the api deployable. This block replaces the server-apps `no-restricted-imports`
   // options for apps/api, so it restates the child_process ban (LLD-R0-SEC-007).
   {
@@ -144,16 +204,21 @@ export default defineConfig([
         'error',
         {
           paths: [prismaClient, ...childProcess],
-          patterns: [deepWorkspaceImport, crossPackageRelative, noApps],
+          patterns: [prismaGenerated, deepWorkspaceImport, crossPackageRelative, noApps],
         },
       ],
     },
   },
 
-  // The ADR-003 spike measures both modes, so it alone may configure Mode B.
+  // The ADR-003 spike measures both modes, so it alone may configure Mode B. It is a test-only
+  // harness that builds its own generated client (nothing imports it), so the generated-client
+  // form of the PrismaClient ban does not apply to it; the @prisma/client form still does.
   {
     files: ['packages/adr-003-spike/**'],
-    rules: { 'no-restricted-syntax': ['error', ...rawUnsafe] },
+    rules: {
+      'no-restricted-syntax': ['error', ...rawUnsafe],
+      'no-restricted-imports': ['error', { paths: [prismaClient] }],
+    },
   },
 
   // Web: browser + React hooks
