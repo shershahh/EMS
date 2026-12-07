@@ -135,6 +135,16 @@ describe('TEST-059 CI policy', () => {
     assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
   });
 
+  it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
+    // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
+    const suite = read('apps/api/test/error-envelope.fuzz.test.ts');
+    assert.match(suite, /LLD-R0-TEST-024/);
+    assert.match(suite, /const SEED = \d+;/);
+    assert.match(suite, /createHarness\(\)/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(read('apps/api/src/app.ts'), /useGlobalFilters\(new ProblemExceptionFilter/);
+  });
+
   describe('job "Security gates"', () => {
     it('exists', () => {
       assert.match(jobs.security?.header ?? '', /name: Security gates\n/);
