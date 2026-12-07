@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["index.ts", "uuidv7", "problem", "tenant-context", "tenant-tx"],
+  "exclude": ["**/test/**", "dist"]
+}

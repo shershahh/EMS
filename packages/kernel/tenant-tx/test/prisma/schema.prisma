@@ -1,0 +1,19 @@
+// TEST-ONLY Prisma schema for the S01-C3 TenantTx integration tests. Maps the test probe table only;
+// the EMS schema is SQL-first (R0 LLD §6.4) and Prisma Migrate is never used.
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model KernelProbe {
+  tenantId String @map("tenant_id") @db.Uuid
+  id       String @db.Uuid
+  payload  String
+
+  @@id([tenantId, id])
+  @@map("kernel_probe")
+}

@@ -19,6 +19,10 @@ import pg from 'pg';
 
 export const MIGRATOR_ROLE = 'migrator';
 export const DEFAULT_MIGRATIONS_DIR = fileURLToPath(new URL('../migrations', import.meta.url));
+/** R0 LLD §6.2.1 cluster bootstrap (roles + settings), applied by infrastructure, never by the runner. */
+export const CLUSTER_BOOTSTRAP_FILE = fileURLToPath(
+  new URL('../bootstrap/0000_cluster_roles.sql', import.meta.url),
+);
 const LOCK_KEY = 'ems:migrate';
 const FILE = /^(\d{4})_([a-z0-9_]+)\.sql$/;
 
