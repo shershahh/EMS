@@ -1,7 +1,7 @@
 // S01-C4c SCAFFOLDING tests — the R0 LLD §8.3 decision logic against an in-memory store and a crypto
 // TEST DOUBLE. These are NOT LLD-R0-TEST-022: TEST-022 runs against `app.idempotency_keys`
 // (migration 0004, S03) with the real `CryptoFacade` (S05) and stays NOT COMPLETE until both exist.
-import { ProblemError, problemHeaders, toProblem } from '@ems/kernel';
+import { ProblemError, problemHeaders, tenantContext, toProblem, uuidv7 } from '@ems/kernel';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -21,7 +21,7 @@ type Row = { -readonly [K in keyof IdempotencyRecord]: IdempotencyRecord[K] };
 
 class MemoryStore implements IdempotencyStore {
   readonly rows = new Map<string, Row>();
-  private k = (s: IdempotencyScope, key: string) => `${s.tenantId}|${s.actorId}|${key}`;
+  private k = (s: IdempotencyScope, key: string) => `${s.context.tenantId}|${s.actorId}|${key}`;
   async begin(s: IdempotencyScope, key: string, i: BeginInput) {
     const existing = this.rows.get(this.k(s, key));
     if (existing) return { ...existing };
@@ -99,7 +99,19 @@ function setup(clock = { t: Date.parse('2026-12-07T00:00:00Z') }) {
   return { store, svc, clock };
 }
 
-const scope = { tenantId: 't1', actorId: 'u1' };
+const T1 = uuidv7();
+const T2 = uuidv7();
+const scopeOf = (tenantId: string, actorId: string): IdempotencyScope => ({
+  context: tenantContext({
+    tenantId,
+    actor: { type: 'USER', id: actorId },
+    source: 'JWT',
+    correlationId: 'corr-1',
+    requestId: 'req-1',
+  }),
+  actorId,
+});
+const scope = scopeOf(T1, 'u1');
 const req = (over: Partial<IdempotentRequest> = {}): IdempotentRequest => ({
   scope,
   method: 'POST',
@@ -222,12 +234,8 @@ describe('§8.3 idempotency logic (scaffolding)', () => {
     const { svc } = setup();
     let runs = 0;
     await svc.execute(req(), async () => created(++runs));
-    await svc.execute(req({ scope: { tenantId: 't1', actorId: 'u2' } }), async () =>
-      created(++runs),
-    );
-    await svc.execute(req({ scope: { tenantId: 't2', actorId: 'u1' } }), async () =>
-      created(++runs),
-    );
+    await svc.execute(req({ scope: scopeOf(T1, 'u2') }), async () => created(++runs));
+    await svc.execute(req({ scope: scopeOf(T2, 'u1') }), async () => created(++runs));
     expect(runs).toBe(3);
   });
 

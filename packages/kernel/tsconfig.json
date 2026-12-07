@@ -5,6 +5,6 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["index.ts", "uuidv7", "problem", "tenant-context", "tenant-tx"],
+  "include": ["index.ts", "uuidv7", "problem", "tenant-context", "tenant-tx", "idempotency"],
   "exclude": ["**/test/**", "dist"]
 }

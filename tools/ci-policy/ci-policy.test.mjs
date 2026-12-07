@@ -134,6 +134,16 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the PostgreSQL IdempotencyStore adapter suite (R0 LLD §8.3) inside the integration gate', () => {
+    // CKPT-R0-IDEM-STORE: app.idempotency_keys as app_rw through PgBouncer Mode A, in TenantTx.
+    // Not TEST-022 (blocked on S05 crypto); this pins the persistence half so it cannot silently drop.
+    const suite = read('packages/kernel/idempotency/test/idempotency-store.int.test.ts');
+    assert.match(suite, /S03 IdempotencyStore adapter \(R0 LLD §8\.3\)/);
+    assert.match(suite, /50 simultaneous begins on one key insert exactly once/);
+    assert.match(suite, /tenant B's calls never read, complete, release, take over or expire/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
   it('runs TEST-025 (rate limits per tier) against a real redis-cache inside the integration gate', () => {
     // S01-C4a: Blueprint §11.2 tiers, 429 + Retry-After, cache down -> reads open, auth closed.
     const suite = read('apps/api/test/rate-limit.int.test.ts');

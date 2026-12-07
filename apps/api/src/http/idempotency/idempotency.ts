@@ -4,14 +4,20 @@
 // S01-C4c SCAFFOLDING. What is complete here: the §8.3 decision logic (begin / replay / 409 / 422 /
 // lease takeover / 5xx release / 4xx store / expiry), request hashing, key validation, and the two
 // ports it runs on. What is NOT here and stays BLOCKED (TEST-022 not complete):
-//   * `IdempotencyStore` on PostgreSQL — its table ships in migration 0004 (S03, CONF-IMPL-R0-01);
+//   * (DONE since CKPT-R0-IDEM-STORE) `IdempotencyStore` on PostgreSQL: `createPgIdempotencyStore`
+//     in @ems/kernel over app.idempotency_keys (migration 0004);
 //   * `ResponseCrypto` — the frozen `CryptoFacade.encryptField/decryptField` (R0 LLD §20) is
 //     implemented in S05 Crypto (KEK-A via KMS, D-3 / OPEN-R0-03). This file never encrypts.
 //   * the crypto `purpose` value and the "selected headers" of the §8.3 hash are not specified in the
 //     LLD: both are required constructor inputs with no default (OPEN, recorded in BLOCKERS).
 import { createHash } from 'node:crypto';
 
-import { ProblemError } from '@ems/kernel';
+import {
+  ProblemError,
+  type IdempotencyRecord,
+  type IdempotencyScope,
+  type IdempotencyStore,
+} from '@ems/kernel';
 
 /** Frozen signature subset: R0 LLD §20 `CryptoFacade.encryptField` / `decryptField`. */
 export interface ResponseCrypto {
@@ -29,50 +35,14 @@ export interface ResponseCrypto {
   ): Promise<Buffer>;
 }
 
-export interface IdempotencyScope {
-  readonly tenantId: string;
-  readonly actorId: string;
-}
-
-export interface IdempotencyRecord {
-  readonly requestSha256: Buffer;
-  readonly state: 'IN_PROGRESS' | 'COMPLETED';
-  readonly responseStatus: number | null;
-  readonly responseBodyEnc: Buffer | null;
-  readonly responseHeaders: Readonly<Record<string, string>> | null;
-  readonly lockedUntil: Date;
-  readonly expiresAt: Date;
-}
-
-export interface BeginInput {
-  readonly method: string;
-  readonly route: string;
-  readonly requestSha256: Buffer;
-  readonly lockedUntil: Date;
-  readonly expiresAt: Date;
-}
-
-/** Port over `app.idempotency_keys` (one TenantTx per call, §8.3 tx1 / tx2). */
-export interface IdempotencyStore {
-  /** INSERT … ON CONFLICT DO NOTHING; `null` = inserted, else the existing row. */
-  begin(scope: IdempotencyScope, key: string, input: BeginInput): Promise<IdempotencyRecord | null>;
-  complete(
-    scope: IdempotencyScope,
-    key: string,
-    response: { status: number; bodyEnc: Buffer; headers: Record<string, string> },
-  ): Promise<void>;
-  /** 5xx: DELETE the key so the client may retry. */
-  release(scope: IdempotencyScope, key: string): Promise<void>;
-  /** UPDATE … SET locked_until = $new WHERE locked_until = $old; true when this caller won. */
-  takeover(
-    scope: IdempotencyScope,
-    key: string,
-    oldLockedUntil: Date,
-    newLockedUntil: Date,
-  ): Promise<boolean>;
-  /** A row past `expires_at` that JOB-004 has not swept yet: DELETE … WHERE expires_at = $seen. */
-  deleteExpired(scope: IdempotencyScope, key: string, expiresAt: Date): Promise<void>;
-}
+// The store port (and its PostgreSQL adapter) is owned by tenancy = kernel (R0 LLD §6.2, §4.4).
+export type {
+  BeginInput,
+  IdempotencyRecord,
+  IdempotencyScope,
+  IdempotencyStore,
+  StoredResponse,
+} from '@ems/kernel';
 
 export interface IdempotentRequest {
   readonly scope: IdempotencyScope;
