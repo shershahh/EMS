@@ -108,7 +108,20 @@ describe('TEST-059 CI policy', () => {
       read('packages/db/test/eventing-tables.int.test.ts'),
       /mutation check: with the policy weakened to USING \(true\)/,
     );
-    for (const file of ['gate1', 'roles', 'migrate', 'ref-seeds', 'control', 'eventing-tables'])
+    // S04-C1 (CKPT-R0-S04-C1): migration 0005 audit tables — RLS, immutability triggers, partitions.
+    const audit = read('packages/db/test/audit-tables.int.test.ts');
+    assert.match(audit, /S04-C1 migration 0005: audit pending, events, chain heads, exports/);
+    assert.match(audit, /immutability: the owning role is stopped by the reject_mutation triggers/);
+    assert.match(audit, /mutation check: with the audit_events policy weakened to USING \(true\)/);
+    for (const file of [
+      'gate1',
+      'roles',
+      'migrate',
+      'ref-seeds',
+      'control',
+      'eventing-tables',
+      'audit-tables',
+    ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
         /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/,
