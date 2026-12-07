@@ -282,7 +282,7 @@ C3 deferred (R0 LLD §4.4, §15.3 lint gate, to be added when the governed code 
 
 | Release | Status | Start | Completion | Features | Sections done | Last checkpoint |
 |---|---|---|---|---|---|---|
-| R0 | APPROVED 2026-12-01; baseline FROZEN; implementation IN_PROGRESS — S00 C0..C10 done except vendor-gated items (C10 MERGED; ADR-003 Mode A SELECTED; C8 CLOSED); S00 completion gated on OPEN-R0-03 vendors; S01 IN_PROGRESS (C1 MERGED, C2 MERGED via PR #11 `e834612`, C3 implemented `bc388b0`, C4a rate limiter implemented `f444515`, C4b-d next) (S00 previously paused for R1 LLD design, 2026-12-02) | 2026-12-01 | 2026-12-01 | 14 | 20/20 | CKPT-R0-S01-C4a (last sync CKPT-R0-SYNC-04; design: CKPT-R0-REM-03) |
+| R0 | APPROVED 2026-12-01; baseline FROZEN; implementation IN_PROGRESS — S00 C0..C10 done except vendor-gated items (C10 MERGED; ADR-003 Mode A SELECTED; C8 CLOSED); S00 completion gated on OPEN-R0-03 vendors; S01 IN_PROGRESS (C1 MERGED, C2 MERGED via PR #11 `e834612`, C3 implemented `bc388b0`, C4a rate limiter `f444515` (CI-verified via PR #12), C4b ETag `3f48576` (TEST-023 mechanism-only), C4c idempotency scaffolding `f0b7acd` (TEST-022 blocked), C4d TEST-024 `1fe9a2d`) (S00 previously paused for R1 LLD design, 2026-12-02) | 2026-12-01 | 2026-12-01 | 14 | 20/20 | CKPT-R0-S01-C4 (last sync CKPT-R0-SYNC-04; design: CKPT-R0-REM-03) |
 | R1 | DESIGN APPROVED / FROZEN; IMPLEMENTATION BLOCKED (BLK-R1-01) | 2026-12-02 | 2026-12-02 | 51 | 20/20 | CKPT-R1-APPROVAL |
 | R2a | NOT_STARTED | — | — | 38 | 0/20 | — |
 | R2b | NOT_STARTED | — | — | 30 | 0/20 | — |
