@@ -100,7 +100,11 @@ describe('TEST-059 CI policy', () => {
       read('packages/db/test/ref-seeds.int.test.ts'),
       /S01-C2 migration 0002: ref tables and seeds/,
     );
-    for (const file of ['gate1', 'roles', 'migrate', 'ref-seeds'])
+    assert.match(
+      read('packages/db/test/control.int.test.ts'),
+      /S02-C1 migration 0003: control plane core/,
+    );
+    for (const file of ['gate1', 'roles', 'migrate', 'ref-seeds', 'control'])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
         /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/,

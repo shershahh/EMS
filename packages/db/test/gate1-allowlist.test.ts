@@ -8,8 +8,18 @@ import { describe, expect, it } from 'vitest';
 import { loadControlAllowlist } from '../src/gate1.js';
 
 describe('control allowlist', () => {
-  it('ships as an empty list until a control table is reviewed in', () => {
-    expect(loadControlAllowlist()).toEqual([]);
+  it('lists exactly the control tables reviewed in so far (0003, R0 LLD §6.4 row 0003)', () => {
+    expect(loadControlAllowlist()).toEqual([
+      'approval_requests',
+      'capability_matrix',
+      'outbox_events',
+      'platform_audit_events',
+      'platform_audit_head',
+      'platform_operators',
+      'tenant_routing',
+      'tenant_status_history',
+      'tenants',
+    ]);
   });
 
   it.each([
