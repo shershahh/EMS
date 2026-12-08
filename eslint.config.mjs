@@ -181,6 +181,14 @@ export default defineConfig([
   { files: ['packages/db/**'], rules: restrict(noApps) },
   // S00-C10: observability is a leaf module (no database, no applications).
   { files: ['packages/modules/observability/**'], rules: restrict(noDb, noApps) },
+  // S02-C2a: control-plane module — no applications, no @ems/db in production code (it reads
+  // `control` through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/control-plane/**'],
+    ignores: ['packages/modules/control-plane/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/control-plane/test/**'], rules: restrict(noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {

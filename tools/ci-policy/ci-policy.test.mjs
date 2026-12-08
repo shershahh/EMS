@@ -166,6 +166,19 @@ describe('TEST-059 CI policy', () => {
     assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
   });
 
+  it('runs the S02-C2a TenantGuard suite (TEST-043, TEST-045 mechanism) on real PostgreSQL + redis-control', () => {
+    // S02-C2a: capability matrix from the 0003 seed read as platform_ro, kill-switch pub/sub, outages.
+    const suite = read('packages/modules/control-plane/test/tenant-guard.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-043 capability matrix/);
+    assert.match(suite, /LLD-R0-TEST-045 mechanism/);
+    assert.match(suite, /redis:7\.4\.7-alpine@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/control-plane/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
   it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
     // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
     const suite = read('apps/api/test/error-envelope.fuzz.test.ts');
