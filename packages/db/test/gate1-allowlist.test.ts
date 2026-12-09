@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { loadControlAllowlist } from '../src/gate1.js';
 
 describe('control allowlist', () => {
-  it('lists exactly the control tables reviewed in so far (0003, R0 LLD §6.4 row 0003)', () => {
+  it('lists exactly the control tables reviewed in so far (0003 + 0006, R0 LLD §6.4 rows 0003, 0006)', () => {
     expect(loadControlAllowlist()).toEqual([
       'approval_requests',
       'capability_matrix',
@@ -16,6 +16,8 @@ describe('control allowlist', () => {
       'platform_audit_events',
       'platform_audit_head',
       'platform_operators',
+      'provisioning_jobs',
+      'tenant_keys',
       'tenant_routing',
       'tenant_status_history',
       'tenants',

@@ -7,6 +7,8 @@
     "platform_audit_events",
     "platform_audit_head",
     "platform_operators",
+    "provisioning_jobs",
+    "tenant_keys",
     "tenant_routing",
     "tenant_status_history",
     "tenants"

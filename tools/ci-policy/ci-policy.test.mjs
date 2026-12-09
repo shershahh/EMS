@@ -113,6 +113,10 @@ describe('TEST-059 CI policy', () => {
     assert.match(audit, /S04-C1 migration 0005: audit pending, events, chain heads, exports/);
     assert.match(audit, /immutability: the owning role is stopped by the reject_mutation triggers/);
     assert.match(audit, /mutation check: with the audit_events policy weakened to USING \(true\)/);
+    // S05-C1 (CKPT-R0-S05-C1): migration 0006 tenant keys + provisioning jobs — grants, constraints.
+    const cryptoTables = read('packages/db/test/crypto-tables.int.test.ts');
+    assert.match(cryptoTables, /S05-C1 migration 0006: tenant keys, provisioning jobs/);
+    assert.match(cryptoTables, /mutation check: an injected grant to app_rw is caught/);
     for (const file of [
       'gate1',
       'roles',
@@ -121,6 +125,7 @@ describe('TEST-059 CI policy', () => {
       'control',
       'eventing-tables',
       'audit-tables',
+      'crypto-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
@@ -175,6 +180,21 @@ describe('TEST-059 CI policy', () => {
     assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
     assert.match(
       read('packages/modules/control-plane/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the S05-C1 crypto suite (TEST-051, TEST-052) on LocalStack KMS + PostgreSQL', () => {
+    // S05-C1: ESDK v2 envelope encryption under per-tenant KEK-A / KEK-B and the Class C key.
+    const suite = read('packages/modules/crypto/test/crypto-service.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-051 key hierarchy/);
+    assert.match(suite, /LLD-R0-TEST-051 decrypt with the wrong tenant context fails/);
+    assert.match(suite, /LLD-R0-TEST-052 DEK cache limits honoured/);
+    assert.match(suite, /LLD-R0-TEST-052 KMS throttling/);
+    assert.match(suite, /localstack\/localstack:4\.9\.2@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/crypto/package.json'),
       /"test:integration": "vitest run --project integration"/,
     );
   });

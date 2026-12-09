@@ -96,7 +96,9 @@ describe('S02-C1 migration 0003: control plane core', () => {
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    // Pinned to 0003: this suite asserts the exact 0003 table set and grants; later control tables
+    // (0006 tenant_keys, provisioning_jobs) are covered by crypto-tables.int.test.ts.
+    await migrateUp(cluster.url('migrator'), { target: 3 });
   });
   afterAll(async () => {
     await cluster?.stop();
@@ -248,7 +250,7 @@ describe('S02-C1 migration 0003: control plane core', () => {
   it('rolls back to 0002 and re-applies cleanly (repeatable)', async () => {
     await migrateDown(c().url('migrator'), { target: 2 });
     expect(await q(`SELECT 1 FROM pg_tables WHERE schemaname = 'control'`)).toEqual([]);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 3 });
     expect((await grantMatrix()).control_rw).toEqual(EXPECTED_GRANTS.control_rw);
     expect(await q('SELECT 1 FROM control.capability_matrix')).toHaveLength(60);
   });

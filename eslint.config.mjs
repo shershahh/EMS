@@ -189,6 +189,14 @@ export default defineConfig([
     rules: restrict(noDb, noApps),
   },
   { files: ['packages/modules/control-plane/test/**'], rules: restrict(noApps) },
+  // S05-C1: crypto module — same shape as control-plane (reads control.tenant_keys through a
+  // platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/crypto/**'],
+    ignores: ['packages/modules/crypto/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/crypto/test/**'], rules: restrict(noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {
