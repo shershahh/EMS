@@ -128,6 +128,11 @@ describe('TEST-059 CI policy', () => {
     assert.match(identityTables, /mutation check: an injected grant to app_rw is caught/);
     assert.match(identityTables, /mutation check: with the policy weakened to USING \(true\)/);
     assert.match(identityTables, /composite FK binds person_pii \/ user_accounts to a person/);
+    // S08-C1 (CKPT-R0-S08-C1): migration 0009 authz tables — app RLS, tenant FKs, SoD CHECK.
+    const authzTables = read('packages/db/test/authz-tables.int.test.ts');
+    assert.match(authzTables, /S08-C1 migration 0009: roles, role permissions, role assignments/);
+    assert.match(authzTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(authzTables, /incl\. SoD no self-grant/);
     for (const file of [
       'gate1',
       'roles',
@@ -139,6 +144,7 @@ describe('TEST-059 CI policy', () => {
       'crypto-tables',
       'config-tables',
       'identity-tables',
+      'authz-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),

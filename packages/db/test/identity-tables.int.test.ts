@@ -93,7 +93,9 @@ describe('S07-C1 migration 0008: persons, person_pii, user_accounts, credential 
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    // Pinned to 0008: this suite asserts the exact 0008 version list; 0009 tables are covered by
+    // authz-tables.int.test.ts.
+    await migrateUp(cluster.url('migrator'), { target: 8 });
     pool = new pg.Pool({ connectionString: cluster.url('app_rw'), max: 4 });
     analyticsPool = new pg.Pool({ connectionString: cluster.url('analytics_ro'), max: 2 });
     await q(
@@ -575,7 +577,7 @@ describe('S07-C1 migration 0008: persons, person_pii, user_accounts, credential 
     expect(
       await q(`SELECT 1 FROM pg_tables WHERE schemaname = 'app' AND tablename = 'config_values'`),
     ).toHaveLength(1);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 8 });
     expect(await grantMatrix('control', CONTROL_TABLES)).toEqual(EXPECTED_CONTROL_GRANTS);
     expect(Object.keys(await grantMatrix('app', APP_TABLES)).sort()).toEqual([
       'analytics_ro',
