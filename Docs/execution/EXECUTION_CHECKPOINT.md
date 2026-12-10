@@ -2,7 +2,7 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-10, CKPT-R0-S07-C1**.
+**2026-12-10, CKPT-R0-S09-C1**.
 
 ## 1. Authority and freeze rules
 
@@ -29,12 +29,13 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 
 - Repo `shershahh/EMS`, branch `r0-consolidated-release`, PR #13 → `main` (owner-opened). Never push
   to `main`, never merge, never force-push.
-- Verified HEAD at this checkpoint: the CKPT-R0-S07-C1 docs commit on top of `c3007bb` (S07-C1).
-  Last CI-verified commit: `5bba8d8` (and `2f9198c`), PR #13 runs 48290787233 / 48290354873.
-- **Local commits NOT pushed (2026-12-10):** `f446e2e` (S06-C1), `f75da65` (sync + S06 docs),
-  `c3007bb` (S07-C1) and the S07-C1 docs commit — the push to `origin r0-consolidated-release` was
-  refused by the session's permission policy; the owner must push (or authorize the push). CI for
-  them: UNVERIFIED.
+- Pushed 2026-12-10 with owner authorization (fast-forward `5bba8d8..5d876b3`, pre-push checks:
+  clean tree, gitleaks 0 leaks / 39 commits, Semgrep 0 findings, `pnpm audit` 0 high). Remote head
+  verified `5d876b3`. **CI-VERIFIED:** PR #13 run 48501455268 on `5d876b3` — `Quality gates` +
+  `Security gates` SUCCESS (GitHub Actions API) ⇒ S06-C1 `f446e2e` and S07-C1 `c3007bb` CI-verified.
+- **Local commits NOT pushed:** `2463317` (S08-C1), `03a2f29` (S09-C1) and the CKPT-R0-S09-C1 docs
+  commit — the owner authorized pushing only the four commits up to `5d876b3`; these need a new
+  push authorization. CI for them: UNVERIFIED.
 - `gh` is not installed: CI via `https://api.github.com/repos/shershahh/EMS/actions/runs?branch=r0-consolidated-release`.
 - Resume: `git status && git log --oneline -3 && pnpm install && pnpm test:unit && pnpm test:integration --force`
   (turbo `--force`). Docker Desktop must be running (Testcontainers; LocalStack for crypto).
@@ -49,15 +50,34 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 | S03 Eventing | PARTIAL | C1 0004 + IdempotencyStore done; C2a/C2b ← O1–O8, D-3 |
 | S04 Audit | PARTIAL | C1 0005 done; C2 AuditFacade ← AUDIT-B key (PV-02), A1; C3 chainer ← A1; export ← S10, OPEN-R0-06 |
 | S05 Crypto | PARTIAL | C1 0006 + CryptoFacade done (CI-verified); blind index ← normalize(); TEST-054 ← data dictionary; PV-01/02 ← S02 saga |
-| S06 Config & entitlements | PARTIAL | **C1 0007 DONE locally (`f446e2e`)**; C2 services BLOCKED — see §5 |
-| S07 Identity | PARTIAL | **C1 0008 DONE locally (`c3007bb`)**; IdP adapter, sessions, SCIM, PV-05/06, API-001..013/055 ← OPEN-R0-02 (IdP vendor), S02 saga (PA-1), S06-C2, S03-C2 (EVT-005..007); not yet gated in detail |
-| S08–S12 | NOT STARTED | dependency chain S07 → S08 → S09; S10 ← S05/S06/S03; S11 ← S07/S03; S12 ← S08/S09/S11 |
+| S06 Config & entitlements | PARTIAL | C1 0007 DONE (`f446e2e`, CI-verified); C2 services BLOCKED — see §5 |
+| S07 Identity | PARTIAL | C1 0008 DONE (`c3007bb`, CI-verified); IdP adapter, sessions, SCIM, PV-05/06, API-001..013/055 ← OPEN-R0-02 (IdP vendor), S02 saga (PA-1), S06-C2, S03-C2 (EVT-005..007); not yet gated in detail |
+| S08 AuthZ | PARTIAL | **C1 0009 DONE locally (`2463317`)**; AuthorizationFacade, guards, field policy, PV-04, API-014..019, EVT-008, JOB-024 ← S07 (JWT/OPEN-R0-02), O1/O7, S04-C2 audit; not gated in detail |
+| S09 Org | PARTIAL | **C1 0010 DONE locally (`03a2f29`)**; OrgFacade/hierarchy, API-020..028, EVT-009..012 ← S08 authz, O1/O4/O7 (EVT-009/011/012 change enums), S04-C2; not gated in detail |
+| S10–S12 | NOT STARTED | S10 ← S05/S06/S03 (migration 0011); S11 ← S07/S03 (0012); S12 ← S08/S09/S11 (0013) |
 | S13 Release verification | NOT STARTED | needs S00–S12 + staging (D-4) + 7-day SLO soak |
 
 **R0 RELEASE GATE: NOT PASSED.** Missing: S00–S13 completion, staging deployment (D-4), Gates
 1/2/3/4/10/12/13 green, 7 consecutive soak days, OPEN-R0-01 (RPO/RTO), OPEN-R0-07 (second Super-Admin).
 
-## 4a. Last completed task — CKPT-R0-S07-C1 (2026-12-10)
+## 4. Last completed tasks — CKPT-R0-S08-C1 + CKPT-R0-S09-C1 (2026-12-10)
+
+- **S08-C1** `2463317`: migration 0009 (DB-028 roles, -029 role_permissions, -030 role_assignments,
+  -011 scim_group_mappings), each block byte-copied (per-block parity diff 0) and ordered by dependency
+  because the LLD prints DB-011 before `app.roles` while its FK comment says roles come first. No seed
+  (system-role copies = PV-04). `authz-tables.int.test.ts` 33 tests incl. SoD no-self-grant CHECK,
+  composite FKs to the same tenant's role, effective-dated EXCLUDE. Mutation: removing the SoD CHECK
+  and FORCE RLS → 2 failures; restored byte-identical. 0008 suite pinned to target 8.
+- **S09-C1** `03a2f29`: migration 0010 (DB-031..035), LLD lines 1400–1484 verbatim (diff 0).
+  `org-tables.int.test.ts` 43 tests incl. composite FKs (legal entity, head person, parent unit),
+  PAN/GSTIN formats, self-parent CHECK, parent EXCLUDE + as-of-date re-parenting. Mutation: removing
+  the EXCLUDE and self-parent CHECK → failure; restored byte-identical. 0009 suite pinned to target 9.
+  Hierarchy cycles are OrgFacade logic, not DDL.
+- Gates (local, final tree): format:check, lint, test:ci-policy, test:lint-policy, feature-matrix,
+  validate, typecheck, build, unit all PASS; integration --force db 287, api 26, kernel 23,
+  control-plane 8, crypto 8. ADR-003 burst refusals [314,0] (PERF-R0-01, host-load; 0 statement errors).
+
+## 4a. Previous — CKPT-R0-S07-C1 (2026-12-10)
 
 Migration 0008 (`packages/db/migrations/0008_identity.sql` + `.down.sql`): DB-008 webhook_mappings,
 DB-009 credential_mappings (control), DB-021 persons, DB-022 person_pii, DB-010 user_accounts (app),
@@ -90,7 +110,7 @@ crypto 8; ADR-003 burst refusals [95,0]) all PASS.
 | EntitlementFacade.isEnabled + bitmap `t:{tid}:ent` | BLOCKED | E1: §10 says value = "bitmap + version"; EVT-003 carries a tenant-level `version` but no DDL column holds one (only per-row `version`) — source and encoding unspecified. E2: §10 "if both fail → deny paid modules" — no paid/free classification exists (`ref.modules` has none). E3: `valid_until` evaluation vs a cached bitmap with TTL "none". |
 | Bitmap rebuild on change | BLOCKED | EVT-003 outbox/inbox ← S03-C2a O1/O7 |
 | QuotaService.consume / check | BLOCKED | Q1: limit lives in `control.tenant_quotas` (no app_rw grant) but `consume(tx, …)` runs inside the caller's TenantTx — read path unspecified; missing-limit semantics unspecified. Alerts = EVT-004 ← O1/O2/O7 |
-| ConfigFacade.resolve | BLOCKED | needs `org_unit_parents` / location / legal-entity tables (S09, 0010) for precedence + scope validation; L0 namespace schemas: none defined in R0; EVT-013 ← O1/O7; audit ← S04-C2 |
+| ConfigFacade.resolve | BLOCKED | org tables now exist (0010, 2026-12-10), but L0 namespace schemas: none defined in R0; L1 ceiling ← EntitlementFacade (E1–E3); writes: EVT-013 ← O1/O7, audit ← S04-C2; re-gate once E1–E3 are decided |
 | CustomFieldFacade.definitions (read) | ELIGIBLE but low value alone | trivial read; no consumer until R1 |
 | CustomFieldFacade.validate | BLOCKED | CF1: "regex (RE2 subset)" engine/dependency not selected |
 | Custom-field publish / API-032 | BLOCKED | EVT-021 in the same tx ← O1/O7; audit ← S04-C2; JWT route ← S07 |
@@ -98,16 +118,17 @@ crypto 8; ADR-003 burst refusals [95,0]) all PASS.
 
 ## 6. Next exact task
 
-1. **Owner:** push the local commits (or authorize the push) and check PR #13 CI. Decide E1–E3, Q1,
-   CF1, I1 (new) plus the long-standing PA-1, genesis, A1, O1–O8, d6, D-3, D-4, OPEN-R0-02.
-2. **Engineering (next session):** eligibility gate for **S08-C1 = migration 0009 DDL** (roles, role
-   permissions, role assignments, scim group mappings — DB-011 + the §6.2 role tables; R0 LLD §6.4 row
-   0009). Recipe (as S06-C1/S07-C1): locate DDL blocks, byte-copy by line range + parity diff, Gate 1
-   allowlist only for control tables, RLS/grant/constraint suite with mutation checks, pin
-   `identity-tables.int.test.ts` to `{ target: 8 }` (it asserts the exact version list), ci-policy pin,
-   full gates. Check first: 0009 must not seed per-tenant system-role copies (that is PV-04
-   provisioning, §6.5) and must reference only 0002/0008 objects. Then S09-C1 (0010 org tables, which
-   also unblock part of ConfigFacade scope validation).
+1. **Owner:** authorize the push of `2463317`, `03a2f29` and the S09-C1 docs commit, then check PR #13
+   CI. Decide E1–E3, Q1, CF1, I1 plus the long-standing PA-1, genesis, A1, O1–O8, d6, D-3, D-4,
+   OPEN-R0-02.
+2. **Engineering (next session):** eligibility gate for **S10-C1 = migration 0011 DDL** (storage
+   providers, tenant storage configs, storage objects; R0 LLD §6.4 row 0011; DB-016 onward). Same
+   recipe: DDL byte-copy by line range + parity diff (order blocks by dependency if the LLD text
+   order differs, note it), Gate 1 allowlist for every new `control` table, RLS/grant/constraint suite
+   with mutation checks, pin `org-tables.int.test.ts` to `{ target: 10 }`, ci-policy pin, full gates.
+   Check first: storage providers are "seeded by deployment job, not migration" (§6.5) — 0011 must not
+   seed them; `ref.upload_purposes` seed ownership (§6.5 says 0002 + module migrations) must be
+   checked before adding any purpose rows. Then S11-C1 (0012), S12-C1 (0013).
 
 ## 7. R1 readiness (BLK-R1-01)
 
