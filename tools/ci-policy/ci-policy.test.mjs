@@ -117,6 +117,11 @@ describe('TEST-059 CI policy', () => {
     const cryptoTables = read('packages/db/test/crypto-tables.int.test.ts');
     assert.match(cryptoTables, /S05-C1 migration 0006: tenant keys, provisioning jobs/);
     assert.match(cryptoTables, /mutation check: an injected grant to app_rw is caught/);
+    // S06-C1 (CKPT-R0-S06-C1): migration 0007 config & entitlements — control grants, app RLS.
+    const configTables = read('packages/db/test/config-tables.int.test.ts');
+    assert.match(configTables, /S06-C1 migration 0007: entitlements, quotas, flags/);
+    assert.match(configTables, /mutation check: an injected grant to app_rw is caught/);
+    assert.match(configTables, /mutation check: with the policy weakened to USING \(true\)/);
     for (const file of [
       'gate1',
       'roles',
@@ -126,6 +131,7 @@ describe('TEST-059 CI policy', () => {
       'eventing-tables',
       'audit-tables',
       'crypto-tables',
+      'config-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),

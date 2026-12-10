@@ -55,7 +55,9 @@ describe('S05-C1 migration 0006: tenant keys, provisioning jobs', () => {
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    // Pinned to 0006: this suite asserts the exact 0006 version list; 0007 control tables are covered
+    // by config-tables.int.test.ts.
+    await migrateUp(cluster.url('migrator'), { target: 6 });
     await q(
       `INSERT INTO control.tenants (id, slug, legal_name) VALUES ($1,'acme','Acme'), ($2,'beta','Beta')`,
       [T1, T2],
@@ -241,7 +243,7 @@ describe('S05-C1 migration 0006: tenant keys, provisioning jobs', () => {
         `SELECT 1 FROM pg_tables WHERE schemaname = 'app' AND tablename = 'audit_chain_heads'`,
       ),
     ).toHaveLength(1);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 6 });
     expect(await grantMatrix()).toEqual(EXPECTED_GRANTS);
   });
 });
