@@ -133,6 +133,11 @@ describe('TEST-059 CI policy', () => {
     assert.match(authzTables, /S08-C1 migration 0009: roles, role permissions, role assignments/);
     assert.match(authzTables, /mutation check: with the policy weakened to USING \(true\)/);
     assert.match(authzTables, /incl\. SoD no self-grant/);
+    // S09-C1 (CKPT-R0-S09-C1): migration 0010 org tables — app RLS, tenant FKs, parent EXCLUDE.
+    const orgTables = read('packages/db/test/org-tables.int.test.ts');
+    assert.match(orgTables, /S09-C1 migration 0010: legal entities, org units, parents/);
+    assert.match(orgTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(orgTables, /composite FKs bind org data to the SAME tenant/);
     for (const file of [
       'gate1',
       'roles',
@@ -145,6 +150,7 @@ describe('TEST-059 CI policy', () => {
       'config-tables',
       'identity-tables',
       'authz-tables',
+      'org-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),

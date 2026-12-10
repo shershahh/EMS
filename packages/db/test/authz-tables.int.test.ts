@@ -95,7 +95,9 @@ describe('S08-C1 migration 0009: roles, role permissions, role assignments, scim
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    // Pinned to 0009: this suite asserts the exact 0009 version list; 0010 tables are covered by
+    // org-tables.int.test.ts.
+    await migrateUp(cluster.url('migrator'), { target: 9 });
     pool = new pg.Pool({ connectionString: cluster.url('app_rw'), max: 4 });
     analyticsPool = new pg.Pool({ connectionString: cluster.url('analytics_ro'), max: 2 });
     const perms = await q<{ key: string }>('SELECT key FROM ref.permissions ORDER BY key LIMIT 2');
@@ -455,7 +457,7 @@ describe('S08-C1 migration 0009: roles, role permissions, role assignments, scim
     expect(
       await q(`SELECT 1 FROM pg_tables WHERE schemaname = 'app' AND tablename = 'user_accounts'`),
     ).toHaveLength(1);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 9 });
     expect(Object.keys(await grantMatrix()).sort()).toEqual(['analytics_ro', 'app_rw']);
   });
 });
