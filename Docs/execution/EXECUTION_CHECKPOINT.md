@@ -2,7 +2,7 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-10, CKPT-R0-S06-C1**.
+**2026-12-10, CKPT-R0-S07-C1**.
 
 ## 1. Authority and freeze rules
 
@@ -29,11 +29,12 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 
 - Repo `shershahh/EMS`, branch `r0-consolidated-release`, PR #13 → `main` (owner-opened). Never push
   to `main`, never merge, never force-push.
-- Verified HEAD at this checkpoint: the docs commit on top of `f446e2e` (S06-C1). Last CI-verified
-  commit: `5bba8d8` (and `2f9198c`), PR #13 runs 48290787233 / 48290354873.
-- **Local commits NOT pushed (2026-12-10):** `f446e2e` (S06-C1) and the CKPT-R0-S06-C1 docs commit —
-  the push to `origin r0-consolidated-release` was refused by the session's permission policy; the
-  owner must push (or authorize the push). CI for them: UNVERIFIED.
+- Verified HEAD at this checkpoint: the CKPT-R0-S07-C1 docs commit on top of `c3007bb` (S07-C1).
+  Last CI-verified commit: `5bba8d8` (and `2f9198c`), PR #13 runs 48290787233 / 48290354873.
+- **Local commits NOT pushed (2026-12-10):** `f446e2e` (S06-C1), `f75da65` (sync + S06 docs),
+  `c3007bb` (S07-C1) and the S07-C1 docs commit — the push to `origin r0-consolidated-release` was
+  refused by the session's permission policy; the owner must push (or authorize the push). CI for
+  them: UNVERIFIED.
 - `gh` is not installed: CI via `https://api.github.com/repos/shershahh/EMS/actions/runs?branch=r0-consolidated-release`.
 - Resume: `git status && git log --oneline -3 && pnpm install && pnpm test:unit && pnpm test:integration --force`
   (turbo `--force`). Docker Desktop must be running (Testcontainers; LocalStack for crypto).
@@ -49,14 +50,26 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 | S04 Audit | PARTIAL | C1 0005 done; C2 AuditFacade ← AUDIT-B key (PV-02), A1; C3 chainer ← A1; export ← S10, OPEN-R0-06 |
 | S05 Crypto | PARTIAL | C1 0006 + CryptoFacade done (CI-verified); blind index ← normalize(); TEST-054 ← data dictionary; PV-01/02 ← S02 saga |
 | S06 Config & entitlements | PARTIAL | **C1 0007 DONE locally (`f446e2e`)**; C2 services BLOCKED — see §5 |
-| S07 Identity | NOT STARTED | depends S02, S05, S06; IdP vendor OPEN-R0-02; candidate C1 = migration 0008 DDL (needs its own gate) |
+| S07 Identity | PARTIAL | **C1 0008 DONE locally (`c3007bb`)**; IdP adapter, sessions, SCIM, PV-05/06, API-001..013/055 ← OPEN-R0-02 (IdP vendor), S02 saga (PA-1), S06-C2, S03-C2 (EVT-005..007); not yet gated in detail |
 | S08–S12 | NOT STARTED | dependency chain S07 → S08 → S09; S10 ← S05/S06/S03; S11 ← S07/S03; S12 ← S08/S09/S11 |
 | S13 Release verification | NOT STARTED | needs S00–S12 + staging (D-4) + 7-day SLO soak |
 
 **R0 RELEASE GATE: NOT PASSED.** Missing: S00–S13 completion, staging deployment (D-4), Gates
 1/2/3/4/10/12/13 green, 7 consecutive soak days, OPEN-R0-01 (RPO/RTO), OPEN-R0-07 (second Super-Admin).
 
-## 4. Last completed task — CKPT-R0-S06-C1 (2026-12-10)
+## 4a. Last completed task — CKPT-R0-S07-C1 (2026-12-10)
+
+Migration 0008 (`packages/db/migrations/0008_identity.sql` + `.down.sql`): DB-008 webhook_mappings,
+DB-009 credential_mappings (control), DB-021 persons, DB-022 person_pii, DB-010 user_accounts (app),
+byte-copied from LLD lines 1038–1066 and 1271–1334 (diff = 0); DB-011 scim_group_mappings left to 0009
+per §6.4. Gate 1 allowlist +2. `packages/db/test/identity-tables.int.test.ts` 32 tests (same recipe as
+S06-C1 plus composite-FK cross-tenant binding and analytics_ro never reading person_pii). Mutation run:
+removing the person_pii FK and FORCE RLS on user_accounts → 3 failures; restored byte-identical.
+0007 suite pinned to target 7. Gates (local): all PASS; integration --force db 211, api 26, kernel 23,
+control-plane 8, crypto 8; ADR-003 burst refusals [0]. Owner-visible DDL note I1 (BLOCKERS 2026-12-10):
+an INVITED user_account without idp_subject cannot be set to DEACTIVATED (CHECK as printed).
+
+## 4b. Previous — CKPT-R0-S06-C1 (2026-12-10)
 
 Migration 0007 (`packages/db/migrations/0007_config.sql` + `.down.sql`): DB-012..015 (control) and
 DB-036, DB-037, DB-023 (app), DDL copied byte-for-byte from the LLD line ranges (diff = 0). No seed
@@ -86,12 +99,15 @@ crypto 8; ADR-003 burst refusals [95,0]) all PASS.
 ## 6. Next exact task
 
 1. **Owner:** push the local commits (or authorize the push) and check PR #13 CI. Decide E1–E3, Q1,
-   CF1 (new) plus the long-standing PA-1, genesis, A1, O1–O8, d6, D-3, D-4, OPEN-R0-02.
-2. **Engineering (next session):** eligibility gate for **S07-C1 = migration 0008 DDL** (persons,
-   person_pii, user_accounts, credential & webhook mappings; R0 LLD §6.4 row 0008). Apply the S06-C1
-   recipe: DDL byte-copy + parity diff, Gate 1 allowlist for any control table, RLS/grant/constraint
-   suite, mutation checks, pin the 0007 suite's version list if it asserts one, ci-policy pin, full
-   gates. Do not start if the DDL needs an IdP-vendor-specific column (OPEN-R0-02).
+   CF1, I1 (new) plus the long-standing PA-1, genesis, A1, O1–O8, d6, D-3, D-4, OPEN-R0-02.
+2. **Engineering (next session):** eligibility gate for **S08-C1 = migration 0009 DDL** (roles, role
+   permissions, role assignments, scim group mappings — DB-011 + the §6.2 role tables; R0 LLD §6.4 row
+   0009). Recipe (as S06-C1/S07-C1): locate DDL blocks, byte-copy by line range + parity diff, Gate 1
+   allowlist only for control tables, RLS/grant/constraint suite with mutation checks, pin
+   `identity-tables.int.test.ts` to `{ target: 8 }` (it asserts the exact version list), ci-policy pin,
+   full gates. Check first: 0009 must not seed per-tenant system-role copies (that is PV-04
+   provisioning, §6.5) and must reference only 0002/0008 objects. Then S09-C1 (0010 org tables, which
+   also unblock part of ConfigFacade scope validation).
 
 ## 7. R1 readiness (BLK-R1-01)
 
