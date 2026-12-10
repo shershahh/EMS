@@ -105,7 +105,9 @@ describe('S06-C1 migration 0007: entitlements, quotas, flags, config values, cus
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    // Pinned to 0007: this suite asserts the exact 0007 version list; 0008 tables are covered by
+    // identity-tables.int.test.ts.
+    await migrateUp(cluster.url('migrator'), { target: 7 });
     pool = new pg.Pool({ connectionString: cluster.url('app_rw'), max: 4 });
     analyticsPool = new pg.Pool({ connectionString: cluster.url('analytics_ro'), max: 2 });
     await q(
@@ -566,7 +568,7 @@ describe('S06-C1 migration 0007: entitlements, quotas, flags, config values, cus
     expect(
       await q(`SELECT 1 FROM pg_tables WHERE schemaname = 'control' AND tablename = 'tenant_keys'`),
     ).toHaveLength(1);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 7 });
     expect(await grantMatrix('control', CONTROL_TABLES)).toEqual(EXPECTED_CONTROL_GRANTS);
     expect(Object.keys(await grantMatrix('app', APP_TABLES)).sort()).toEqual([
       'analytics_ro',

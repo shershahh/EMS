@@ -3,6 +3,7 @@
   "tables": [
     "approval_requests",
     "capability_matrix",
+    "credential_mappings",
     "feature_flag_overrides",
     "feature_flags",
     "outbox_events",
@@ -15,6 +16,7 @@
     "tenant_quotas",
     "tenant_routing",
     "tenant_status_history",
-    "tenants"
+    "tenants",
+    "webhook_mappings"
   ]
 }

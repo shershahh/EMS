@@ -8,10 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { loadControlAllowlist } from '../src/gate1.js';
 
 describe('control allowlist', () => {
-  it('lists exactly the control tables reviewed in so far (0003 + 0006 + 0007, R0 LLD §6.4 rows 0003, 0006, 0007)', () => {
+  it('lists exactly the control tables reviewed in so far (0003 + 0006 + 0007 + 0008, R0 LLD §6.4 rows 0003, 0006, 0007, 0008)', () => {
     expect(loadControlAllowlist()).toEqual([
       'approval_requests',
       'capability_matrix',
+      'credential_mappings',
       'feature_flag_overrides',
       'feature_flags',
       'outbox_events',
@@ -25,6 +26,7 @@ describe('control allowlist', () => {
       'tenant_routing',
       'tenant_status_history',
       'tenants',
+      'webhook_mappings',
     ]);
   });
 
