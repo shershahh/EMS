@@ -205,6 +205,14 @@ export default defineConfig([
     rules: restrict(noDb, noApps),
   },
   { files: ['packages/modules/storage/test/**'], rules: restrict(noApps) },
+  // S11-C2a: notification module — writes app.notifications only through the caller's TenantTx;
+  // no database package in production code; its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/notification/**'],
+    ignores: ['packages/modules/notification/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/notification/test/**'], rules: restrict(noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {

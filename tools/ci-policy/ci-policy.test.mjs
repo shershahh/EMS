@@ -266,6 +266,23 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the S11-C2a notification suites (TEST-037, TEST-036 request half) on PostgreSQL', () => {
+    // S11-C2a: template renderer (escaping, whitelist, locale fallback) and NotificationFacade.request.
+    const unit = read('packages/modules/notification/test/template-renderer.test.ts');
+    assert.match(unit, /LLD-R0-TEST-037 template escaping \(HTML email escaped by default\)/);
+    assert.match(unit, /LLD-R0-TEST-037 variable whitelist/);
+    assert.match(unit, /LLD-R0-TEST-037 locale fallback/);
+    const suite = read('packages/modules/notification/test/notification-facade.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-036 dedupe/);
+    assert.match(suite, /TEST SETUP ONLY \(N1\)/);
+    for (const s of [unit, suite])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/notification/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
   it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
     // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
     const suite = read('apps/api/test/error-envelope.fuzz.test.ts');
