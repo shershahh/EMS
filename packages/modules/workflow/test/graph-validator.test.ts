@@ -1,7 +1,9 @@
 // S12-C2a: publish-time workflow graph validator (R0 LLD §11.1 rules 1-10).
 // LLD-R0-TEST-031 (unit/property): random graphs, with cycles, depth > 10, unreachable nodes, no
 // terminal and split/join mismatch injected, are rejected; their unmutated originals are accepted.
-// The random generator is seeded so a failure reproduces.
+// fast-check drives the runs (R0 LLD §15.1 tooling: unit/property via fast-check) with a fixed seed so a
+// failure reproduces; each run builds its graph from a mulberry32 stream seeded by fast-check.
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_DEPTH,
@@ -34,6 +36,12 @@ function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+const forAllGraphs = (seed: number, body: (r: () => number) => void): void =>
+  fc.assert(
+    fc.property(fc.integer({ min: 0, max: 0x7fffffff }), (s) => body(mulberry32(s))),
+    { seed, numRuns: RUNS },
+  );
 
 const deps: GraphValidatorDeps = {
   conditions: { compile: () => ({ ok: true }) },
@@ -139,16 +147,14 @@ const pick = <T>(r: () => number, xs: T[]): T => xs[Math.floor(r() * xs.length)]
 
 describe('LLD-R0-TEST-031 workflow validator: random graphs', () => {
   it(`accepts every unmutated generated graph (seed ${SEED}, ${RUNS} runs)`, () => {
-    const r = mulberry32(SEED);
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED, (r) => {
       const { raw } = generate(r);
       expect(codes(raw), JSON.stringify(raw)).toEqual([]);
-    }
+    });
   });
 
   it('rejects an injected cycle (Tarjan SCC) and an injected self-loop', () => {
-    const r = mulberry32(SEED + 1);
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED + 1, (r) => {
       const gen = generate(r);
       const g = clone(gen.raw);
       if (gen.chain.length >= 2) {
@@ -157,12 +163,11 @@ describe('LLD-R0-TEST-031 workflow validator: random graphs', () => {
         g.edges.push({ from: gen.chain[b]!, to: gen.chain[a]! });
       } else g.edges.push({ from: gen.chain[0]!, to: gen.chain[0]! });
       expect(codes(g)).toContain('CYCLE');
-    }
+    });
   });
 
   it(`rejects depth > ${MAX_DEPTH}`, () => {
-    const r = mulberry32(SEED + 2);
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED + 2, (r) => {
       const g = clone(generate(r).raw);
       // Lengthen every path into the APPROVED end by MAX_DEPTH + 1 extra hops.
       const endOk = g.nodes.find((n) => n.type === 'end' && n.outcome === 'APPROVED')!.id;
@@ -173,23 +178,21 @@ describe('LLD-R0-TEST-031 workflow validator: random graphs', () => {
         g.edges.push({ from: x, to: extra[k + 1] ?? endOk });
       });
       expect(codes(g)).toContain('DEPTH_EXCEEDED');
-    }
+    });
   });
 
   it('rejects an unreachable node', () => {
-    const r = mulberry32(SEED + 3);
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED + 3, (r) => {
       const g = clone(generate(r).raw);
       const end = g.nodes.find((n) => n.type === 'end')!.id;
       g.nodes.push({ id: 'orphan', type: 'notify', templateKey: 'wf.notice', to: 'REQUESTER' });
       g.edges.push({ from: 'orphan', to: end });
       expect(codes(g)).toContain('UNREACHABLE');
-    }
+    });
   });
 
   it('rejects a node that cannot reach an end, and a graph with no end', () => {
-    const r = mulberry32(SEED + 4);
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED + 4, (r) => {
       const gen = generate(r);
       const g = clone(gen.raw);
       g.nodes.push({ id: 'dead_end', type: 'action', handler: 'hr.do_thing' });
@@ -204,15 +207,14 @@ describe('LLD-R0-TEST-031 workflow validator: random graphs', () => {
           n.durationHours = 1;
         }
       expect(codes(h)).toContain('NO_END');
-    }
+    });
   });
 
   it('rejects a split/join mismatch (a branch that bypasses the join)', () => {
-    const r = mulberry32(SEED + 5);
     let checked = 0;
-    for (let i = 0; i < RUNS; i++) {
+    forAllGraphs(SEED + 5, (r) => {
       const gen = generate(r);
-      if (gen.splits.length === 0) continue;
+      if (gen.splits.length === 0) return;
       const g = clone(gen.raw);
       const s = pick(r, gen.splits);
       const b = pick(r, s.branches);
@@ -220,7 +222,7 @@ describe('LLD-R0-TEST-031 workflow validator: random graphs', () => {
       g.edges.find((e) => e.from === b && e.to === s.join)!.to = endOk;
       expect(codes(g)).toContain('SPLIT_JOIN_MISMATCH');
       checked += 1;
-    }
+    });
     expect(checked).toBeGreaterThan(RUNS / 4);
   });
 });
