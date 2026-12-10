@@ -250,6 +250,22 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the S10-C2 storage suite (TEST-047 mechanism, presign rules) on LocalStack S3 + PostgreSQL', () => {
+    // S10-C2: IStorageProvider adapter conformance, presign pinning, capability probe incl. Object
+    // Lock deny-delete, StorageRouterService on control tables read as platform_ro.
+    const suite = read('packages/modules/storage/test/storage-provider.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-047 adapter conformance/);
+    assert.match(suite, /PASS with Object Lock deny-delete on a WORM bucket/);
+    assert.match(suite, /PUT works only with the pinned content type and SHA-256/);
+    assert.match(suite, /S3_SKIP_SIGNATURE_VALIDATION: '0'/);
+    assert.match(suite, /localstack\/localstack:4\.9\.2@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/storage/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
   it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
     // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
     const suite = read('apps/api/test/error-envelope.fuzz.test.ts');

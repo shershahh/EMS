@@ -197,6 +197,14 @@ export default defineConfig([
     rules: restrict(noDb, noApps),
   },
   { files: ['packages/modules/crypto/test/**'], rules: restrict(noApps) },
+  // S10-C2: storage module — same shape as crypto (reads control.tenant_storage_configs /
+  // storage_providers through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/storage/**'],
+    ignores: ['packages/modules/storage/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/storage/test/**'], rules: restrict(noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {
