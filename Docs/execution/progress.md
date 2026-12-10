@@ -235,7 +235,7 @@ Each entry below is a snapshot as of its own checkpoint and is kept as written. 
 | Contracts | FC-R1-v1.0 FROZEN (provisional portions: OPEN-R1-07, -08, -02, -04, OPEN-R0-06); FC-R0-v1.0 unchanged |
 | Checkpoint | CKPT-R1-APPROVAL |
 | R1 design | APPROVED / FROZEN |
-| R1 implementation | BLOCKED (BLK-R1-01) — repository has only Docs/; R1-FIRST-IMPLEMENTATION-SLICE = NONE |
+| R1 implementation | BLOCKED (BLK-R1-01) — repository has only Docs/ (true at 2026-12-02; R0 code now exists, gate = R0 release gate); R1-FIRST-IMPLEMENTATION-SLICE = NONE |
 | Next | Architecture Owner instruction to resume R0 S00 |
 
 ## R0 — Implementation S00 (Foundation), checkpointed C0 → C10
@@ -310,7 +310,7 @@ C3 deferred (R0 LLD §4.4, §15.3 lint gate, to be added when the governed code 
 
 | Release | Status | Start | Completion | Features | Sections done | Last checkpoint |
 |---|---|---|---|---|---|---|
-| R0 | APPROVED 2026-12-01; baseline FROZEN; implementation IN_PROGRESS — S00 C0..C10 done except vendor-gated items (C10 MERGED; ADR-003 Mode A SELECTED; C8 CLOSED); S00 completion gated on OPEN-R0-03 vendors; S02 IN_PROGRESS (C1 migration 0003 `6d8c9bc`; staging-gated D-4); S03 IN_PROGRESS (C1 migration 0004 `fd1da54`; C2a BLOCKED on O1–O8); S04 IN_PROGRESS (C1 migration 0005; C2/C3/export BLOCKED); S05 IN_PROGRESS (C1 migration 0006 + CryptoFacade `2f9198c`, CI-verified; rest BLOCKED); S01 PARTIAL (exit assessment CKPT-R0-S01-EXIT; C1 MERGED, C2 MERGED via PR #11 `e834612`, C3 implemented `bc388b0`, C4a rate limiter `f444515` (CI-verified via PR #12), C4b ETag `3f48576` (TEST-023 mechanism-only), C4c idempotency scaffolding `f0b7acd` (TEST-022 blocked), C4d TEST-024 `1fe9a2d`) (S00 previously paused for R1 LLD design, 2026-12-02) | 2026-12-01 | 2026-12-01 | 14 | 20/20 | CKPT-R0-S03-C1 (last sync CKPT-R0-SYNC-04; design: CKPT-R0-REM-03) |
+| R0 | APPROVED 2026-12-01; baseline FROZEN; implementation IN_PROGRESS — S00 C0..C10 done except vendor-gated items (C10 MERGED; ADR-003 Mode A SELECTED; C8 CLOSED); S00 completion gated on OPEN-R0-03 vendors; S02 IN_PROGRESS (C1 migration 0003 `6d8c9bc`; staging-gated D-4); S03 IN_PROGRESS (C1 migration 0004 `fd1da54`; C2a BLOCKED on O1–O8); S04 IN_PROGRESS (C1 migration 0005; C2/C3/export BLOCKED); S05 IN_PROGRESS (C1 migration 0006 + CryptoFacade `2f9198c`, CI-verified; rest BLOCKED); S06 IN_PROGRESS (C1 migration 0007 `f446e2e`, local only — not pushed, CI UNVERIFIED; C2 services BLOCKED on E1–E3, Q1, CF1, O1/O7, S09, S07); S01 PARTIAL (exit assessment CKPT-R0-S01-EXIT; C1 MERGED, C2 MERGED via PR #11 `e834612`, C3 implemented `bc388b0`, C4a rate limiter `f444515` (CI-verified via PR #12), C4b ETag `3f48576` (TEST-023 mechanism-only), C4c idempotency scaffolding `f0b7acd` (TEST-022 blocked), C4d TEST-024 `1fe9a2d`) (S00 previously paused for R1 LLD design, 2026-12-02) | 2026-12-01 | 2026-12-01 | 14 | 20/20 | CKPT-R0-S06-C1 (last sync CKPT-R0-SYNC-05, 2026-12-10; design: CKPT-R0-REM-03) |
 | R1 | DESIGN APPROVED / FROZEN; IMPLEMENTATION BLOCKED (BLK-R1-01) | 2026-12-02 | 2026-12-02 | 51 | 20/20 | CKPT-R1-APPROVAL |
 | R2a | NOT_STARTED | — | — | 38 | 0/20 | — |
 | R2b | NOT_STARTED | — | — | 30 | 0/20 | — |
