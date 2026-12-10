@@ -144,6 +144,11 @@ describe('TEST-059 CI policy', () => {
     assert.match(storageTables, /mutation check: an injected grant to app_rw is caught/);
     assert.match(storageTables, /mutation check: with the policy weakened to USING \(true\)/);
     assert.match(storageTables, /incl\. the R0 single-provider rule/);
+    // S11-C1 (CKPT-R0-S11-C1): migration 0012 notification tables — app RLS, tenant FKs, dedupe.
+    const notificationTables = read('packages/db/test/notification-tables.int.test.ts');
+    assert.match(notificationTables, /S11-C1 migration 0012: notification channel configs/);
+    assert.match(notificationTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(notificationTables, /composite FKs bind notifications and push subscriptions/);
     for (const file of [
       'gate1',
       'roles',
@@ -158,6 +163,7 @@ describe('TEST-059 CI policy', () => {
       'authz-tables',
       'org-tables',
       'storage-tables',
+      'notification-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
