@@ -283,6 +283,19 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the S12-C2a workflow graph validator suite (TEST-031) with a fixed seed', () => {
+    // S12-C2a: R0 LLD §11.1 publish-time validation rules 1-10 on random and fixed graphs.
+    const suite = read('packages/modules/workflow/test/graph-validator.test.ts');
+    assert.match(suite, /LLD-R0-TEST-031 workflow validator: random graphs/);
+    assert.match(suite, /const SEED = \d+;/);
+    assert.match(suite, /rejects a split\/join mismatch/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/workflow/package.json'),
+      /"test:unit": "vitest run --project unit"/,
+    );
+  });
+
   it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
     // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
     const suite = read('apps/api/test/error-envelope.fuzz.test.ts');

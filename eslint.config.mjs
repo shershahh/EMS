@@ -213,6 +213,8 @@ export default defineConfig([
     rules: restrict(noDb, noApps),
   },
   { files: ['packages/modules/notification/test/**'], rules: restrict(noApps) },
+  // S12-C2a: workflow module — pure graph validator; no database package, no applications.
+  { files: ['packages/modules/workflow/**'], rules: restrict(noDb, noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {
