@@ -11,11 +11,13 @@
     "platform_audit_head",
     "platform_operators",
     "provisioning_jobs",
+    "storage_providers",
     "tenant_entitlements",
     "tenant_keys",
     "tenant_quotas",
     "tenant_routing",
     "tenant_status_history",
+    "tenant_storage_configs",
     "tenants",
     "webhook_mappings"
   ]

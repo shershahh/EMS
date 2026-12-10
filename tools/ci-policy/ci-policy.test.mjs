@@ -138,6 +138,12 @@ describe('TEST-059 CI policy', () => {
     assert.match(orgTables, /S09-C1 migration 0010: legal entities, org units, parents/);
     assert.match(orgTables, /mutation check: with the policy weakened to USING \(true\)/);
     assert.match(orgTables, /composite FKs bind org data to the SAME tenant/);
+    // S10-C1 (CKPT-R0-S10-C1): migration 0011 storage — control grants, app RLS, R0 single provider.
+    const storageTables = read('packages/db/test/storage-tables.int.test.ts');
+    assert.match(storageTables, /S10-C1 migration 0011: storage providers, tenant storage configs/);
+    assert.match(storageTables, /mutation check: an injected grant to app_rw is caught/);
+    assert.match(storageTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(storageTables, /incl\. the R0 single-provider rule/);
     for (const file of [
       'gate1',
       'roles',
@@ -151,6 +157,7 @@ describe('TEST-059 CI policy', () => {
       'identity-tables',
       'authz-tables',
       'org-tables',
+      'storage-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),

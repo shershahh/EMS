@@ -92,7 +92,7 @@ describe('S09-C1 migration 0010: legal entities, org units, parents, locations, 
 
   beforeAll(async () => {
     cluster = await startCluster();
-    await migrateUp(cluster.url('migrator'));
+    await migrateUp(cluster.url('migrator'), { target: 10 });
     pool = new pg.Pool({ connectionString: cluster.url('app_rw'), max: 4 });
     analyticsPool = new pg.Pool({ connectionString: cluster.url('analytics_ro'), max: 2 });
     for (const t of [A, B])
@@ -420,7 +420,7 @@ describe('S09-C1 migration 0010: legal entities, org units, parents, locations, 
         `SELECT 1 FROM pg_tables WHERE schemaname = 'app' AND tablename = 'role_assignments'`,
       ),
     ).toHaveLength(1);
-    await migrateUp(c().url('migrator'));
+    await migrateUp(c().url('migrator'), { target: 10 });
     expect(Object.keys(await grantMatrix()).sort()).toEqual(['analytics_ro', 'app_rw']);
   });
 });
