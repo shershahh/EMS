@@ -2,7 +2,7 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-10, CKPT-R0-S09-C1**.
+**2026-12-10, CKPT-R0-S12-C1**.
 
 ## 1. Authority and freeze rules
 
@@ -33,9 +33,11 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
   clean tree, gitleaks 0 leaks / 39 commits, Semgrep 0 findings, `pnpm audit` 0 high). Remote head
   verified `5d876b3`. **CI-VERIFIED:** PR #13 run 48501455268 on `5d876b3` — `Quality gates` +
   `Security gates` SUCCESS (GitHub Actions API) ⇒ S06-C1 `f446e2e` and S07-C1 `c3007bb` CI-verified.
-- **Local commits NOT pushed:** `2463317` (S08-C1), `03a2f29` (S09-C1) and the CKPT-R0-S09-C1 docs
-  commit — the owner authorized pushing only the four commits up to `5d876b3`; these need a new
-  push authorization. CI for them: UNVERIFIED.
+- **Local commits NOT pushed:** `2463317` (S08-C1), `03a2f29` (S09-C1), `b7f2f22` (docs), `a6aa0ca`
+  (S10-C1), `497b7ed` (S11-C1), `96dc5cf` (S12-C1) and the CKPT-R0-S12-C1 docs commit — the owner
+  authorized pushing only the four commits up to `5d876b3`; these need a new push authorization.
+  Pre-push checks run 2026-12-10 on the S08/S09 commits: gitleaks 0 leaks (42 commits), Semgrep 0
+  findings, `pnpm audit` 0 high (4 moderate). CI for them: UNVERIFIED.
 - `gh` is not installed: CI via `https://api.github.com/repos/shershahh/EMS/actions/runs?branch=r0-consolidated-release`.
 - Resume: `git status && git log --oneline -3 && pnpm install && pnpm test:unit && pnpm test:integration --force`
   (turbo `--force`). Docker Desktop must be running (Testcontainers; LocalStack for crypto).
@@ -54,13 +56,35 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 | S07 Identity | PARTIAL | C1 0008 DONE (`c3007bb`, CI-verified); IdP adapter, sessions, SCIM, PV-05/06, API-001..013/055 ← OPEN-R0-02 (IdP vendor), S02 saga (PA-1), S06-C2, S03-C2 (EVT-005..007); not yet gated in detail |
 | S08 AuthZ | PARTIAL | **C1 0009 DONE locally (`2463317`)**; AuthorizationFacade, guards, field policy, PV-04, API-014..019, EVT-008, JOB-024 ← S07 (JWT/OPEN-R0-02), O1/O7, S04-C2 audit; not gated in detail |
 | S09 Org | PARTIAL | **C1 0010 DONE locally (`03a2f29`)**; OrgFacade/hierarchy, API-020..028, EVT-009..012 ← S08 authz, O1/O4/O7 (EVT-009/011/012 change enums), S04-C2; not gated in detail |
-| S10–S12 | NOT STARTED | S10 ← S05/S06/S03 (migration 0011); S11 ← S07/S03 (0012); S12 ← S08/S09/S11 (0013) |
+| S10 Storage | PARTIAL | **C1 0011 DONE locally (`a6aa0ca`)**; seed BLOCKED (U1); C2 port + adapters + router PARTIALLY IMPLEMENTABLE (next); probe persistence/audit ← PA-1; credentials ← OPEN-R0-03/D-3; upload pipeline ← U1, S03-C2b, O1–O8, S04-C2, S07 |
+| S11 Notifications | PARTIAL | **C1 0012 DONE locally (`497b7ed`)**; seed BLOCKED (N1); NotificationFacade/dispatcher ← N1, S03-C2b (JOB-013/014), email/push vendor (OPEN-R0-03); not gated in detail |
+| S12 Workflow | PARTIAL | **C1 0013 DONE locally (`96dc5cf`)**; validator/runtime/resolver/timers ← S08 authz, S09 OrgFacade, S11, S03-C2 (EVT-014..018), S04-C2; not gated in detail |
 | S13 Release verification | NOT STARTED | needs S00–S12 + staging (D-4) + 7-day SLO soak |
 
 **R0 RELEASE GATE: NOT PASSED.** Missing: S00–S13 completion, staging deployment (D-4), Gates
 1/2/3/4/10/12/13 green, 7 consecutive soak days, OPEN-R0-01 (RPO/RTO), OPEN-R0-07 (second Super-Admin).
 
-## 4. Last completed tasks — CKPT-R0-S08-C1 + CKPT-R0-S09-C1 (2026-12-10)
+## 4. Last completed tasks — CKPT-R0-S10-C1 + S11-C1 + S12-C1 (2026-12-10)
+
+- **S10-C1** `a6aa0ca`: migration 0011 (DB-016 storage_providers, DB-017 tenant_storage_configs
+  [control], DB-042 storage_objects [app]), LLD lines 1119–1154 and 1697–1728 verbatim (parity diff 0).
+  Gate 1 allowlist +2. No seed (providers = deployment job §6.5; configs = PV-03; purposes = U1).
+  `storage-tables.int.test.ts` 19 tests: control grant matrix + injection mutation, runtime-role
+  matrix, `r0_single_provider` CHECK, app RLS, cross-tenant isolation, composite `created_by` FK,
+  lifecycle CHECKs, indexes. Mutation: removing `r0_single_provider` and FORCE RLS → 2 failures.
+- **S11-C1** `497b7ed`: migration 0012 (DB-043..046), LLD lines 1730–1789 verbatim. No seed (N1).
+  `notification-tables.int.test.ts` 32 tests incl. DELETE-on-notifications-only grant, composite
+  FKs to user_accounts, per-channel dedupe UNIQUE. Mutation: dedupe UNIQUE + FORCE RLS → 2 failures.
+- **S12-C1** `96dc5cf`: migration 0013 (DB-047..053 + `app.workflow_version_freeze()`), LLD lines
+  1791–1928 verbatim. `workflow-tables.int.test.ts` 55 tests incl. 10 composite FKs, published-version
+  freeze (app_rw and owner), one-published / one-open partial UNIQUE, append-only timeline (owner
+  stopped by `reject_mutation()` inside a tenant context). Mutation: freeze trigger + one-published
+  index + FORCE RLS → 3 failures. All mutated files restored byte-identical (sha256).
+- Gates (local, final tree): format:check, lint, test:ci-policy, test:lint-policy, feature-matrix,
+  validate, typecheck, build, unit all PASS; integration --force db 393, api 26, kernel 23,
+  control-plane 8, crypto 8. ADR-003 burst refusals [886,198,0] then [346,0] (DEFER-PERF-01).
+
+## 4-prev. CKPT-R0-S08-C1 + CKPT-R0-S09-C1 (2026-12-10)
 
 - **S08-C1** `2463317`: migration 0009 (DB-028 roles, -029 role_permissions, -030 role_assignments,
   -011 scim_group_mappings), each block byte-copied (per-block parity diff 0) and ordered by dependency
@@ -77,32 +101,6 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
   validate, typecheck, build, unit all PASS; integration --force db 287, api 26, kernel 23,
   control-plane 8, crypto 8. ADR-003 burst refusals [314,0] (PERF-R0-01, host-load; 0 statement errors).
 
-## 4a. Previous — CKPT-R0-S07-C1 (2026-12-10)
-
-Migration 0008 (`packages/db/migrations/0008_identity.sql` + `.down.sql`): DB-008 webhook_mappings,
-DB-009 credential_mappings (control), DB-021 persons, DB-022 person_pii, DB-010 user_accounts (app),
-byte-copied from LLD lines 1038–1066 and 1271–1334 (diff = 0); DB-011 scim_group_mappings left to 0009
-per §6.4. Gate 1 allowlist +2. `packages/db/test/identity-tables.int.test.ts` 32 tests (same recipe as
-S06-C1 plus composite-FK cross-tenant binding and analytics_ro never reading person_pii). Mutation run:
-removing the person_pii FK and FORCE RLS on user_accounts → 3 failures; restored byte-identical.
-0007 suite pinned to target 7. Gates (local): all PASS; integration --force db 211, api 26, kernel 23,
-control-plane 8, crypto 8; ADR-003 burst refusals [0]. Owner-visible DDL note I1 (BLOCKERS 2026-12-10):
-an INVITED user_account without idp_subject cannot be set to DEACTIVATED (CHECK as printed).
-
-## 4b. Previous — CKPT-R0-S06-C1 (2026-12-10)
-
-Migration 0007 (`packages/db/migrations/0007_config.sql` + `.down.sql`): DB-012..015 (control) and
-DB-036, DB-037, DB-023 (app), DDL copied byte-for-byte from the LLD line ranges (diff = 0). No seed
-(§6.5: modules/quotas in 0002; flags = code registry synced on deploy). Gate 1 allowlist +4 control
-tables. `packages/db/test/config-tables.int.test.ts` 30 tests (control grant matrix + injection
-mutation check, role read/write matrix, app ENABLE+FORCE RLS template, cross-tenant
-SELECT/UPDATE/DELETE/INSERT/re-point + no-context as app_rw, analytics_ro scoped read, policy-weakening
-mutation check, 30 constraint cases incl. EXCLUDE 23P01, down to 0006 + up). Mutation run: removing the
-EXCLUDE and FORCE RLS made 2 tests fail; file restored byte-identical. Gates (local): format:check,
-lint, test:ci-policy (19), test:lint-policy, test:feature-matrix, validate:feature-matrix, typecheck,
-build, test:unit (10 tasks), test:integration --force (db 179, api 26, kernel 23, control-plane 8,
-crypto 8; ADR-003 burst refusals [95,0]) all PASS.
-
 ## 5. S06 remaining components — eligibility (2026-12-10)
 
 | Component | Status | Reason (decision ID) |
@@ -118,17 +116,18 @@ crypto 8; ADR-003 burst refusals [95,0]) all PASS.
 
 ## 6. Next exact task
 
-1. **Owner:** authorize the push of `2463317`, `03a2f29` and the S09-C1 docs commit, then check PR #13
-   CI. Decide E1–E3, Q1, CF1, I1 plus the long-standing PA-1, genesis, A1, O1–O8, d6, D-3, D-4,
-   OPEN-R0-02.
-2. **Engineering (next session):** eligibility gate for **S10-C1 = migration 0011 DDL** (storage
-   providers, tenant storage configs, storage objects; R0 LLD §6.4 row 0011; DB-016 onward). Same
-   recipe: DDL byte-copy by line range + parity diff (order blocks by dependency if the LLD text
-   order differs, note it), Gate 1 allowlist for every new `control` table, RLS/grant/constraint suite
-   with mutation checks, pin `org-tables.int.test.ts` to `{ target: 10 }`, ci-policy pin, full gates.
-   Check first: storage providers are "seeded by deployment job, not migration" (§6.5) — 0011 must not
-   seed them; `ref.upload_purposes` seed ownership (§6.5 says 0002 + module migrations) must be
-   checked before adding any purpose rows. Then S11-C1 (0012), S12-C1 (0013).
+1. **Owner:** authorize the push of `2463317`..HEAD (S08-C1, S09-C1, S10-C1, S11-C1, S12-C1 + two docs
+   commits), then verify PR #13 CI. Decide U1, N1 (new) plus E1–E3, Q1, CF1, I1, PA-1, genesis, A1,
+   O1–O8, d6, D-3, D-4, OPEN-R0-02.
+2. **Engineering:** S10-C2 eligibility gate + partial implementation — `IStorageProvider` exactly as
+   [BP] §3.4.2 p25 (read the Blueprint page first), `@aws-sdk/client-s3` adapters (CF-R2, S3
+   ap-south-1, MinIO dev), key layout, `StorageRouterService.forTenant` (cache 30 s, fallback null),
+   tested against a MinIO Testcontainer (R0 LLD §5.4.10). Isolate: probe persistence + platform audit
+   (PA-1), credential resolution (OPEN-R0-03 / D-3), upload pipeline (U1, S03-C2b, O1–O8, S04-C2,
+   S07). Then the same gate for S11-C2 and S12-C2 (workflow graph validator §11.1 is pure logic and
+   may be eligible).
+3. Deferred observations DEFER-S08-01, DEFER-S09-01, DEFER-PERF-01, DEFER-S11-01 (BLOCKERS register)
+   stay OPEN until all eligible R0 work is done.
 
 ## 7. R1 readiness (BLK-R1-01)
 
@@ -138,7 +137,8 @@ before SLC-R1-07 (LLD-R1-ADR-004); (4) explicit owner authorization to implement
 
 ## 8. Known risks / discoveries
 
-- PERF-R0-01: ADR-003 1 000-burst start refusals vary with host load (today [95,0]); owner decision open.
+- PERF-R0-01 / DEFER-PERF-01: ADR-003 1 000-burst start refusals vary with host load (this session
+  [886,198,0], [346,0]); owner decision open.
 - Suites that assert an exact migration version list must be pinned with `migrateUp(url, { target: N })`
   when a new migration lands (done for control/0003 and crypto/0006).
 - Long records: `NEXT_ACTIONS.md` (history, newest first), `BLOCKERS.md` (re-validation per checkpoint),
