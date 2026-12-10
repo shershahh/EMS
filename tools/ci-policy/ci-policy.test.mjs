@@ -149,6 +149,18 @@ describe('TEST-059 CI policy', () => {
     assert.match(notificationTables, /S11-C1 migration 0012: notification channel configs/);
     assert.match(notificationTables, /mutation check: with the policy weakened to USING \(true\)/);
     assert.match(notificationTables, /composite FKs bind notifications and push subscriptions/);
+    // S12-C1 (CKPT-R0-S12-C1): migration 0013 workflow — app RLS, tenant FKs, version freeze, timeline.
+    const workflowTables = read('packages/db/test/workflow-tables.int.test.ts');
+    assert.match(
+      workflowTables,
+      /S12-C1 migration 0013: workflow definitions, versions, instances/,
+    );
+    assert.match(workflowTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(
+      workflowTables,
+      /a published version is frozen \(EMS_WORKFLOW_VERSION_IMMUTABLE\)/,
+    );
+    assert.match(workflowTables, /the instance timeline is append-only/);
     for (const file of [
       'gate1',
       'roles',
@@ -164,6 +176,7 @@ describe('TEST-059 CI policy', () => {
       'org-tables',
       'storage-tables',
       'notification-tables',
+      'workflow-tables',
     ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
