@@ -147,3 +147,38 @@ export interface TenantStorageConfigSource {
   /** null when the tenant has no storage config row (not provisioned: PV-03). */
   forTenant(tenantId: string): Promise<TenantStorageRecord | null>;
 }
+
+// ---------------------------------------------------------------------------------------------------
+// IMalwareScanner (R0 LLD §11.3 "Malware scanner", §11.5 ClamAV row, CONF-R0-18 ACCEPTED).
+// The LLD names the port and its ClamAV implementation (clamd INSTREAM over a local socket) but does
+// not print its shape: `scan` / `health` and the verdict / error shapes below are
+// [DERIVED, CONF-IMPL-R0-10] and kept minimal. Fail-closed contract: `scan` resolves CLEAN only on an
+// explicit clean verdict from the engine; every other outcome is INFECTED or a thrown
+// MalwareScannerError, and the caller (JOB-010) leaves the object QUARANTINED and retries (§11.3
+// "Retries": scanner unavailable → never auto-promoted).
+
+export type MalwareVerdict =
+  | { status: 'CLEAN' }
+  | {
+      status: 'INFECTED';
+      /** Engine signature name, sanitized (printable ASCII, ≤ 200 chars). */
+      signature: string;
+    };
+
+export interface MalwareScannerHealth {
+  /** e.g. `ClamAV 1.4.3`. */
+  engineVersion: string;
+  /** Signature database version (ClamAV daily.cvd version), null if the engine reports none. */
+  signatureVersion: number | null;
+  /** Build time of the loaded signature database, null if the engine reports none. */
+  signatureTime: Date | null;
+  /** Seconds between `signatureTime` and the check time; null with `signatureTime`. */
+  signatureAgeSec: number | null;
+  /** false when the signature age is unknown or > 24 h (R0 LLD §11.3, CONF-R0-18): readiness fails. */
+  ready: boolean;
+}
+
+export interface IMalwareScanner {
+  scan(body: Uint8Array | Readable): Promise<MalwareVerdict>;
+  health(now?: Date): Promise<MalwareScannerHealth>;
+}
