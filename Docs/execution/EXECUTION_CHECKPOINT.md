@@ -2,7 +2,7 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-11, CKPT-R0-S12-C2a**.
+**2026-12-11, CKPT-R0-S10-C3**.
 
 ## 1. Authority and freeze rules
 
@@ -33,12 +33,17 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
   CKPT-R0-S12-C1 docs; pre-push gitleaks/Semgrep/audit clean). **CI-VERIFIED:** PR #13 run 48554877834
   on `86aa178` — `Quality gates` + `Security gates` SUCCESS ⇒ S08-C1..S12-C1 (migrations 0009–0013)
   CI-verified.
-- **Local commits NOT pushed (need a NEW owner push authorization):** `1e9b7d7` (S10-C2), `ac02050`
-  (S11-C2a), `7fdf281` (S12-C2a), `0ee3bee` (TEST-031 on fast-check) and the CKPT-R0-S12-C2a docs
-  commit. CI for them: UNVERIFIED.
+- Pushed 2026-12-11 with owner authorization (fast-forward `86aa178..a69a440`: `1e9b7d7` S10-C2,
+  `ac02050` S11-C2a, `7fdf281` S12-C2a, `0ee3bee` TEST-031, `a69a440` docs; pre-push gitleaks/Semgrep/
+  audit clean). **CI-VERIFIED:** PR #13 run 48733585247 on `a69a440` SUCCESS (re-read from the GitHub API
+  at CKPT-R0-S10-C3).
+- **Local commits NOT pushed (need a NEW owner push authorization):** `b43e53d` (S10-C3 ClamAV
+  `IMalwareScanner`) and the CKPT-R0-S10-C3 docs commit. CI for them: UNVERIFIED.
 - `gh` is not installed: CI via `https://api.github.com/repos/shershahh/EMS/actions/runs?branch=r0-consolidated-release`.
 - Resume: `git status && git log --oneline -3 && pnpm install && pnpm test:unit && pnpm test:integration --force`
-  (turbo `--force`). Docker Desktop must be running (Testcontainers; LocalStack for crypto + storage).
+  (turbo `--force`). Docker Desktop must be running (Testcontainers; LocalStack for crypto + storage;
+  ClamAV `clamav/clamav:1.4.3` digest-pinned for storage). On this machine Docker Desktop is a per-user
+  install and may need starting. Pre-push scans: gitleaks/Semgrep images pinned in `.github/workflows`.
 
 ## 3. R0 slice status (R0 LLD §17)
 
@@ -54,15 +59,41 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 | S07 Identity | PARTIAL | C1 0008 DONE (CI-verified); IdP adapter, sessions, SCIM, PV-05/06, API-001..013/055 ← OPEN-R0-02, PA-1, S06-C2, S03-C2 |
 | S08 AuthZ | PARTIAL | C1 0009 DONE (CI-verified); AuthorizationFacade, guards, PV-04, API-014..019, EVT-008, JOB-024 ← S07 (OPEN-R0-02), O1/O7, S04-C2 |
 | S09 Org | PARTIAL | C1 0010 DONE (CI-verified); OrgFacade/hierarchy, API-020..028, EVT-009..012 ← S08, O1/O4/O7, S04-C2 |
-| S10 Storage | PARTIAL | C1 0011 CI-verified; **C2 `1e9b7d7` local**: port, S3-compatible adapter, key layout, router, capability probe (TEST-047, presign part of TEST-050); seed ← U1; probe persistence/audit ← PA-1; credentials ← OPEN-R0-03/D-3; ClamAV `IMalwareScanner` see §5; upload pipeline API-047..052, JOB-010 ← U1, S03-C2b, O1–O8, S04-C2, S07 |
-| S11 Notifications | PARTIAL | C1 0012 CI-verified; **C2a `ac02050` local**: renderer (TEST-037) + NotificationFacade.request (TEST-036 request half); seed ← N1; dispatcher JOB-013 / cleanup JOB-014 ← S03-C2b; Email/Push adapters ← OPEN-R0-03; API-042..044 ← S07 |
-| S12 Workflow | PARTIAL | C1 0013 CI-verified; **C2a `7fdf281` + `0ee3bee` local**: WorkflowGraph schema + publish-time validator rules 1–10 (TEST-031); condition engine (TEST-035), runtime, resolver (TEST-033), timers (TEST-034), simulator, delegations, API-033..041/053 — see §5 |
-| S13 Release verification | NOT STARTED | needs S00–S12 + staging (D-4) + 7-day SLO soak |
+| S10 Storage | PARTIAL | C1 0011 + C2 `1e9b7d7` CI-verified (port, S3-compatible adapter, key layout, router, capability probe; TEST-047 mechanism on LocalStack, presign part of TEST-050); **C3 `b43e53d` local**: `IMalwareScanner` + ClamAV clamd INSTREAM adapter (CONF-IMPL-R0-10); seed ← U1; probe persistence/audit ← PA-1; credentials ← OPEN-R0-03/D-3; doc-worker, JOB-010, freshclam sidecar, alerts, upload pipeline API-047..052 (TEST-048/049) ← U1, S03-C2b, O1–O8, S04-C2, S07, D-3/D-4 |
+| S11 Notifications | PARTIAL | C1 0012 CI-verified; C2a `ac02050` CI-verified: renderer (TEST-037) + NotificationFacade.request (TEST-036 request half); seed ← N1; dispatcher JOB-013 / cleanup JOB-014 ← S03-C2b; Email/Push adapters ← OPEN-R0-03; API-042..044 ← S07 |
+| S12 Workflow | PARTIAL | C1 0013 CI-verified; C2a `7fdf281` + `0ee3bee` CI-verified: WorkflowGraph schema + publish-time validator rules 1–10 (TEST-031); condition engine (TEST-035), runtime, resolver (TEST-033), timers (TEST-034), simulator, delegations, API-033..041/053 — see §5 |
+| S13 Release verification | NOT STARTED | needs S00–S12 + staging (D-4); 7-day SLO soak = BACKLOG-R4-SOAK-01 (planned R4, SOAK-R4 OPEN-DECISION) |
 
-**R0 RELEASE GATE: NOT PASSED.** Missing: S00–S13 completion, staging deployment (D-4), Gates
-1/2/3/4/10/12/13 green, 7 consecutive soak days, OPEN-R0-01 (RPO/RTO), OPEN-R0-07 (second Super-Admin).
+Three milestones, tracked separately: **R0 DEVELOPMENT COMPLETE — NOT REACHED** (S02–S12 runtime work
+blocked on the owner decisions in §6); **R0 RELEASE VERIFICATION COMPLETE — NOT REACHED**; **R0 RELEASE
+GATE — NOT PASSED.** Gate still needs: S00–S13 completion, staging (D-4), Gates 1/2/3/4/10/12/13 green,
+7 consecutive soak days ([BP] §8.1 / LLD §2.1, unchanged; execution moved to R4 by owner instruction
+2026-12-11, see BLOCKERS BACKLOG-R4-SOAK-01), OPEN-R0-01 (RPO/RTO), OPEN-R0-07 (second Super-Admin).
 
-## 4. Last completed tasks — CKPT-R0-S10-C2 + S11-C2a + S12-C2a (2026-12-10/11)
+## 4. Last completed task — CKPT-R0-S10-C3 (2026-12-11)
+
+- **S10-C3** `b43e53d` (`@ems/storage`): `IMalwareScanner` port (`scan` → CLEAN | INFECTED{signature},
+  `health` → engine/signature version, signature time and age, `ready`) and `ClamdMalwareScanner` over
+  the clamd socket protocol (zINSTREAM / zVERSION; no shell, LLD-R0-SEC-007). Fail-closed: CLEAN only on
+  the exact `stream: OK`; UNAVAILABLE / TIMEOUT / SIZE_LIMIT / SCANNER_ERROR / PROTOCOL / INPUT_ERROR
+  throw. Readiness false when signature age > 24 h or unknown ([SPECIFIED] §11.3, CONF-R0-18).
+  CONF-IMPL-R0-10 lists the derived details. Finding while testing: clamd's early "size limit exceeded"
+  reply can be lost to a TCP reset while the client is still writing (one run hung to the 60 s
+  timeout, one returned UNAVAILABLE), so the adapter enforces a required `maxStreamBytes` (= clamd
+  `StreamMaxLength`) before sending.
+- Tests: unit 14 (fake clamd on loopback) + integration 7 on `clamav/clamav:1.4.3@sha256:75fb5fd9…`
+  with freshclam off: EICAR → INFECTED, clean 900 KiB multi-chunk → CLEAN, EICAR split over 7-byte
+  chunks → INFECTED, over limit → SIZE_LIMIT and exactly at limit → CLEAN, misconfigured limit → fails
+  closed, bundled DB (Mar 2026) → `ready=false`, stopped engine → UNAVAILABLE. Stable over 3 runs.
+  Mutations (lax CLEAN, no size guard, age ignored, silent close as PROTOCOL) each caught; source
+  restored byte-identical (sha256).
+- Gates (local, final tree): format:check, lint, test:ci-policy 22/22, typecheck 15/15, build 11/11,
+  unit 13/13 tasks PASS; storage integration 20/20 (13 S10-C2 + 7 new); gitleaks 0 leaks and Semgrep
+  0 findings on the changed paths; `pnpm audit` 0 high (4 moderate, unchanged).
+- MinIO re-checked: still not pullable (Docker Hub: repository not found; quay: 401), LocalStack
+  deviation kept; MinIO-specific behaviour NOT verified.
+
+## 4-prev. CKPT-R0-S10-C2 + S11-C2a + S12-C2a (2026-12-10/11)
 
 - **S10-C2** `1e9b7d7` (`@ems/storage`): `IStorageProvider` exactly as [BP] §3.4.2; logical key
   `{bucketRole}/{physical key}` (CONF-IMPL-R0-07, reconciles [BP] §3.4.3 text/example with LLD §5.4.10 /
@@ -96,7 +127,7 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 
 | Component | Status | Reason (decision ID) |
 |---|---|---|
-| `IMalwareScanner` port + ClamAV clamd INSTREAM adapter (§11.3) | POSSIBLY ELIGIBLE — not gated | port shape is named but not printed in the LLD; read [BP] §3.4 first; needs a pinned ClamAV Testcontainer image |
+| `IMalwareScanner` port + ClamAV clamd INSTREAM adapter (§11.3) | DONE `b43e53d` (local) | CONF-IMPL-R0-10; doc-worker / JOB-010 / freshclam sidecar / alerts still blocked (S03-C2b, D-3/D-4) |
 | Upload pipeline API-047..052, JOB-010, JOB-025 | BLOCKED | U1 purposes seed, S03-C2b BullMQ (O1–O8, D-3), S04-C2 audit, S07 JWT |
 | Notification dispatcher JOB-013 / cleanup JOB-014 | BLOCKED | S03-C2b; EmailPort/Push vendor OPEN-R0-03 |
 | Workflow condition engine (rule 8 adapter, TEST-035) | BLOCKED | W1 (new): rule 8 compiles "against the subject's declared context schema", but R0 defines no subject-type catalog or context-schema source (DB-047 has only `subject_type text`). Engine: npm `cel-js` 0.8.2 matches the LLD name; its fit for the 1 000-step budget and host-function allowlist is unverified, and `json-logic-js` 2.0.5 for JSONLOGIC |
@@ -106,12 +137,12 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
 
 ## 6. Next exact task
 
-1. **Owner:** authorize pushing `1e9b7d7`, `ac02050`, `7fdf281`, `0ee3bee` and the CKPT-R0-S12-C2a docs
-   commit, then verify PR #13 CI. Ratify CONF-IMPL-R0-07/08/09 and the LocalStack-for-MinIO test
-   deviation. Decide W1 (new), U1, N1, E1–E3, Q1, CF1, I1, PA-1, genesis, A1, O1–O8, d6, D-3, D-4,
-   OPEN-R0-02.
-2. **Engineering:** gate the ClamAV `IMalwareScanner` port + adapter (§5); after that no further R0 work
-   is independently eligible without the owner decisions above.
+1. **Owner:** authorize pushing `b43e53d` and the CKPT-R0-S10-C3 docs commit, then verify PR #13 CI.
+   Ratify CONF-IMPL-R0-07/08/09/10 and the LocalStack-for-MinIO test deviation. Decide SOAK-R4 (new),
+   W1, U1, N1, E1–E3, Q1, CF1, I1, PA-1, genesis, A1, O1–O8, d6, D-3, D-4, OPEN-R0-02/03.
+2. **Engineering:** no further R0 component is independently eligible (all §5 items done or blocked on
+   item 1). The day a decision lands, resume the slice it unblocks: O1–O8 + D-3 → S03-C2 (then S04-C2,
+   JOB-010/013); OPEN-R0-02 → S07 adapter (then S08/S09 facades); W1 → TEST-035; U1/N1 → seeds.
 3. Deferred observations DEFER-S08-01, DEFER-S09-01, DEFER-PERF-01, DEFER-S11-01, DEFER-S12-01 (BLOCKERS
    register) stay OPEN until all eligible R0 work is done.
 
