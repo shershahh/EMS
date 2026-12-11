@@ -13,6 +13,7 @@
     "problem",
     "tenant-context",
     "tenant-tx",
+    "idempotency",
     "test",
     "vitest.config.ts"
   ],

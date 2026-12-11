@@ -46,7 +46,7 @@ See R0 LLD §20 "Frozen Module Facades" (tenantTx, EnqueueService, Outbox/Inbox,
 ## ADRs
 | ID | Decision | Status | Affected releases |
 |---|---|---|---|
-| LLD-R0-ADR-001..009 | see ADR-INDEX.md | APPROVED 2026-12-01 (ADR-003 mode pending spike; ADR-009 vendor OPEN-R0-02) | R0–R5 |
+| LLD-R0-ADR-001..009 | see ADR-INDEX.md | APPROVED 2026-12-01 (ADR-003 Mode A SELECTED 2026-12-06, ERRATA-R0-05 — was "mode pending spike"; ADR-009 vendor OPEN-R0-02) | R0–R5 |
 | LLD-R0-ADR-010 | key hierarchy + DR-region key availability | APPROVED 2026-12-01 — included in FC-R0-v1.0 | R0–R5 |
 
 ## Candidate contracts for R0 freeze

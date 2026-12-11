@@ -181,6 +181,40 @@ export default defineConfig([
   { files: ['packages/db/**'], rules: restrict(noApps) },
   // S00-C10: observability is a leaf module (no database, no applications).
   { files: ['packages/modules/observability/**'], rules: restrict(noDb, noApps) },
+  // S02-C2a: control-plane module — no applications, no @ems/db in production code (it reads
+  // `control` through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/control-plane/**'],
+    ignores: ['packages/modules/control-plane/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/control-plane/test/**'], rules: restrict(noApps) },
+  // S05-C1: crypto module — same shape as control-plane (reads control.tenant_keys through a
+  // platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/crypto/**'],
+    ignores: ['packages/modules/crypto/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/crypto/test/**'], rules: restrict(noApps) },
+  // S10-C2: storage module — same shape as crypto (reads control.tenant_storage_configs /
+  // storage_providers through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/storage/**'],
+    ignores: ['packages/modules/storage/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/storage/test/**'], rules: restrict(noApps) },
+  // S11-C2a: notification module — writes app.notifications only through the caller's TenantTx;
+  // no database package in production code; its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/notification/**'],
+    ignores: ['packages/modules/notification/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/notification/test/**'], rules: restrict(noApps) },
+  // S12-C2a: workflow module — pure graph validator; no database package, no applications.
+  { files: ['packages/modules/workflow/**'], rules: restrict(noDb, noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {

@@ -1,4 +1,24 @@
 {
   "$comment": "Reviewed allowlist of `control` schema tables (LLD-R0-ADR-002: the Gate 1 allowlist is a reviewed file). Gate 1 requires the live `control` tables to match this list exactly. Adding a table here needs the same review as the migration that creates it.",
-  "tables": []
+  "tables": [
+    "approval_requests",
+    "capability_matrix",
+    "credential_mappings",
+    "feature_flag_overrides",
+    "feature_flags",
+    "outbox_events",
+    "platform_audit_events",
+    "platform_audit_head",
+    "platform_operators",
+    "provisioning_jobs",
+    "storage_providers",
+    "tenant_entitlements",
+    "tenant_keys",
+    "tenant_quotas",
+    "tenant_routing",
+    "tenant_status_history",
+    "tenant_storage_configs",
+    "tenants",
+    "webhook_mappings"
+  ]
 }

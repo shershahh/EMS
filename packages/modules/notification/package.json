@@ -1,0 +1,39 @@
+{
+  "name": "@ems/notification",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS notification module (R0 LLD §5.4.11 LLD-R0-DOM-011, §11.2, slice S11). S11-C2a: logic-less Mustache template renderer (variable whitelist, HTML escaping for email, locale fallback; TEST-037), effective template catalog (tenant override over ref default) and NotificationFacade.request (one delivery row per channel in the caller's TenantTx, dedupe, KEK-A encrypted variables). Dispatcher JOB-013, cleanup JOB-014, Email/Push adapters and API-042..044 are not in this checkpoint (see Docs/execution/EXECUTION_CHECKPOINT.md).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@ems/kernel": "workspace:*",
+    "mustache": "4.2.0"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/mustache": "4.2.6",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

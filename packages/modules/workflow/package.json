@@ -1,0 +1,33 @@
+{
+  "name": "@ems/workflow",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS workflow module (R0 LLD §5.4.12 LLD-R0-DOM-012, §7.2 WorkflowGraph, §11.1, slice S12). S12-C2a: WorkflowGraph Zod schema and the pure publish-time graph validator (rules 1-10; TEST-031). Condition compilation, the action handler registry and the template catalog are ports. Runtime, approver resolver, timers JOB-011/012, simulator API-038, delegations and API-033..041/053 are not in this checkpoint (see Docs/execution/EXECUTION_CHECKPOINT.md).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration --passWithNoTests"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "fast-check": "4.11.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

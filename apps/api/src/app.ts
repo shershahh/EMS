@@ -10,6 +10,7 @@ import type { HttpServerTelemetry, Logger } from '@ems/observability';
 import { AppModule } from './app.module.js';
 import { ReadinessService, type ReadinessCheck } from './health/readiness.js';
 import { installObservabilityHooks } from './http/observability-hooks.js';
+import { ProblemExceptionFilter } from './http/problem-filter.js';
 import { NestLoggerAdapter } from './nest-logger.js';
 
 export interface AppDependencies {
@@ -34,6 +35,8 @@ export async function createApp(deps: AppDependencies): Promise<NestFastifyAppli
     { logger: new NestLoggerAdapter(deps.logger), abortOnError: false },
   );
   installObservabilityHooks(app.getHttpAdapter().getInstance(), deps);
+  // R0 LLD §7.4: every error response is an RFC 9457 problem from the frozen catalog.
+  app.useGlobalFilters(new ProblemExceptionFilter(deps.logger));
   await app.init();
   return app;
 }

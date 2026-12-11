@@ -100,7 +100,84 @@ describe('TEST-059 CI policy', () => {
       read('packages/db/test/ref-seeds.int.test.ts'),
       /S01-C2 migration 0002: ref tables and seeds/,
     );
-    for (const file of ['gate1', 'roles', 'migrate', 'ref-seeds'])
+    assert.match(
+      read('packages/db/test/control.int.test.ts'),
+      /S02-C1 migration 0003: control plane core/,
+    );
+    assert.match(
+      read('packages/db/test/eventing-tables.int.test.ts'),
+      /mutation check: with the policy weakened to USING \(true\)/,
+    );
+    // S04-C1 (CKPT-R0-S04-C1): migration 0005 audit tables — RLS, immutability triggers, partitions.
+    const audit = read('packages/db/test/audit-tables.int.test.ts');
+    assert.match(audit, /S04-C1 migration 0005: audit pending, events, chain heads, exports/);
+    assert.match(audit, /immutability: the owning role is stopped by the reject_mutation triggers/);
+    assert.match(audit, /mutation check: with the audit_events policy weakened to USING \(true\)/);
+    // S05-C1 (CKPT-R0-S05-C1): migration 0006 tenant keys + provisioning jobs — grants, constraints.
+    const cryptoTables = read('packages/db/test/crypto-tables.int.test.ts');
+    assert.match(cryptoTables, /S05-C1 migration 0006: tenant keys, provisioning jobs/);
+    assert.match(cryptoTables, /mutation check: an injected grant to app_rw is caught/);
+    // S06-C1 (CKPT-R0-S06-C1): migration 0007 config & entitlements — control grants, app RLS.
+    const configTables = read('packages/db/test/config-tables.int.test.ts');
+    assert.match(configTables, /S06-C1 migration 0007: entitlements, quotas, flags/);
+    assert.match(configTables, /mutation check: an injected grant to app_rw is caught/);
+    assert.match(configTables, /mutation check: with the policy weakened to USING \(true\)/);
+    // S07-C1 (CKPT-R0-S07-C1): migration 0008 identity tables — control grants, app RLS, tenant FK.
+    const identityTables = read('packages/db/test/identity-tables.int.test.ts');
+    assert.match(identityTables, /S07-C1 migration 0008: persons, person_pii, user_accounts/);
+    assert.match(identityTables, /mutation check: an injected grant to app_rw is caught/);
+    assert.match(identityTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(identityTables, /composite FK binds person_pii \/ user_accounts to a person/);
+    // S08-C1 (CKPT-R0-S08-C1): migration 0009 authz tables — app RLS, tenant FKs, SoD CHECK.
+    const authzTables = read('packages/db/test/authz-tables.int.test.ts');
+    assert.match(authzTables, /S08-C1 migration 0009: roles, role permissions, role assignments/);
+    assert.match(authzTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(authzTables, /incl\. SoD no self-grant/);
+    // S09-C1 (CKPT-R0-S09-C1): migration 0010 org tables — app RLS, tenant FKs, parent EXCLUDE.
+    const orgTables = read('packages/db/test/org-tables.int.test.ts');
+    assert.match(orgTables, /S09-C1 migration 0010: legal entities, org units, parents/);
+    assert.match(orgTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(orgTables, /composite FKs bind org data to the SAME tenant/);
+    // S10-C1 (CKPT-R0-S10-C1): migration 0011 storage — control grants, app RLS, R0 single provider.
+    const storageTables = read('packages/db/test/storage-tables.int.test.ts');
+    assert.match(storageTables, /S10-C1 migration 0011: storage providers, tenant storage configs/);
+    assert.match(storageTables, /mutation check: an injected grant to app_rw is caught/);
+    assert.match(storageTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(storageTables, /incl\. the R0 single-provider rule/);
+    // S11-C1 (CKPT-R0-S11-C1): migration 0012 notification tables — app RLS, tenant FKs, dedupe.
+    const notificationTables = read('packages/db/test/notification-tables.int.test.ts');
+    assert.match(notificationTables, /S11-C1 migration 0012: notification channel configs/);
+    assert.match(notificationTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(notificationTables, /composite FKs bind notifications and push subscriptions/);
+    // S12-C1 (CKPT-R0-S12-C1): migration 0013 workflow — app RLS, tenant FKs, version freeze, timeline.
+    const workflowTables = read('packages/db/test/workflow-tables.int.test.ts');
+    assert.match(
+      workflowTables,
+      /S12-C1 migration 0013: workflow definitions, versions, instances/,
+    );
+    assert.match(workflowTables, /mutation check: with the policy weakened to USING \(true\)/);
+    assert.match(
+      workflowTables,
+      /a published version is frozen \(EMS_WORKFLOW_VERSION_IMMUTABLE\)/,
+    );
+    assert.match(workflowTables, /the instance timeline is append-only/);
+    for (const file of [
+      'gate1',
+      'roles',
+      'migrate',
+      'ref-seeds',
+      'control',
+      'eventing-tables',
+      'audit-tables',
+      'crypto-tables',
+      'config-tables',
+      'identity-tables',
+      'authz-tables',
+      'org-tables',
+      'storage-tables',
+      'notification-tables',
+      'workflow-tables',
+    ])
       assert.doesNotMatch(
         read(`packages/db/test/${file}.int.test.ts`),
         /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/,
@@ -126,6 +203,16 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the PostgreSQL IdempotencyStore adapter suite (R0 LLD §8.3) inside the integration gate', () => {
+    // CKPT-R0-IDEM-STORE: app.idempotency_keys as app_rw through PgBouncer Mode A, in TenantTx.
+    // Not TEST-022 (blocked on S05 crypto); this pins the persistence half so it cannot silently drop.
+    const suite = read('packages/kernel/idempotency/test/idempotency-store.int.test.ts');
+    assert.match(suite, /S03 IdempotencyStore adapter \(R0 LLD §8\.3\)/);
+    assert.match(suite, /50 simultaneous begins on one key insert exactly once/);
+    assert.match(suite, /tenant B's calls never read, complete, release, take over or expire/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
   it('runs TEST-025 (rate limits per tier) against a real redis-cache inside the integration gate', () => {
     // S01-C4a: Blueprint §11.2 tiers, 429 + Retry-After, cache down -> reads open, auth closed.
     const suite = read('apps/api/test/rate-limit.int.test.ts');
@@ -133,6 +220,90 @@ describe('TEST-059 CI policy', () => {
     assert.match(suite, /auth endpoints fail closed/);
     assert.match(suite, /redis:7\.4\.7-alpine@sha256:[0-9a-f]{64}/);
     assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
+  it('runs the S02-C2a TenantGuard suite (TEST-043, TEST-045 mechanism) on real PostgreSQL + redis-control', () => {
+    // S02-C2a: capability matrix from the 0003 seed read as platform_ro, kill-switch pub/sub, outages.
+    const suite = read('packages/modules/control-plane/test/tenant-guard.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-043 capability matrix/);
+    assert.match(suite, /LLD-R0-TEST-045 mechanism/);
+    assert.match(suite, /redis:7\.4\.7-alpine@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/control-plane/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the S05-C1 crypto suite (TEST-051, TEST-052) on LocalStack KMS + PostgreSQL', () => {
+    // S05-C1: ESDK v2 envelope encryption under per-tenant KEK-A / KEK-B and the Class C key.
+    const suite = read('packages/modules/crypto/test/crypto-service.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-051 key hierarchy/);
+    assert.match(suite, /LLD-R0-TEST-051 decrypt with the wrong tenant context fails/);
+    assert.match(suite, /LLD-R0-TEST-052 DEK cache limits honoured/);
+    assert.match(suite, /LLD-R0-TEST-052 KMS throttling/);
+    assert.match(suite, /localstack\/localstack:4\.9\.2@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/crypto/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the S10-C2 storage suite (TEST-047 mechanism, presign rules) on LocalStack S3 + PostgreSQL', () => {
+    // S10-C2: IStorageProvider adapter conformance, presign pinning, capability probe incl. Object
+    // Lock deny-delete, StorageRouterService on control tables read as platform_ro.
+    const suite = read('packages/modules/storage/test/storage-provider.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-047 adapter conformance/);
+    assert.match(suite, /PASS with Object Lock deny-delete on a WORM bucket/);
+    assert.match(suite, /PUT works only with the pinned content type and SHA-256/);
+    assert.match(suite, /S3_SKIP_SIGNATURE_VALIDATION: '0'/);
+    assert.match(suite, /localstack\/localstack:4\.9\.2@sha256:[0-9a-f]{64}/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/storage/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the S11-C2a notification suites (TEST-037, TEST-036 request half) on PostgreSQL', () => {
+    // S11-C2a: template renderer (escaping, whitelist, locale fallback) and NotificationFacade.request.
+    const unit = read('packages/modules/notification/test/template-renderer.test.ts');
+    assert.match(unit, /LLD-R0-TEST-037 template escaping \(HTML email escaped by default\)/);
+    assert.match(unit, /LLD-R0-TEST-037 variable whitelist/);
+    assert.match(unit, /LLD-R0-TEST-037 locale fallback/);
+    const suite = read('packages/modules/notification/test/notification-facade.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-036 dedupe/);
+    assert.match(suite, /TEST SETUP ONLY \(N1\)/);
+    for (const s of [unit, suite])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/notification/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the S12-C2a workflow graph validator suite (TEST-031) with a fixed seed', () => {
+    // S12-C2a: R0 LLD §11.1 publish-time validation rules 1-10 on random and fixed graphs.
+    const suite = read('packages/modules/workflow/test/graph-validator.test.ts');
+    assert.match(suite, /LLD-R0-TEST-031 workflow validator: random graphs/);
+    assert.match(suite, /const SEED = \d+;/);
+    assert.match(suite, /rejects a split\/join mismatch/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/workflow/package.json'),
+      /"test:unit": "vitest run --project unit"/,
+    );
+  });
+
+  it('runs TEST-024 (RFC 9457 envelope fuzz) on the real api composition, with a fixed seed', () => {
+    // S01-C4d: every error response is a frozen-catalog envelope with 0 leaks.
+    const suite = read('apps/api/test/error-envelope.fuzz.test.ts');
+    assert.match(suite, /LLD-R0-TEST-024/);
+    assert.match(suite, /const SEED = \d+;/);
+    assert.match(suite, /createHarness\(\)/);
+    assert.doesNotMatch(suite, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(read('apps/api/src/app.ts'), /useGlobalFilters\(new ProblemExceptionFilter/);
   });
 
   describe('job "Security gates"', () => {
