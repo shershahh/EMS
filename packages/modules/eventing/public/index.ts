@@ -9,5 +9,7 @@ export * from '../application/outbox-facade.js';
 export * from '../application/relay.js';
 export * from '../application/control-relay.js';
 export * from '../application/inbox-facade.js';
+export * from '../application/dlq-service.js';
+export * from '../infrastructure/bullmq-dlq-store.js';
 export * from '../infrastructure/bullmq-publisher.js';
 export * from '../infrastructure/redis-work-signal.js';

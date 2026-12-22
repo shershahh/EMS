@@ -54,6 +54,8 @@ import {
 import {
   CaptureEmailPort,
   CaptureWebPushPort,
+  VapidWebPushAdapter,
+  type WebPushPort,
   NotificationCleanup,
   NotificationDispatcher,
   NotificationFacade,
@@ -372,6 +374,29 @@ export function buildModuleWiring(d: ModuleWiringDeps): ModuleWiring {
       'EMAIL_MODE=capture: e-mail is captured in memory, not delivered (development only)',
     );
   }
+  let push: WebPushPort;
+  if (c.WEBPUSH_MODE === 'vapid') {
+    const {
+      WEBPUSH_VAPID_PUBLIC_KEY: pub,
+      WEBPUSH_VAPID_PRIVATE_KEY: priv,
+      WEBPUSH_VAPID_SUBJECT: sub,
+    } = c;
+    if (!pub || !priv || !sub)
+      throw new Error(
+        'WEBPUSH_VAPID_PUBLIC_KEY, WEBPUSH_VAPID_PRIVATE_KEY and WEBPUSH_VAPID_SUBJECT are required when WEBPUSH_MODE=vapid',
+      );
+    push = new VapidWebPushAdapter({
+      subject: sub,
+      ...(c.WEBPUSH_TTL_SECONDS === undefined ? {} : { ttlSeconds: c.WEBPUSH_TTL_SECONDS }),
+      keys: () => Promise.resolve({ publicKey: pub, privateKey: priv }),
+    });
+  } else {
+    push = new CaptureWebPushPort();
+    log.warn(
+      {},
+      'WEBPUSH_MODE=capture: push is captured in memory, not delivered (development only)',
+    );
+  }
   const dispatcher = new NotificationDispatcher({
     tenantTx,
     crypto: notifyCrypto,
@@ -380,7 +405,7 @@ export function buildModuleWiring(d: ModuleWiringDeps): ModuleWiring {
     recipients: new PersonPiiRecipientResolver(tenantTx, d.crypto),
     email,
     // Real Web Push needs VAPID keys from the secret store (OPEN-R0-03): captured until then.
-    push: new CaptureWebPushPort(),
+    push,
     observe: (o) => log.info({ ...o }, 'notification dispatch'),
   });
   const cleanup = new NotificationCleanup({ tenantTx });

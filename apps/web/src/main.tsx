@@ -40,6 +40,8 @@ const PLATFORM_PAGES: Record<string, string> = {
   flags: 'Feature flags',
   storage: 'Storage providers',
   audit: 'Audit',
+  kms: 'KMS telemetry',
+  dlq: 'DLQ',
 };
 
 // Minimal hash router (no router dependency): #/t/<page> tenant admin, #/p/<page> platform console.

@@ -43,6 +43,11 @@ const schema = z.object({
   KMS_REGION: z.string().min(1).default('ap-south-1'),
   /** LocalStack / test only; unset in AWS (IAM role credentials). */
   KMS_ENDPOINT: z.url().optional(),
+  /** KMS cost telemetry inputs (API-066): commercial data, never defaulted; unset => 'price not configured'. */
+  KMS_KEY_MONTHLY_PRICE: z.coerce.number().nonnegative().optional(),
+  KMS_REQUEST_PRICE: z.coerce.number().nonnegative().optional(),
+  KMS_PRICE_CURRENCY: z.string().min(3).max(3).optional(),
+  KMS_KEY_QUOTA: z.coerce.number().int().positive().optional(),
 
   // Tenant API (P10). Same all-or-nothing gate as the platform API: served only when PLATFORM_REQUIRED is set,
   // so the stack starts without AWS using the defaults below (local IdP, capture e-mail, LocalStack storage).
@@ -88,6 +93,12 @@ export interface PlatformSettings {
   readonly envelopeKeyringJson: string;
   readonly kmsRegion: string;
   readonly kmsEndpoint?: string;
+  readonly kmsPrice: {
+    readonly keyMonthlyPrice?: number;
+    readonly requestPrice?: number;
+    readonly currency?: string;
+  };
+  readonly kmsKeyQuota: number | null;
 }
 
 const PLATFORM_REQUIRED = [
@@ -122,6 +133,14 @@ export function platformSettings(config: ApiConfig): PlatformSettings | undefine
     envelopeKeyringJson: config.JOB_ENVELOPE_KEYRING_JSON as string,
     kmsRegion: config.KMS_REGION,
     ...(config.KMS_ENDPOINT === undefined ? {} : { kmsEndpoint: config.KMS_ENDPOINT }),
+    kmsPrice: {
+      ...(config.KMS_KEY_MONTHLY_PRICE === undefined
+        ? {}
+        : { keyMonthlyPrice: config.KMS_KEY_MONTHLY_PRICE }),
+      ...(config.KMS_REQUEST_PRICE === undefined ? {} : { requestPrice: config.KMS_REQUEST_PRICE }),
+      ...(config.KMS_PRICE_CURRENCY === undefined ? {} : { currency: config.KMS_PRICE_CURRENCY }),
+    },
+    kmsKeyQuota: config.KMS_KEY_QUOTA ?? null,
   };
 }
 

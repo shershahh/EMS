@@ -24,10 +24,18 @@ export interface ClientIpCipher {
   encrypt(tenantId: string, plaintext: Uint8Array): Promise<Buffer>;
 }
 
+/** Reverse of `ClientIpCipher` for API-045 (`audit.event.read_ip` holders only). */
+export interface ClientIpReader {
+  decrypt(tenantId: string, ciphertext: Buffer): Promise<Buffer>;
+}
+
 /** The minimal pg-style client of the platform chain (a `control_rw` transaction). */
 export interface PlatformTx {
   query<R = Record<string, unknown>>(sql: string, params?: unknown[]): PromiseLike<{ rows: R[] }>;
 }
+
+/** Opens a `control_rw` transaction around `fn` (commit on resolve, rollback on throw). */
+export type PlatformTxRunner = <T>(fn: (tx: PlatformTx) => Promise<T>) => Promise<T>;
 
 /** JOB-008 export file encryption: ESDK under the tenant KEK-B (production: `KekBExportCipher`, @ems/crypto). */
 export interface ExportCipher {

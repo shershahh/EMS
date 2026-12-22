@@ -15,6 +15,7 @@ import { isPermissionExempt, requirementOf } from '@ems/authz';
 import { RequireFeature, findUndecoratedRoutes, getRequiredFeature } from '@ems/config';
 
 import { AppModule } from '../src/app.module.js';
+import { AuditController } from '../src/audit/audit.controller.js';
 import { AuthzController } from '../src/authz/authz.controller.js';
 import {
   ConfigValuesController,
@@ -45,6 +46,7 @@ const PERMISSION_GATED: readonly Ctor[] = [
   CustomFieldsController,
   WorkflowController,
   NotificationController,
+  AuditController,
 ];
 /** Tenant routes whose authorisation is data-dependent and done inside the handler (storage.controller.ts:3-5; users.controller.ts: services check the permission, the tenant hook + interceptor give JWT, guard and IK). */
 const DYNAMIC_AUTHZ: readonly Ctor[] = [StorageController, UsersController];

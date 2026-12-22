@@ -23,6 +23,7 @@ import {
   PlatformRoWrappedKeySource,
   TenantSecretKeys,
   kmsClientProvider,
+  type KmsRequestTally,
 } from '@ems/crypto';
 import {
   PlatformRoStorageConfigSource,
@@ -85,13 +86,20 @@ export interface CryptoWiring {
   readonly auditExport: AuditExportWiring | undefined;
   /** The process-wide crypto facade and tenant secrets (HMAC-A blind index, notification/storage fields). */
   readonly crypto: CryptoService;
+  /** Region -> KMS client (counted by the optional tally); JOB-019 inventory reads through it. */
+  readonly kmsClient: (region: string) => KMS;
   readonly secrets: TenantSecretKeys;
   /** Storage credentials (secret-store JSON, then the local fallback). */
   readonly storageCredentials: StorageCredentialResolver;
 }
 
-export function buildCryptoWiring(config: WorkerConfig, platformRo: pg.Pool): CryptoWiring {
+export function buildCryptoWiring(
+  config: WorkerConfig,
+  platformRo: pg.Pool,
+  tally?: KmsRequestTally,
+): CryptoWiring {
   const provider = kmsClientProvider({
+    ...(tally ? { tally } : {}),
     region: config.KMS_REGION,
     ...(config.KMS_ENDPOINT ? { endpoint: config.KMS_ENDPOINT } : {}),
   });
@@ -149,6 +157,7 @@ export function buildCryptoWiring(config: WorkerConfig, platformRo: pg.Pool): Cr
         tenantTx,
       }),
     auditExport,
+    kmsClient: provider as never,
     crypto,
     secrets,
     storageCredentials,

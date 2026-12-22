@@ -8,3 +8,5 @@ export * from '../application/audit-facade.js';
 export * from '../application/chainer.js';
 export * from '../application/platform-chain.js';
 export * from '../application/exporter.js';
+export * from '../application/platform-exporter.js';
+export * from '../application/query-service.js';

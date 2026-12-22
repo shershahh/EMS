@@ -549,4 +549,43 @@ export const platform = {
     }),
   audit: (q: Q<'tenantId' | 'action' | 'from' | 'to' | 'cursor'>) =>
     request<Page<Json>>('/api/v1/platform/audit/events', { ...P, query: q }),
+  kmsTelemetry: (month?: string) =>
+    request<KmsTelemetryDto>('/api/v1/platform/kms/telemetry', { ...P, query: { month } }),
+  dlqList: (q: Q<'queue' | 'cursor' | 'limit'>) =>
+    request<Page<DlqItemDto>>('/api/v1/platform/dlq', { ...P, query: q }),
+  dlqReplay: (queue: string, jobId: string, b: { reason: string; force?: boolean }) =>
+    request<{ queue: string; jobId: string; replayJobId: string; replayCount: number }>(
+      `/api/v1/platform/dlq/${encodeURIComponent(queue)}/${encodeURIComponent(jobId)}/replay`,
+      { ...P, method: 'POST', body: b },
+    ),
 };
+
+// ---- platform ops: KMS telemetry (API-066), DLQ (API-067, API-068) ----
+export interface KmsTelemetryDto {
+  month: string;
+  collectedAt: string;
+  keys: {
+    total: number;
+    byRegion: Record<string, number>;
+    byClass: { A: number; B: number; C: number; other: number };
+    byEnv: Record<string, number>;
+  };
+  quota: { keyLimit: number | null; keyUsed: number; keyUseRatio: number | null };
+  requests: { total: number; throttled: number };
+  cost: {
+    status: 'ESTIMATED' | 'PRICE_NOT_CONFIGURED';
+    currency: string | null;
+    estimate: number | null;
+    keyMonthlyPrice: number | null;
+    requestPrice: number | null;
+  };
+}
+export interface DlqItemDto {
+  queue: string;
+  jobId: string;
+  jobName: string;
+  tenantId: string | null;
+  errorClass: 'PERMANENT' | 'RETRIES_EXHAUSTED';
+  ageSeconds: number;
+  replayCount: number;
+}

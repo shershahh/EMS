@@ -23,6 +23,10 @@ const schema = z.object({
   KMS_REGION: z.string().min(1).default('ap-south-1'),
   /** LocalStack / test only; unset in AWS (IAM role credentials). */
   KMS_ENDPOINT: z.string().url().optional(),
+  /** JOB-017 kill-switch probe: UUID of the synthetic probe tenant (redis-control only). Unset => the probe loop is not started. */
+  KILLSWITCH_PROBE_TENANT_ID: z.string().uuid().optional(),
+  /** JOB-009: tenant id whose storage mapping holds the platform WORM bucket. Needs AUDIT_EXPORT_ENABLED. Unset => platform export is not started. */
+  PLATFORM_AUDIT_EXPORT_STORAGE_TENANT_ID: z.string().uuid().optional(),
   /** JOB-008 needs KEK-B, a WORM provider per tenant and its credentials; off until they exist (D-3/D-4). */
   AUDIT_EXPORT_ENABLED: z
     .enum(['true', 'false'])
@@ -52,6 +56,12 @@ const schema = z.object({
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASSWORD: z.string().min(1).optional(),
   SMTP_FROM: z.string().min(3).optional(),
+  /** `capture` keeps push messages in memory (dev); `vapid` delivers real Web Push and needs the WEBPUSH_VAPID_* variables (generate: node tools/gen-vapid-keys.mjs). */
+  WEBPUSH_MODE: z.enum(['capture', 'vapid']).default('capture'),
+  WEBPUSH_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  WEBPUSH_VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  WEBPUSH_VAPID_SUBJECT: z.string().min(1).optional(),
+  WEBPUSH_TTL_SECONDS: z.coerce.number().int().min(0).max(2_419_200).optional(),
   /** Fallback storage credentials for any `credentials_ref` when STORAGE_CREDENTIALS_JSON is unset: LocalStack/MinIO only. */
   STORAGE_LOCAL_ACCESS_KEY_ID: z.string().min(1).optional(),
   STORAGE_LOCAL_SECRET_ACCESS_KEY: z.string().min(1).optional(),

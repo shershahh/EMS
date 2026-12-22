@@ -22,7 +22,17 @@ import type {
   ApprovalRequestDto,
 } from '@ems/control-plane';
 
+import type { KmsTelemetryDeps } from '../platform-ops/kms/kms-telemetry.controller.js';
+import type { PlatformDlqDeps } from '../platform-ops/dlq/dlq.controller.js';
+
+/** Platform operations routes (API-066..068); present only when the composition root builds them. */
+export interface PlatformOpsDeps {
+  readonly dlq: PlatformDlqDeps;
+  readonly kmsTelemetry: KmsTelemetryDeps;
+}
+
 export interface PlatformDeps {
+  readonly ops?: PlatformOpsDeps;
   readonly verifier: { verifyPlatform(token: string): Promise<PlatformClaims> };
   readonly directory: { bySubject(subject: string): Promise<PlatformOperator | null> };
   readonly queries: {

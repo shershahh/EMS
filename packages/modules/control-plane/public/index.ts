@@ -40,6 +40,8 @@ export * from '../application/platform-queries.js';
 export * from '../application/entitlement-admin-service.js';
 // S06-B3: API-063 feature-flag writes (reads/evaluation: @ems/config).
 export * from '../application/feature-flag-admin-service.js';
+// JOB-017 kill-switch synthetic probe.
+export * from '../application/killswitch-probe.js';
 export {
   RedisEntitlementMirror,
   RedisQuotaMirror,

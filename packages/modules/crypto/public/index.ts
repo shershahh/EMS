@@ -16,7 +16,10 @@ export {
   type CryptoFieldFacade,
   type CryptoServiceOptions,
 } from '../application/crypto-service.js';
+export * from '../application/kms-telemetry.js';
+export * from '../infrastructure/kms-telemetry.js';
 export {
+  KmsRequestTally,
   KMS_MAX_ATTEMPTS,
   KMS_REQUESTS_TOTAL,
   KMS_THROTTLED_TOTAL,

@@ -32,6 +32,31 @@ import {
   type AuditExportWiring,
 } from './jobs/export-jobs.js';
 import { CLEANUP_JOB, cleanupHandler, cleanupSchedulerTick } from './jobs/cleanup-jobs.js';
+import {
+  AwsKmsInventoryReader,
+  DR_REGION,
+  KmsRequestTally,
+  RedisKmsTelemetryStore,
+} from '@ems/crypto';
+import { RedisControlStatusSubscriber } from '@ems/control-plane';
+import {
+  platformChainExportTick,
+  PLATFORM_CHAIN_EXPORT_JOB,
+} from './jobs/audit/platform-chain-export.js';
+import {
+  KMS_TELEMETRY_EVERY_MS,
+  KMS_TELEMETRY_JOB,
+  kmsTelemetryTick,
+} from './jobs/kms/kms-jobs.js';
+import {
+  createKillSwitchProbeJob,
+  KILLSWITCH_PROBE_INTERVAL_MS,
+} from './jobs/killswitch/killswitch-job.js';
+import {
+  PARTITION_CHECK_EVERY_MS,
+  PARTITION_CHECK_JOB,
+  partitionCheckTick,
+} from './jobs/partition/partition-jobs.js';
 import { controlRelayTick, dlqMonitorTick, startLoop } from './jobs/platform-jobs.js';
 import type { JobLike } from './jobs/ports.js';
 import { RELAY_TENANT_JOB, relaySchedulerTick, relayTenantHandler } from './jobs/relay-jobs.js';
@@ -126,7 +151,8 @@ export async function startWorker(
       log.warn({ tenantId: id, err: String(e) }, 'kill-switch publish failed'),
   });
 
-  const cryptoWiring = buildCryptoWiring(config, platformRo);
+  const kmsTally = new KmsRequestTally();
+  const cryptoWiring = buildCryptoWiring(config, platformRo, kmsTally);
   const auditFacade = opts.auditFacade ?? cryptoWiring.audit(tenancy.tenantTx as never);
 
   const handlers = new Map<string, (job: JobLike) => Promise<void>>([
@@ -233,6 +259,36 @@ export async function startWorker(
   });
 
   const dlq = new BullMqDlqInspector(queueConn, QUEUES);
+  const probeSub = config.KILLSWITCH_PROBE_TENANT_ID ? redisControl.duplicate() : undefined;
+  probeSub?.on('error', () => undefined);
+  const probe =
+    config.KILLSWITCH_PROBE_TENANT_ID && probeSub
+      ? createKillSwitchProbeJob({
+          publisher: new RedisControlStatusStore(redisControl),
+          subscriber: new RedisControlStatusSubscriber(probeSub),
+          probeTenantId: config.KILLSWITCH_PROBE_TENANT_ID,
+          onSample: (smp) =>
+            log.info(
+              { ...smp, statusVersion: String(smp.statusVersion) },
+              'killswitch.propagation.ms',
+            ),
+          onSloBreach: (i) => log.error(i, 'kill-switch SLO breach'),
+        })
+      : undefined;
+  const exportStoreFor = cryptoWiring.auditExport?.storeFor;
+  const platformExportTenant = config.PLATFORM_AUDIT_EXPORT_STORAGE_TENANT_ID;
+  const platformExportWormMode = cryptoWiring.auditExport?.wormMode ?? 'GOVERNANCE';
+  const platformExportTick =
+    platformExportTenant && cryptoWiring.auditExport && exportStoreFor
+      ? await (async () => {
+          const store = await exportStoreFor(platformExportTenant);
+          return platformChainExportTick({
+            tx: pgControlTx(controlRw) as never,
+            store,
+            wormMode: platformExportWormMode,
+          });
+        })()
+      : undefined;
   const onError = (name: string, e: unknown) =>
     log.error({ loop: name, err: String(e) }, 'loop failed');
   let lastSweep = 0;
@@ -293,6 +349,47 @@ export async function startWorker(
       () => lifecycle.expirePending(`expiry-${String(Date.now())}`),
       onError,
     ),
+    startLoop(
+      KMS_TELEMETRY_JOB,
+      KMS_TELEMETRY_EVERY_MS,
+      () =>
+        kmsTelemetryTick({
+          inventory: new AwsKmsInventoryReader(
+            new Map([
+              [config.KMS_REGION, cryptoWiring.kmsClient(config.KMS_REGION)],
+              [DR_REGION, cryptoWiring.kmsClient(DR_REGION)],
+            ]) as never,
+          ),
+          store: new RedisKmsTelemetryStore(redisControl),
+          drainTally: () => kmsTally.drain(),
+        }),
+      onError,
+    ),
+    startLoop(
+      PARTITION_CHECK_JOB,
+      PARTITION_CHECK_EVERY_MS,
+      async () => {
+        const r = await partitionCheckTick({
+          pool: platformRo,
+          onAlert: (code, res) => log.error({ code, ...res }, 'partition check alert'),
+        });
+        return r;
+      },
+      onError,
+    ),
+    ...(probe
+      ? [
+          startLoop(
+            'control.killswitch.probe',
+            KILLSWITCH_PROBE_INTERVAL_MS,
+            () => probe.tick(),
+            onError,
+          ),
+        ]
+      : []),
+    ...(platformExportTick
+      ? [startLoop(PLATFORM_CHAIN_EXPORT_JOB, 60_000, platformExportTick, onError)]
+      : []),
     ...modules.loops.map(([name, interval, tick]) => startLoop(name, interval, tick, onError)),
     startLoop(
       'dlq.monitor',
@@ -310,6 +407,8 @@ export async function startWorker(
   return {
     async stop() {
       await Promise.all(stops.map((s) => s()));
+      await probe?.close();
+      probeSub?.disconnect();
       await consumer.close();
       await exportConsumer?.close();
       await notificationConsumer.close();

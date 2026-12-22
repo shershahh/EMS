@@ -2,7 +2,7 @@
 
 ## Next exact action
 
-**AUTHORITATIVE (2026-12-22, CKPT-R0-CI-FIX-2):** local gates green, pushed; verify CI on the pushed head, then add 0019/SSO/LocalIdP tests; external items (D-4, IdP vendor adapter, SOAK-R4, VAPID, final copy) remain. See EXECUTION_CHECKPOINT addendum.
+AUTHORITATIVE (2026-12-22, CKPT-R0-GAPS-1 cont. 5): gap packs integrated, all local gates green incl. integration 34/34; commit+push done, then verify CI on new head; owner items remain (D-4, IdP vendor adapter, VAPID, final copy, OPEN-R0-01/06/07).
 
 **AUTHORITATIVE (2026-12-22, CKPT-R0-GATES-1):** commit+push done or pending per EXECUTION_CHECKPOINT; next: verify CI on the pushed branch, re-run the integration suites of pre-existing packages (kernel, db, crypto, eventing, config, control-plane, audit, tenancy), add notification/identity coverage, resolve GAP-R0-TEST-01/02, owner decisions (BLOCKERS), external items (D-4, IdP, SOAK-R4, VAPID).
 

@@ -1,7 +1,8 @@
 // Production composition of the tenant-facing API (R0 LLD §4.3): settings -> adapters -> module services ->
 // controller deps + request pipeline. Exported (not only run from main) so an integration test starts the exact
 // shipped wiring. Defaults need no AWS: local IdP, capture e-mail, LocalStack/MinIO storage credentials.
-import { AuditFacade } from '@ems/audit';
+import { AuditFacade, AuditQueryService } from '@ems/audit';
+import type { AuditApiDeps } from '../audit/index.js';
 import { RedisAuthzVersionStore, STEP_UP_MAX_AGE_SECONDS, createAuthzModule } from '@ems/authz';
 import {
   ConfigRegistry,
@@ -125,6 +126,7 @@ export interface TenantApiDeps {
   readonly notification: NotificationApiDeps;
   readonly storage: StorageApiDeps;
   readonly storagePlatform: StoragePlatformDeps;
+  readonly audit: AuditApiDeps;
   readonly pipeline: PipelineInterceptorDeps;
   readonly auth: Omit<TenantAuthDeps, 'logger'>;
   /** redis-cache backed sliding-window store of the rate limiter (LLD §14.1). */
@@ -569,6 +571,13 @@ export function composeTenantApi(
       }),
   };
 
+  const auditApi: AuditApiDeps = {
+    query: new AuditQueryService({ tenantTx: tenantTx as never, audit }),
+    authz: authz.facade,
+    guard: authz.guard as never,
+    principal: requestPrincipalAccessor,
+  };
+
   return {
     deps: {
       identity,
@@ -579,6 +588,7 @@ export function composeTenantApi(
       notification,
       storage,
       storagePlatform,
+      audit: auditApi,
       pipeline,
       auth: {
         sessions,

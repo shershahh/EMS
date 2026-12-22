@@ -2,6 +2,8 @@
 import { useState } from 'react';
 
 import { getToken, platform, setToken, type FlagDto, type Json } from '../api/client.js';
+import { Dlq } from './platform-dlq.js';
+import { KmsTelemetry } from './platform-kms.js';
 import { StorageProviders } from './platform-storage.js';
 import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
 
@@ -316,6 +318,8 @@ export function PlatformConsole({ page }: { page: string }) {
   if (page === 'flags') return <Flags />;
   if (page === 'audit') return <Audit />;
   if (page === 'storage') return <StorageProviders />;
+  if (page === 'kms') return <KmsTelemetry />;
+  if (page === 'dlq') return <Dlq />;
   return tenantId ? (
     <TenantDetail id={tenantId} onBack={() => setTenantId(undefined)} />
   ) : (

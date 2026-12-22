@@ -67,6 +67,27 @@ export interface KmsClientOptions {
   /** Static credentials for LocalStack only; in AWS the IAM role of the deployable is used. */
   readonly credentials?: { accessKeyId: string; secretAccessKey: string };
   readonly meter?: Meter;
+  /** Optional in-process request tally (JOB-019 telemetry source); additive, no effect when unset. */
+  readonly tally?: KmsRequestTally;
+}
+
+/** Process-local KMS request tally; JOB-019 flushes the delta into the monthly counters. */
+export class KmsRequestTally {
+  private total = 0;
+  private throttled = 0;
+
+  record(result: 'ok' | 'throttled' | 'error'): void {
+    this.total += 1;
+    if (result === 'throttled') this.throttled += 1;
+  }
+
+  /** Returns the counts since the previous call and resets them. */
+  drain(): { requests: number; throttled: number } {
+    const out = { requests: this.total, throttled: this.throttled };
+    this.total = 0;
+    this.throttled = 0;
+    return out;
+  }
 }
 
 /**
@@ -99,10 +120,12 @@ export function kmsClientProvider(options: KmsClientOptions): (region: string) =
         try {
           const out = await next(args);
           requests.add(1, { op, result: 'ok' });
+          options.tally?.record('ok');
           return out;
         } catch (e) {
           const isThrottle = isKmsThrottle(e);
           requests.add(1, { op, result: isThrottle ? 'throttled' : 'error' });
+          options.tally?.record(isThrottle ? 'throttled' : 'error');
           if (isThrottle) throttled.add(1);
           throw e;
         }

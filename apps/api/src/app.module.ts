@@ -7,6 +7,12 @@ import {
   CONFIG_ADMIN_DEPS,
   ConfigAdminNestGuard,
 } from './config-admin/index.js';
+import { PLATFORM_DLQ_DEPS, PlatformDlqController } from './platform-ops/dlq/dlq.controller.js';
+import {
+  KMS_TELEMETRY_DEPS,
+  KmsTelemetryController,
+} from './platform-ops/kms/kms-telemetry.controller.js';
+import { AUDIT_CONTROLLERS, AUDIT_DEPS, AuditNestGuard } from './audit/index.js';
 import { HealthController } from './health/health.controller.js';
 import { ReadinessService } from './health/readiness.js';
 import { IDENTITY_CONTROLLERS, IDENTITY_DEPS } from './identity/index.js';
@@ -38,6 +44,13 @@ export class AppModule {
     if (deps.platform) {
       controllers.push(PlatformController);
       providers.push({ provide: PLATFORM_DEPS, useValue: deps.platform });
+      if (deps.platform.ops) {
+        controllers.push(PlatformDlqController, KmsTelemetryController);
+        providers.push(
+          { provide: PLATFORM_DLQ_DEPS, useValue: deps.platform.ops.dlq },
+          { provide: KMS_TELEMETRY_DEPS, useValue: deps.platform.ops.kmsTelemetry },
+        );
+      }
     }
     if (deps.tenant) {
       const t = deps.tenant;
@@ -49,6 +62,7 @@ export class AppModule {
         ...WORKFLOW_CONTROLLERS,
         ...NOTIFICATION_CONTROLLERS,
         ...STORAGE_CONTROLLERS,
+        ...AUDIT_CONTROLLERS,
       );
       providers.push(
         { provide: IDENTITY_DEPS, useValue: t.identity },
@@ -59,6 +73,8 @@ export class AppModule {
         { provide: NOTIFICATION_DEPS, useValue: t.notification },
         { provide: STORAGE_DEPS, useValue: t.storage },
         { provide: STORAGE_PLATFORM_DEPS, useValue: t.storagePlatform },
+        { provide: AUDIT_DEPS, useValue: t.audit },
+        AuditNestGuard,
         AuthzNestGuard,
         OrgNestGuard,
         ConfigAdminNestGuard,

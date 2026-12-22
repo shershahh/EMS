@@ -6,6 +6,9 @@
 // first step; it never advances the saga (the worker does). So the saga-only collaborators that need tenant
 // data access (`TenantSeeder`, PV-04) and the identity provider (PV-05/06, OPEN-R0-02) are fail-closed here.
 import { KMS } from '@aws-sdk/client-kms';
+import { KmsTelemetryQuery, RedisKmsTelemetryStore } from '@ems/crypto';
+import { BullMqDlqStore, DlqService } from '@ems/eventing';
+import { createDlqReplayAuditor, createDlqReplayCounter } from '../platform-ops/dlq/dlq-wiring.js';
 import { createEntitlementFacade, createFeatureFlagFacade } from '@ems/config';
 import {
   EntitlementAdminService,
@@ -39,7 +42,7 @@ import pg from 'pg';
 import type { PlatformSettings } from '../config.js';
 
 import { HttpJwksSource } from './http-jwks-source.js';
-import type { PlatformDeps } from './platform-deps.js';
+import type { PlatformDeps, PlatformOpsDeps } from './platform-deps.js';
 import { connectionFromUrl } from './redis-connection.js';
 
 // Mirrors apps/worker/src/jobs/provisioning-jobs.ts (JOB-016). Apps may not import apps, so the three
@@ -136,9 +139,36 @@ export function composePlatform(
     vault: new ClassCAdminEmailVault(crypto),
   });
 
+  const directory = new PlatformRoOperatorDirectory(platformRo);
+  const dlqQueues = ['platform', 'notifications', 'documents', 'exports'] as const;
+  const ops: PlatformOpsDeps = {
+    dlq: {
+      verifier,
+      directory,
+      dlq: new DlqService({
+        store: new BullMqDlqStore(connectionFromUrl(s.redisQueueUrl)),
+        enqueue,
+        queues: dlqQueues,
+      }),
+      auditReplay: createDlqReplayAuditor(pgControlTx(controlRw)),
+      onReplay: createDlqReplayCounter(),
+      newCorrelationId: uuidv7,
+    },
+    kmsTelemetry: {
+      verifier,
+      directory,
+      telemetry: new KmsTelemetryQuery(
+        new RedisKmsTelemetryStore(redisControl),
+        s.kmsPrice,
+        s.kmsKeyQuota,
+      ),
+    },
+  };
+
   const deps: PlatformDeps = {
+    ops,
     verifier,
-    directory: new PlatformRoOperatorDirectory(platformRo),
+    directory,
     queries: new PlatformQueryService(platformRo),
     lifecycle: new LifecycleService({
       tx: pgControlTx(controlRw),

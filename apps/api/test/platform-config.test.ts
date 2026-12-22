@@ -52,6 +52,9 @@ describe('platformSettings: all-or-nothing platform-operator API configuration',
       redisControlUrl: FULL['REDIS_CONTROL_URL'],
       envelopeKeyringJson: FULL['JOB_ENVELOPE_KEYRING_JSON'],
       kmsRegion: 'ap-south-1',
+      // KMS telemetry (API-066) optional settings default to "no quota / no prices".
+      kmsKeyQuota: null,
+      kmsPrice: {},
     });
     expect(s).not.toHaveProperty('kmsEndpoint');
   });
