@@ -15,34 +15,51 @@ import {
 } from './screens/tenant.js';
 import { IdentityAdmin } from './screens/identity-admin.js';
 import { TemplateEditor } from './screens/notification-admin.js';
+import { AuditAdmin } from './screens/audit-admin.js';
+import { NotificationLog } from './screens/notification-log.js';
 import { OrgUnitActions } from './screens/org-admin.js';
+import { OrgStructure } from './screens/org-structure.js';
 import { WorkflowDesigner } from './screens/workflow-designer.js';
+import { I18nProvider, LOCALES, useI18n, type Locale, type MessageKey } from './i18n/index.js';
 import { errText } from './ui.js';
 import './styles.css';
 
-const TENANT_PAGES: Record<string, { label: string; el: () => React.JSX.Element | null }> = {
-  home: { label: 'Home', el: Home },
-  users: { label: 'Users', el: Users },
-  roles: { label: 'Roles', el: Roles },
-  org: { label: 'Org tree', el: OrgTree },
-  config: { label: 'Config', el: Config },
-  workflows: { label: 'Workflows', el: Workflows },
-  templates: { label: 'Templates', el: Templates },
-  uploads: { label: 'Uploads', el: Uploads },
-  designer: { label: 'Workflow designer', el: WorkflowDesigner },
-  orgunits: { label: 'Org unit actions', el: OrgUnitActions },
-  identity: { label: 'SSO / SCIM', el: IdentityAdmin },
-  tpledit: { label: 'Template editor', el: TemplateEditor },
+const TENANT_PAGES: Record<string, { label: MessageKey; el: () => React.JSX.Element | null }> = {
+  home: { label: 'nav.t.home', el: Home },
+  users: { label: 'nav.t.users', el: Users },
+  roles: { label: 'nav.t.roles', el: Roles },
+  org: { label: 'nav.t.org', el: OrgTree },
+  orgstructure: { label: 'nav.t.orgstructure', el: OrgStructure },
+  config: { label: 'nav.t.config', el: Config },
+  workflows: { label: 'nav.t.workflows', el: Workflows },
+  templates: { label: 'nav.t.templates', el: Templates },
+  uploads: { label: 'nav.t.uploads', el: Uploads },
+  designer: { label: 'nav.t.designer', el: WorkflowDesigner },
+  orgunits: { label: 'nav.t.orgunits', el: OrgUnitActions },
+  identity: { label: 'nav.t.identity', el: IdentityAdmin },
+  tpledit: { label: 'nav.t.tpledit', el: TemplateEditor },
+  notiflog: { label: 'nav.t.notiflog', el: NotificationLog },
+  audit: { label: 'nav.t.audit', el: AuditAdmin },
 };
-const PLATFORM_PAGES: Record<string, string> = {
-  tenants: 'Tenants',
-  approvals: 'Approvals',
-  flags: 'Feature flags',
-  storage: 'Storage providers',
-  audit: 'Audit',
-  kms: 'KMS telemetry',
-  dlq: 'DLQ',
+const PLATFORM_PAGES: Record<string, MessageKey> = {
+  tenants: 'nav.p.tenants',
+  approvals: 'nav.p.approvals',
+  flags: 'nav.p.flags',
+  storage: 'nav.p.storage',
+  audit: 'nav.p.audit',
+  kms: 'nav.p.kms',
+  dlq: 'nav.p.dlq',
 };
+
+// Tenant lifecycle notices (R0 LLD §12 "Capability banner"). The server's TenantGuard is what blocks writes; the API
+// returns no capability matrix in /me in R0, so the banner follows the tenant status.
+const NOTICE_BY_STATUS: Record<string, MessageKey | undefined> = {
+  PAST_DUE: 'tenant.notice.PAST_DUE',
+  RESTRICTED: 'tenant.notice.RESTRICTED',
+  SECURITY_LOCK: 'tenant.notice.SECURITY_LOCK',
+  OFFBOARDING: 'tenant.notice.OFFBOARDING',
+};
+const LOCALE_NAMES: Record<Locale, string> = { en: 'English', hi: 'हिन्दी' };
 
 // Minimal hash router (no router dependency): #/t/<page> tenant admin, #/p/<page> platform console.
 function useRoute(): [string, string] {
@@ -60,12 +77,13 @@ function useRoute(): [string, string] {
 }
 
 function Login() {
+  const { t } = useI18n();
   const { error } = useAuth();
   const [err, setErr] = useState<string>();
   return (
     <section className="panel signin">
-      <h2>Sign in to EMS</h2>
-      <p className="muted">Use your organisation's single sign-on to continue.</p>
+      <h2>{t('auth.title')}</h2>
+      <p className="muted">{t('auth.intro')}</p>
       {error ? (
         <p className="msg err" role="alert">
           {error}
@@ -77,34 +95,36 @@ function Login() {
         </p>
       ) : null}
       <button onClick={() => void startLogin().catch((e: unknown) => setErr(errText(e)))}>
-        Sign in with SSO
+        {t('auth.signIn')}
       </button>
     </section>
   );
 }
 
 function App() {
+  const { t, locale, setLocale } = useI18n();
   const { me, ready, logout } = useAuth();
   const [area, page] = useRoute();
   if (!ready)
     return (
       <p className="loading content" role="status">
         <span className="spinner" aria-hidden="true" />
-        Loading
+        {t('app.loading')}
       </p>
     );
   const platform = area === 'p';
   const current = page || (platform ? 'tenants' : 'home');
   const Tenant = TENANT_PAGES[current]?.el ?? Home;
-  const items: [string, string][] = platform
+  const items: [string, MessageKey][] = platform
     ? Object.entries(PLATFORM_PAGES)
     : me
-      ? Object.entries(TENANT_PAGES).map(([k, v]) => [k, v.label] as [string, string])
+      ? Object.entries(TENANT_PAGES).map(([k, v]) => [k, v.label] as [string, MessageKey])
       : [];
+  const tenantNotice = !platform && me ? NOTICE_BY_STATUS[me.tenant.status] : undefined;
   return (
     <div className="shell">
       <a className="skip" href="#main">
-        Skip to content
+        {t('app.skip')}
       </a>
       <aside className="sidebar">
         <div className="brand">
@@ -112,39 +132,56 @@ function App() {
             E
           </span>
           <span>
-            EMS
-            <small>Employee management</small>
+            {t('app.name')}
+            <small>{t('app.tagline')}</small>
           </span>
         </div>
         <div className="realms">
           <a href="#/t/home" aria-current={platform ? undefined : 'true'}>
-            Tenant admin
+            {t('realm.tenant')}
           </a>
           <a href="#/p/tenants" aria-current={platform ? 'true' : undefined}>
-            Platform
+            {t('realm.platform')}
           </a>
         </div>
-        <nav className="nav" aria-label={platform ? 'Platform console' : 'Tenant admin'}>
+        <nav className="nav" aria-label={platform ? t('nav.platform') : t('nav.tenant')}>
           {items.map(([k, label]) => (
             <a
               key={k}
               href={`#/${platform ? 'p' : 't'}/${k}`}
               aria-current={k === current ? 'page' : undefined}
             >
-              {label}
+              {t(label)}
             </a>
           ))}
         </nav>
-        {me ? (
-          <div className="sidebar-foot">
-            <span className="who" title={me.user.email ?? undefined}>
-              {me.user.displayName || me.user.email}
-            </span>
-            <button onClick={() => void logout()}>Sign out</button>
-          </div>
-        ) : null}
+        <div className="sidebar-foot">
+          <label className="lang">
+            <span>{t('app.language')}</span>
+            <select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+              {LOCALES.map((l) => (
+                <option key={l} value={l}>
+                  {LOCALE_NAMES[l]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {me ? (
+            <>
+              <span className="who" title={me.user.email ?? undefined}>
+                {me.user.displayName || me.user.email}
+              </span>
+              <button onClick={() => void logout()}>{t('auth.signOut')}</button>
+            </>
+          ) : null}
+        </div>
       </aside>
       <div className="content">
+        {tenantNotice ? (
+          <p className="banner" role="status">
+            {t(tenantNotice)}
+          </p>
+        ) : null}
         <main id="main">
           {platform ? <PlatformConsole page={current} /> : me ? <Tenant /> : <Login />}
         </main>
@@ -158,8 +195,10 @@ if (!root) throw new Error('#root element missing');
 
 createRoot(root).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </I18nProvider>
   </StrictMode>,
 );

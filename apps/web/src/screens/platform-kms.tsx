@@ -3,50 +3,58 @@ import { useState } from 'react';
 
 import { platform, type Json } from '../api/client.js';
 import { Section, Status, Table, useLoad } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 const rowsOf = (o: Record<string, number>): Json[] =>
   Object.entries(o).map(([name, count]) => ({ id: name, name, count }));
 
 export function KmsTelemetry() {
+  const { t } = useI18n();
   const [month, setMonth] = useState('');
   const l = useLoad(() => platform.kmsTelemetry(month || undefined), [month]);
   const noSnapshot = l.error?.startsWith('404') === true;
   const d = l.data;
   return (
-    <Section title="KMS telemetry (API-066)">
+    <Section title={t('platformkms.kms_telemetry')}>
       <label className="field">
-        <span>Month</span>
+        <span>{t('platformkms.month')}</span>
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
       </label>{' '}
-      <button onClick={l.reload}>Refresh</button>
+      <button onClick={l.reload}>{t('platformkms.refresh')}</button>
       {noSnapshot ? (
-        <p className="muted">No telemetry snapshot for this month.</p>
+        <p className="muted">{t('platformkms.no_telemetry_snapshot_for')}</p>
       ) : (
         <Status l={l} />
       )}
       {d && !l.error ? (
         <>
           <p className="muted">
-            Month {d.month}, collected {d.collectedAt}
+            {t('platformkms.collected', { month: d.month, at: d.collectedAt })}
           </p>
-          <h3>Keys</h3>
-          <p>Total: {d.keys.total}</p>
+          <h3>{t('platformkms.keys')}</h3>
+          <p>{t('platformkms.total_keys', { n: d.keys.total })}</p>
           <Table rows={rowsOf(d.keys.byRegion)} columns={['name', 'count']} />
           <Table rows={rowsOf(d.keys.byClass)} columns={['name', 'count']} />
           <Table rows={rowsOf(d.keys.byEnv)} columns={['name', 'count']} />
-          <h3>Key quota</h3>
+          <h3>{t('platformkms.key_quota')}</h3>
           <p>
-            Used {d.quota.keyUsed} of {d.quota.keyLimit ?? 'not configured'}
+            {t('platformkms.used_of', {
+              used: d.quota.keyUsed,
+              limit: d.quota.keyLimit ?? t('platformkms.not_configured'),
+            })}
             {d.quota.keyUseRatio === null ? '' : ` (${(d.quota.keyUseRatio * 100).toFixed(1)}%)`}
           </p>
-          <h3>Requests</h3>
+          <h3>{t('platformkms.requests')}</h3>
           <p>
-            Total {d.requests.total}, throttled {d.requests.throttled}
+            {t('platformkms.requests_line', {
+              total: d.requests.total,
+              throttled: d.requests.throttled,
+            })}
           </p>
-          <h3>Cost</h3>
+          <h3>{t('platformkms.cost')}</h3>
           <p>
             {d.cost.status === 'PRICE_NOT_CONFIGURED' || d.cost.estimate === null
-              ? 'price not configured'
+              ? t('platformkms.price_not_configured')
               : `${d.cost.estimate} ${d.cost.currency ?? ''}`.trim()}
           </p>
         </>

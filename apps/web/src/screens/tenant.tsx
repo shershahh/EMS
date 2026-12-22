@@ -15,26 +15,30 @@ import {
   type UserDto,
 } from '../api/client.js';
 import { useAuth } from '../auth.js';
+import { useEntityChoices } from './org-structure.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 // Locales accepted by API-006 (server: "locale must be en or hi").
 const LOCALES = ['en', 'hi'];
 
 export function Home() {
+  const { t } = useI18n();
   const { me } = useAuth();
   if (!me) return null;
   return (
-    <Section title="Me (API-004)">
+    <Section title={t('tenant.me')}>
       <Table rows={[{ ...me.user, tenantStatus: me.tenant.status }]} />
-      <h3>Permissions</h3>
+      <h3>{t('tenant.permissions')}</h3>
       <p>{me.permissions.join(', ') || 'none'}</p>
-      <h3>Entitlements</h3>
+      <h3>{t('tenant.entitlements')}</h3>
       <pre>{JSON.stringify(me.entitlements, null, 2)}</pre>
     </Section>
   );
 }
 
 export function Users() {
+  const { t } = useI18n();
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(
@@ -44,8 +48,8 @@ export function Users() {
   const act = useAction(l.reload);
   const [inv, setInv] = useState({ email: '', displayName: '', locale: 'en' });
   return (
-    <Section title="Users">
-      <Field label="Status filter" value={status} onChange={setStatus} />
+    <Section title={t('tenant.users')}>
+      <Field label={t('common.status_filter')} value={status} onChange={setStatus} />
       <Status l={l} />
       {l.data ? (
         <>
@@ -68,15 +72,19 @@ export function Users() {
           <Pager cursor={cursor} next={l.data.nextCursor} onCursor={setCursor} />
         </>
       ) : null}
-      <h3>Invite user (API-006)</h3>
-      <Field label="Email" value={inv.email} onChange={(v) => setInv({ ...inv, email: v })} />
+      <h3>{t('tenant.invite_user')}</h3>
       <Field
-        label="Display name"
+        label={t('tenant.email')}
+        value={inv.email}
+        onChange={(v) => setInv({ ...inv, email: v })}
+      />
+      <Field
+        label={t('tenant.display_name')}
         value={inv.displayName}
         onChange={(v) => setInv({ ...inv, displayName: v })}
       />
       <Select
-        label="Locale"
+        label={t('tenant.locale')}
         value={inv.locale}
         options={LOCALES}
         onChange={(v) => setInv({ ...inv, locale: v })}
@@ -84,10 +92,13 @@ export function Users() {
       <button
         disabled={act.busy}
         onClick={() =>
-          void act.run(() => users.invite({ ...inv, roleAssignments: [] }), 'Invitation sent')
+          void act.run(
+            () => users.invite({ ...inv, roleAssignments: [] }),
+            t('msg.invitation_sent'),
+          )
         }
       >
-        Invite
+        {t('tenant.invite')}
       </button>
       {act.note}
     </Section>
@@ -95,6 +106,7 @@ export function Users() {
 }
 
 export function Roles() {
+  const { t } = useI18n();
   const roles = useLoad(() => authz.roles({ limit: 100 }), []);
   const perms = useLoad(() => authz.permissions(), []);
   const asg = useLoad(
@@ -119,7 +131,7 @@ export function Roles() {
   });
   return (
     <>
-      <Section title="Roles">
+      <Section title={t('tenant.roles')}>
         <Status l={roles} />
         {roles.data ? (
           <Table
@@ -131,18 +143,26 @@ export function Roles() {
                 <button
                   disabled={act.busy}
                   onClick={() =>
-                    void act.run(() => authz.archiveRole(role.id, role.version), 'Archived')
+                    void act.run(() => authz.archiveRole(role.id, role.version), t('msg.archived'))
                   }
                 >
-                  Archive
+                  {t('tenant.archive')}
                 </button>
               );
             }}
           />
         ) : null}
-        <h3>Create custom role (API-015)</h3>
-        <Field label="Code" value={nr.code} onChange={(v) => setNr({ ...nr, code: v })} />
-        <Field label="Name" value={nr.name} onChange={(v) => setNr({ ...nr, name: v })} />
+        <h3>{t('tenant.create_custom_role')}</h3>
+        <Field
+          label={t('common.code')}
+          value={nr.code}
+          onChange={(v) => setNr({ ...nr, code: v })}
+        />
+        <Field
+          label={t('common.name')}
+          value={nr.name}
+          onChange={(v) => setNr({ ...nr, name: v })}
+        />
         <fieldset className="checklist">
           <legend>Permissions ({nr.permissions.length} selected)</legend>
           {(perms.data ?? []).map((p) => {
@@ -178,11 +198,11 @@ export function Roles() {
             )
           }
         >
-          Create role
+          {t('tenant.create_role')}
         </button>
         {act.note}
       </Section>
-      <Section title="Role assignments">
+      <Section title={t('tenant.role_assignments')}>
         <Status l={asg} />
         {asg.data ? (
           <Table
@@ -198,26 +218,38 @@ export function Roles() {
                         Number(r['version']),
                         new Date().toISOString().slice(0, 10),
                       ),
-                    'Ended',
+                    t('msg.ended'),
                   )
                 }
               >
-                End today
+                {t('tenant.end_today')}
               </button>
             )}
           />
         ) : null}
-        <h3>Grant (API-018)</h3>
-        <Field label="User id" value={g.userId} onChange={(v) => setG({ ...g, userId: v })} />
-        <Field label="Role id" value={g.roleId} onChange={(v) => setG({ ...g, roleId: v })} />
+        <h3>{t('tenant.grant')}</h3>
         <Field
-          label="Scope type"
+          label={t('tenant.user_id')}
+          value={g.userId}
+          onChange={(v) => setG({ ...g, userId: v })}
+        />
+        <Field
+          label={t('tenant.role_id')}
+          value={g.roleId}
+          onChange={(v) => setG({ ...g, roleId: v })}
+        />
+        <Field
+          label={t('tenant.scope_type')}
           value={g.scopeType}
           onChange={(v) => setG({ ...g, scopeType: v })}
         />
-        <Field label="Scope id" value={g.scopeId} onChange={(v) => setG({ ...g, scopeId: v })} />
         <Field
-          label="Effective from"
+          label={t('tenant.scope_id')}
+          value={g.scopeId}
+          onChange={(v) => setG({ ...g, scopeId: v })}
+        />
+        <Field
+          label={t('common.effective_from')}
           type="date"
           value={g.effectiveFrom}
           onChange={(v) => setG({ ...g, effectiveFrom: v })}
@@ -236,7 +268,7 @@ export function Roles() {
             )
           }
         >
-          Grant
+          {t('tenant.grant_')}
         </button>
       </Section>
     </>
@@ -260,28 +292,42 @@ function TreeNodes({ nodes }: { nodes: Json[] }) {
 }
 
 export function OrgTree() {
+  const { t } = useI18n();
   const [asOf, setAsOf] = useState('');
   const l = useLoad(() => org.tree({ asOf: asOf || undefined, depth: 10 }), [asOf]);
   const act = useAction(l.reload);
+  const ent = useEntityChoices();
   const [u, setU] = useState({
     legalEntityId: '',
-    kind: '',
+    kind: 'DEPARTMENT',
     code: '',
     name: '',
     parentId: '',
     effectiveFrom: '',
   });
   return (
-    <Section title="Organisation tree (API-025)">
-      <Field label="As of" type="date" value={asOf} onChange={setAsOf} />
+    <Section title={t('tenant.organisation_tree')}>
+      <Field label={t('tenant.as_of')} type="date" value={asOf} onChange={setAsOf} />
       <Status l={l} />
       {l.data ? <TreeNodes nodes={l.data} /> : null}
-      <h3>Create unit (API-022)</h3>
-      {(['legalEntityId', 'kind', 'code', 'name', 'parentId'] as const).map((k) => (
+      <h3>{t('tenant.create_unit')}</h3>
+      <Select
+        label={t('common.legal_entity')}
+        value={u.legalEntityId}
+        options={ent.options}
+        onChange={(v) => setU({ ...u, legalEntityId: v })}
+      />
+      <Select
+        label={t('tenant.kind')}
+        value={u.kind}
+        options={['DEPARTMENT', 'TEAM']}
+        onChange={(v) => setU({ ...u, kind: v })}
+      />
+      {(['code', 'name', 'parentId'] as const).map((k) => (
         <Field key={k} label={k} value={u[k]} onChange={(v) => setU({ ...u, [k]: v })} />
       ))}
       <Field
-        label="effectiveFrom"
+        label={t('common.effectivefrom')}
         type="date"
         value={u.effectiveFrom}
         onChange={(v) => setU({ ...u, effectiveFrom: v })}
@@ -291,7 +337,7 @@ export function OrgTree() {
         onClick={() =>
           void act.run(() =>
             org.createUnit({
-              legalEntityId: u.legalEntityId,
+              legalEntityId: ent.idOf(u.legalEntityId),
               kind: u.kind,
               code: u.code,
               name: u.name,
@@ -301,7 +347,7 @@ export function OrgTree() {
           )
         }
       >
-        Create
+        {t('common.create')}
       </button>
       {act.note}
     </Section>
@@ -309,6 +355,7 @@ export function OrgTree() {
 }
 
 export function Config() {
+  const { t } = useI18n();
   const ent = useLoad(() => config.entitlements(), []);
   const [entity, setEntity] = useState('');
   const cf = useLoad(() => config.customFields({ entity: entity || undefined }), [entity]);
@@ -316,7 +363,7 @@ export function Config() {
   const [def, setDef] = useState('{\n  \n}');
   return (
     <>
-      <Section title="Entitlements and quotas (API-029)">
+      <Section title={t('tenant.entitlements_and_quotas')}>
         <Status l={ent} />
         {ent.data ? (
           <>
@@ -325,8 +372,8 @@ export function Config() {
           </>
         ) : null}
       </Section>
-      <Section title="Custom fields (API-032)">
-        <Field label="Entity filter" value={entity} onChange={setEntity} />
+      <Section title={t('tenant.custom_fields')}>
+        <Field label={t('tenant.entity_filter')} value={entity} onChange={setEntity} />
         <Status l={cf} />
         {cf.data ? (
           <Table
@@ -337,22 +384,27 @@ export function Config() {
                 onClick={() =>
                   void act.run(
                     () => config.publishCustomField(String(r['id']), Number(r['version'])),
-                    'Published',
+                    t('msg.published'),
                   )
                 }
               >
-                Publish
+                {t('common.publish')}
               </button>
             )}
           />
         ) : null}
-        <h3>Create definition (JSON body per CustomFieldDefinitionCreate)</h3>
-        <textarea rows={6} value={def} onChange={(e) => setDef(e.target.value)} />
+        <h3>{t('tenant.create_definition_json_body')}</h3>
+        <textarea
+          aria-label={t('tenant.create_definition_json_body')}
+          rows={6}
+          value={def}
+          onChange={(e) => setDef(e.target.value)}
+        />
         <button
           disabled={act.busy}
           onClick={() => void act.run(() => config.createCustomField(JSON.parse(def) as Json))}
         >
-          Create
+          {t('common.create')}
         </button>
         {act.note}
       </Section>
@@ -361,10 +413,11 @@ export function Config() {
 }
 
 export function Workflows() {
+  const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
   return (
-    <Section title="Workflow definitions (API-033)">
+    <Section title={t('tenant.workflow_definitions')}>
       <Status l={l} />
       {l.data ? (
         <>
@@ -377,11 +430,12 @@ export function Workflows() {
 }
 
 export function Templates() {
+  const { t } = useI18n();
   const [channel, setChannel] = useState('');
   const l = useLoad(() => notifications.templates({ channel: channel || undefined }), [channel]);
   return (
-    <Section title="Notification templates (API-042)">
-      <Field label="Channel filter" value={channel} onChange={setChannel} />
+    <Section title={t('tenant.notification_templates')}>
+      <Field label={t('tenant.channel_filter')} value={channel} onChange={setChannel} />
       <Status l={l} />
       {l.data ? <Table rows={l.data.items} /> : null}
     </Section>
@@ -394,6 +448,7 @@ async function sha256Hex(b: Blob): Promise<string> {
 }
 
 export function Uploads() {
+  const { t } = useI18n();
   const [purpose, setPurpose] = useState('');
   const [file, setFile] = useState<File>();
   const [log, setLog] = useState<string[]>([]);
@@ -425,19 +480,23 @@ export function Uploads() {
     add(`complete: ${JSON.stringify(done.data)}`);
   };
   return (
-    <Section title="File upload test (API-047..049)">
+    <Section title={t('tenant.file_upload_test_api')}>
       <Field
-        label="Purpose"
+        label={t('tenant.purpose')}
         value={purpose}
-        placeholder="org.entity_document"
+        placeholder={'org.entity_document'}
         onChange={setPurpose}
       />
-      <input type="file" onChange={(e) => setFile(e.target.files?.[0])} />
+      <input
+        type="file"
+        aria-label={t('tenant.file')}
+        onChange={(e) => setFile(e.target.files?.[0])}
+      />
       <button
         disabled={act.busy || !file || !purpose}
-        onClick={() => void act.run(upload, 'Upload flow finished')}
+        onClick={() => void act.run(upload, t('msg.upload_flow_finished'))}
       >
-        Upload
+        {t('tenant.upload')}
       </button>
       {act.note}
       <pre>{log.join('\n')}</pre>

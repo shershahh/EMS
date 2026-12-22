@@ -15,6 +15,7 @@ import {
 import { FeatureFlagService } from '../application/feature-flag-service.js';
 import type { FeatureFlagSource } from '../ports/index.js';
 import { createFeatureFlagFacade } from '../public/index.js';
+import { FLAG_REGISTRY, validateFlagRegistry } from '../domain/flag-registry.js';
 import type pg from 'pg';
 
 const T1 = '0190b1c2-0000-7000-8000-000000000001';
@@ -237,5 +238,18 @@ describe('FeatureFlagService', () => {
     expect(await code(facade.get('f.x'))).toBe('NOT_FOUND_RESOURCE');
     expect(await facade.list()).toEqual([]);
     expect(queries.some((q) => q.includes('control.feature_flags'))).toBe(true);
+  });
+});
+
+describe('FLAG_REGISTRY (D-07)', () => {
+  it('is valid and registers every flag the R0 code reads', () => {
+    expect(validateFlagRegistry(FLAG_REGISTRY)).toEqual([]);
+    // SCIM_FLAG in @ems/identity; an unregistered flag makes SCIM token issuance answer 404 in production.
+    const sso = FLAG_REGISTRY.find((f) => f.key === 'identity.enterprise_sso');
+    expect(sso).toMatchObject({
+      valueType: 'BOOLEAN',
+      defaultValue: false,
+      ownerModule: 'identity',
+    });
   });
 });

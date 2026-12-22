@@ -5,8 +5,10 @@ import { useState } from 'react';
 
 import { notificationAdmin, notifications, type Json, type TemplateDto } from '../api/client.js';
 import { Section, Status, Table, useAction, useLoad } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 export function TemplateEditor() {
+  const { t } = useI18n();
   const l = useLoad(() => notificationAdmin.list(), []);
   const act = useAction(l.reload);
   const [sel, setSel] = useState<TemplateDto>();
@@ -23,13 +25,17 @@ export function TemplateEditor() {
   };
 
   return (
-    <Section title="Template overrides (API-042)">
+    <Section title={t('notificationadmin.template_overrides')}>
       <Status l={l} />
       {l.data ? (
         <Table
           rows={l.data.items as unknown as Record<string, unknown>[]}
           columns={['key', 'channel', 'locale', 'category', 'version']}
-          actions={(r) => <button onClick={() => pick(r as unknown as TemplateDto)}>Edit</button>}
+          actions={(r) => (
+            <button onClick={() => pick(r as unknown as TemplateDto)}>
+              {t('notificationadmin.edit')}
+            </button>
+          )}
         />
       ) : null}
       {sel ? (
@@ -38,18 +44,22 @@ export function TemplateEditor() {
             {sel.key} / {sel.channel} / {sel.locale}
           </h3>
           <p className="muted">
-            {`Declared variables: ${sel.variables.join(', ') || 'none'}. Source: ${sel.effective.source}${sel.override ? `, override version ${sel.override.version}` : ''}`}
+            {t(sel.override ? 'notificationadmin.meta_override' : 'notificationadmin.meta', {
+              vars: sel.variables.join(', ') || t('common.none'),
+              source: sel.effective.source,
+              version: sel.override ? sel.override.version : 0,
+            })}
           </p>
           <label className="field">
-            <span>subject</span>
+            <span>{t('notificationadmin.subject')}</span>
             <input value={subject} onChange={(e) => setSubject(e.target.value)} />
           </label>
           <label className="field">
-            <span>body</span>
+            <span>{t('notificationadmin.body')}</span>
             <textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
           <label className="field">
-            <span>preview variables (JSON object)</span>
+            <span>{t('notificationadmin.preview_variables_json_object')}</span>
             <textarea rows={3} value={vars} onChange={(e) => setVars(e.target.value)} />
           </label>
           <p>
@@ -63,11 +73,11 @@ export function TemplateEditor() {
                       { body, subject: subject === '' ? null : subject },
                       sel.override?.version,
                     ),
-                  'Override saved',
+                  t('msg.override_saved'),
                 )
               }
             >
-              Save override
+              {t('common.save_override')}
             </button>{' '}
             <button
               disabled={act.busy}
@@ -77,7 +87,7 @@ export function TemplateEditor() {
                   try {
                     variables = JSON.parse(vars) as Json;
                   } catch {
-                    throw new Error('Variables are not valid JSON');
+                    throw new Error(t('msg.variables_are_not_valid_json'));
                   }
                   const res = await notifications.preview(sel.key, {
                     channel: sel.channel,
@@ -87,10 +97,10 @@ export function TemplateEditor() {
                     variables,
                   });
                   setPreview(res.data);
-                }, 'Preview rendered')
+                }, t('msg.preview_rendered'))
               }
             >
-              Preview
+              {t('notificationadmin.preview')}
             </button>
           </p>
           {act.note}

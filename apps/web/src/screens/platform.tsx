@@ -6,32 +6,39 @@ import { Dlq } from './platform-dlq.js';
 import { KmsTelemetry } from './platform-kms.js';
 import { StorageProviders } from './platform-storage.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 // Accepted by API-061 (server: "source must be one of PLAN, CONSOLE, TRIAL, BILLING").
+// Scopes accepted by API-063 (LLD §5.4.8: default -> GLOBAL -> PLAN_TIER -> TENANT).
+const FLAG_SCOPES = ['GLOBAL', 'PLAN_TIER', 'TENANT'];
 const ENTITLEMENT_SOURCES = ['CONSOLE', 'PLAN', 'TRIAL', 'BILLING'];
 
 export function PlatformTokenGate({ onSet }: { onSet: () => void }) {
-  const [t, setT] = useState('');
+  const { t } = useI18n();
+  const [tok, setTok] = useState('');
   return (
-    <Section title="Platform operator sign-in">
-      <p className="muted">
-        The LLD defines no browser login flow for the platform realm; paste a platform-realm access
-        token (amr includes mfa). It is kept in memory only.
-      </p>
-      <Field label="Platform access token" value={t} onChange={setT} type="password" />
+    <Section title={t('platform.platform_operator_sign_in')}>
+      <p className="muted">{t('platform.operator_token_help')}</p>
+      <Field
+        label={t('platform.platform_access_token')}
+        value={tok}
+        onChange={setTok}
+        type="password"
+      />
       <button
         onClick={() => {
-          setToken('platform', t.trim() || null);
+          setToken('platform', tok.trim() || null);
           onSet();
         }}
       >
-        Use token
+        {t('platform.use_token')}
       </button>
     </Section>
   );
 }
 
 function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
+  const { t } = useI18n();
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(() => platform.tenants({ status, cursor, limit: 25 }), [status, cursor]);
@@ -45,46 +52,48 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
   });
   const act = useAction(l.reload);
   return (
-    <Section title="Tenants">
-      <Field label="Status filter" value={status} onChange={setStatus} />
+    <Section title={t('platform.tenants')}>
+      <Field label={t('common.status_filter')} value={status} onChange={setStatus} />
       <Status l={l} />
       {l.data ? (
         <>
           <Table
             rows={l.data.items}
             columns={['id', 'slug', 'legalName', 'status', 'statusVersion']}
-            actions={(r) => <button onClick={() => onSelect(String(r['id']))}>Open</button>}
+            actions={(r) => (
+              <button onClick={() => onSelect(String(r['id']))}>{t('platform.open')}</button>
+            )}
           />
           <Pager cursor={cursor} next={l.data.nextCursor} onCursor={setCursor} />
         </>
       ) : null}
-      <h3>Provision tenant (API-056)</h3>
-      <Field label="Slug" value={f.slug} onChange={(v) => setF({ ...f, slug: v })} />
+      <h3>{t('platform.provision_tenant')}</h3>
+      <Field label={t('platform.slug')} value={f.slug} onChange={(v) => setF({ ...f, slug: v })} />
       <Field
-        label="Legal name"
+        label={t('common.legal_name')}
         value={f.legalName}
         onChange={(v) => setF({ ...f, legalName: v })}
       />
       <Field
-        label="Admin email"
+        label={t('platform.admin_email')}
         value={f.adminEmail}
         onChange={(v) => setF({ ...f, adminEmail: v })}
       />
       <Select
-        label="Plan tier"
+        label={t('platform.plan_tier')}
         value={f.planTier}
         options={['FREE', 'STANDARD', 'ENTERPRISE']}
         onChange={(v) => setF({ ...f, planTier: v })}
       />
       <Select
-        label="Verified entity type (needed to activate the tenant)"
+        label={t('platform.verified_entity_type_needed')}
         value={f.entityType}
         options={['', 'DOMAIN', 'GSTIN', 'PAN']}
         onChange={(v) => setF({ ...f, entityType: v })}
       />
       {f.entityType ? (
         <Field
-          label="Verified entity reference"
+          label={t('platform.verified_entity_reference')}
           value={f.entityRef}
           placeholder={f.entityType === 'DOMAIN' ? 'acme.example.com' : ''}
           onChange={(v) => setF({ ...f, entityRef: v })}
@@ -101,10 +110,10 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
                 ? { verifiedEntity: { type: entityType, ref: entityRef } }
                 : {}),
             });
-          }, 'Provisioning accepted')
+          }, t('msg.provisioning_accepted'))
         }
       >
-        Provision
+        {t('platform.provision')}
       </button>
       {act.note}
     </Section>
@@ -122,6 +131,7 @@ const TARGETS = [
 ];
 
 function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
+  const { t } = useI18n();
   const l = useLoad(() => platform.tenant(id), [id]);
   const [target, setTarget] = useState('ACTIVE');
   const [reason, setReason] = useState('');
@@ -134,27 +144,27 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const act = useAction(l.reload);
   const [out, setOut] = useState<Json>();
   return (
-    <Section title={`Tenant ${id}`}>
-      <button onClick={onBack}>Back</button>
+    <Section title={t('platform.tenant_title', { id })}>
+      <button onClick={onBack}>{t('platform.back')}</button>
       <Status l={l} />
       {l.data ? <Table rows={[l.data]} /> : null}
-      <h3>Transition (API-058)</h3>
+      <h3>{t('platform.transition')}</h3>
       <label className="field">
-        <span>Target</span>
+        <span>{t('platform.target')}</span>
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
           {TARGETS.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
       </label>
-      <Field label="Reason" value={reason} onChange={setReason} />
+      <Field label={t('platform.reason')} value={reason} onChange={setReason} />
       <label>
         <input
           type="checkbox"
           checked={emergency}
           onChange={(e) => setEmergency(e.target.checked)}
         />{' '}
-        Emergency
+        {t('platform.emergency')}
       </label>
       <button
         disabled={act.busy || !l.data}
@@ -167,33 +177,38 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
               expectedStatusVersion: Number(l.data!.statusVersion),
             });
             setOut(r.data);
-          }, 'Request submitted')
+          }, t('msg.request_submitted'))
         }
       >
-        Request transition
+        {t('platform.request_transition')}
       </button>
       {out ? <pre>{JSON.stringify(out, null, 2)}</pre> : null}
-      <h3>Module entitlement (API-061)</h3>
-      <Field label="Module code" value={module} onChange={setModule} />
-      <Select label="Source" value={source} options={ENTITLEMENT_SOURCES} onChange={setSource} />
+      <h3>{t('platform.module_entitlement')}</h3>
+      <Field label={t('platform.module_code')} value={module} onChange={setModule} />
+      <Select
+        label={t('platform.source')}
+        value={source}
+        options={ENTITLEMENT_SOURCES}
+        onChange={setSource}
+      />
       <label>
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />{' '}
-        Enabled
+        {t('platform.enabled')}
       </label>
       <button
         disabled={act.busy || !module}
         onClick={() => void act.run(() => platform.setEntitlement(id, module, { enabled, source }))}
       >
-        Save entitlement
+        {t('platform.save_entitlement')}
       </button>
-      <h3>Quota limit (API-062)</h3>
-      <Field label="Quota code" value={quota} onChange={setQuota} />
-      <Field label="Limit (decimal string)" value={limit} onChange={setLimit} />
+      <h3>{t('platform.quota_limit')}</h3>
+      <Field label={t('platform.quota_code')} value={quota} onChange={setQuota} />
+      <Field label={t('platform.limit_decimal_string')} value={limit} onChange={setLimit} />
       <button
         disabled={act.busy || !quota}
         onClick={() => void act.run(() => platform.setQuota(id, quota, limit))}
       >
-        Save quota
+        {t('platform.save_quota')}
       </button>
       {act.note}
     </Section>
@@ -201,14 +216,15 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
 }
 
 function Approvals() {
+  const { t } = useI18n();
   const [status, setStatus] = useState('PENDING');
   const l = useLoad(() => platform.approvals({ status }), [status]);
   const [comment, setComment] = useState('');
   const act = useAction(l.reload);
   return (
-    <Section title="Approvals">
-      <Field label="Status" value={status} onChange={setStatus} />
-      <Field label="Decision comment" value={comment} onChange={setComment} />
+    <Section title={t('platform.approvals')}>
+      <Field label={t('common.status')} value={status} onChange={setStatus} />
+      <Field label={t('platform.decision_comment')} value={comment} onChange={setComment} />
       <Status l={l} />
       {l.data ? (
         <Table
@@ -241,6 +257,7 @@ function Approvals() {
 }
 
 function Flags() {
+  const { t } = useI18n();
   const l = useLoad(() => platform.flags(), []);
   const [v, setV] = useState<Record<string, string>>({});
   const [ov, setOv] = useState({ key: '', scope: '', ref: '', value: '' });
@@ -248,11 +265,11 @@ function Flags() {
   const typed = (f: FlagDto, raw: string): boolean | string | number =>
     f.valueType === 'BOOLEAN' || f.valueType === 'boolean'
       ? raw === 'true'
-      : f.valueType === 'NUMBER' || f.valueType === 'number'
+      : f.valueType === 'INTEGER' || f.valueType === 'NUMBER' || f.valueType === 'number'
         ? Number(raw)
         : raw;
   return (
-    <Section title="Feature flags">
+    <Section title={t('platform.feature_flags')}>
       <Status l={l} />
       {l.data ? (
         <Table
@@ -264,7 +281,7 @@ function Flags() {
               <>
                 <input
                   value={v[f.key] ?? ''}
-                  placeholder="new default"
+                  placeholder={t('platform.new_default')}
                   onChange={(e) => setV({ ...v, [f.key]: e.target.value })}
                 />
                 <button
@@ -273,29 +290,58 @@ function Flags() {
                     void act.run(() => platform.setFlagDefault(f.key, typed(f, v[f.key] ?? '')))
                   }
                 >
-                  Set default
+                  {t('platform.set_default')}
                 </button>
               </>
             );
           }}
         />
       ) : null}
-      <h3>Override (API-063)</h3>
-      <Field label="Flag key" value={ov.key} onChange={(x) => setOv({ ...ov, key: x })} />
-      <Field label="Scope" value={ov.scope} onChange={(x) => setOv({ ...ov, scope: x })} />
-      <Field label="Scope ref" value={ov.ref} onChange={(x) => setOv({ ...ov, ref: x })} />
-      <Field label="Value" value={ov.value} onChange={(x) => setOv({ ...ov, value: x })} />
+      <h3>{t('platform.override')}</h3>
+      <Select
+        label={t('platform.flag_key')}
+        value={ov.key}
+        options={['', ...(l.data?.items.map((i) => i.key) ?? [])]}
+        onChange={(x) => setOv({ ...ov, key: x })}
+      />
+      <Select
+        label={t('platform.scope')}
+        value={ov.scope}
+        options={['', ...FLAG_SCOPES]}
+        onChange={(x) => setOv({ ...ov, scope: x, ref: x === 'GLOBAL' ? '*' : '' })}
+      />
+      {ov.scope === 'PLAN_TIER' ? (
+        <Select
+          label={t('platform.plan_tier')}
+          value={ov.ref}
+          options={['', 'FREE', 'STANDARD', 'ENTERPRISE']}
+          onChange={(x) => setOv({ ...ov, ref: x })}
+        />
+      ) : ov.scope === 'TENANT' ? (
+        <Field
+          label={t('platform.tenant_id')}
+          value={ov.ref}
+          placeholder={t('platform.lowercase_tenant_uuid')}
+          onChange={(x) => setOv({ ...ov, ref: x })}
+        />
+      ) : null}
+      <Field
+        label={t('platform.value')}
+        value={ov.value}
+        onChange={(x) => setOv({ ...ov, value: x })}
+      />
       <button
-        disabled={act.busy || !ov.key}
+        disabled={act.busy || !ov.key || !ov.scope || !ov.ref}
         onClick={() => {
           const f = l.data?.items.find((i) => i.key === ov.key);
           if (f)
-            void act.run(() =>
-              platform.setFlagOverride(ov.key, ov.scope, ov.ref, typed(f, ov.value)),
+            void act.run(
+              () => platform.setFlagOverride(ov.key, ov.scope, ov.ref, typed(f, ov.value)),
+              t('msg.override_saved'),
             );
         }}
       >
-        Save override
+        {t('common.save_override')}
       </button>
       {act.note}
     </Section>
@@ -303,6 +349,7 @@ function Flags() {
 }
 
 function Audit() {
+  const { t } = useI18n();
   const [q, setQ] = useState({ tenantId: '', action: '', from: '', to: '' });
   const [applied, setApplied] = useState(q);
   const [cursor, setCursor] = useState<string>();
@@ -318,18 +365,36 @@ function Audit() {
     [applied, cursor],
   );
   return (
-    <Section title="Platform audit">
-      <Field label="Tenant id" value={q.tenantId} onChange={(v) => setQ({ ...q, tenantId: v })} />
-      <Field label="Action" value={q.action} onChange={(v) => setQ({ ...q, action: v })} />
-      <Field label="From" type="date" value={q.from} onChange={(v) => setQ({ ...q, from: v })} />
-      <Field label="To" type="date" value={q.to} onChange={(v) => setQ({ ...q, to: v })} />
+    <Section title={t('platform.platform_audit')}>
+      <Field
+        label={t('platform.tenant_id')}
+        value={q.tenantId}
+        onChange={(v) => setQ({ ...q, tenantId: v })}
+      />
+      <Field
+        label={t('platform.action')}
+        value={q.action}
+        onChange={(v) => setQ({ ...q, action: v })}
+      />
+      <Field
+        label={t('common.from')}
+        type="date"
+        value={q.from}
+        onChange={(v) => setQ({ ...q, from: v })}
+      />
+      <Field
+        label={t('common.to')}
+        type="date"
+        value={q.to}
+        onChange={(v) => setQ({ ...q, to: v })}
+      />
       <button
         onClick={() => {
           setCursor(undefined);
           setApplied(q);
         }}
       >
-        Search
+        {t('common.search')}
       </button>
       <Status l={l} />
       {l.data ? (

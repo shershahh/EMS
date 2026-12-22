@@ -5,8 +5,10 @@ import { useState } from 'react';
 
 import { identityAdmin, type Json } from '../api/client.js';
 import { Field, Section, Table, useAction } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 export function IdentityAdmin() {
+  const { t } = useI18n();
   const [sso, setSso] = useState({
     samlMetadataUrl: '',
     samlMetadataXml: '',
@@ -25,14 +27,14 @@ export function IdentityAdmin() {
 
   return (
     <>
-      <Section title="SSO / MFA policy (API-013)">
+      <Section title={t('identityadmin.sso_mfa_policy')}>
         <Field
-          label="samlMetadataUrl (https)"
+          label={t('identityadmin.samlmetadataurl_https')}
           value={sso.samlMetadataUrl}
           onChange={(v) => setSso({ ...sso, samlMetadataUrl: v })}
         />
         <label className="field">
-          <span>samlMetadataXml (alternative to URL)</span>
+          <span>{t('identityadmin.samlmetadataxml_alternative_to_url')}</span>
           <textarea
             rows={5}
             value={sso.samlMetadataXml}
@@ -56,7 +58,7 @@ export function IdentityAdmin() {
           mfaRequired
         </label>
         <Field
-          label="If-Match version (blank for the first save; filled after each save)"
+          label={t('identityadmin.if_match_version_blank')}
           value={ssoVersion}
           onChange={setSsoVersion}
         />
@@ -78,20 +80,24 @@ export function IdentityAdmin() {
                 const ver = (res.data as { version?: unknown }).version;
                 if (typeof ver === 'number') setSsoVersion(String(ver));
                 setSsoOut(res.data);
-              }, 'SSO configuration saved')
+              }, t('msg.sso_configuration_saved'))
             }
           >
-            Save
+            {t('identityadmin.save')}
           </button>
         </p>
         {a1.note}
         {ssoOut ? <Table rows={[ssoOut]} /> : null}
       </Section>
 
-      <Section title="SCIM tokens (API-012)">
-        <Field label="name" value={tok.name} onChange={(v) => setTok({ ...tok, name: v })} />
+      <Section title={t('identityadmin.scim_tokens')}>
         <Field
-          label="expiresAt (optional, max 1 year)"
+          label={t('identityadmin.name')}
+          value={tok.name}
+          onChange={(v) => setTok({ ...tok, name: v })}
+        />
+        <Field
+          label={t('identityadmin.expiresat_optional_max_1')}
           type="datetime-local"
           value={tok.expiresAt}
           onChange={(v) => setTok({ ...tok, expiresAt: v })}
@@ -105,29 +111,32 @@ export function IdentityAdmin() {
                 ...(tok.expiresAt ? { expiresAt: new Date(tok.expiresAt).toISOString() } : {}),
               });
               setIssued(res.data);
-            }, 'Token issued')
+            }, t('msg.token_issued'))
           }
         >
-          Issue token
+          {t('identityadmin.issue_token')}
         </button>
         {issued ? (
           <div>
             <p className="ok">
-              Copy the secret now; it is shown only once. id {issued.id}, prefix {issued.prefix}
+              {t('identityadmin.secret_once', { id: issued.id, prefix: issued.prefix })}
             </p>
             <pre>{issued.secret}</pre>
-            <button onClick={() => setIssued(undefined)}>Dismiss</button>
+            <button onClick={() => setIssued(undefined)}>{t('identityadmin.dismiss')}</button>
           </div>
         ) : null}
-        <h3>Revoke token</h3>
-        <Field label="Token id" value={revokeId} onChange={setRevokeId} />
+        <h3>{t('identityadmin.revoke_token')}</h3>
+        <Field label={t('identityadmin.token_id')} value={revokeId} onChange={setRevokeId} />
         <button
           disabled={a2.busy || !revokeId}
           onClick={() =>
-            void a2.run(() => identityAdmin.revokeScimToken(revokeId.trim()), 'Token revoked')
+            void a2.run(
+              () => identityAdmin.revokeScimToken(revokeId.trim()),
+              t('msg.token_revoked'),
+            )
           }
         >
-          Revoke
+          {t('identityadmin.revoke')}
         </button>
         {a2.note}
       </Section>

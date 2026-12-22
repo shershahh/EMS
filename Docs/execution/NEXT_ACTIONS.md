@@ -2,6 +2,9 @@
 
 ## Next exact action
 
+AUTHORITATIVE (2026-12-22, CKPT-R0-FUNC-COMPLETE-1): R0 is functionally complete and locally verified in dev mode; pushed to r0-consolidated-release. Next: confirm CI is green on the pushed head, then the owner decides whether to authorize R1 engineering (R0 release gate formally not passed: staging, soak, real AWS/IdP are backlog). R1 not started.
+
+(Superseded by CKPT-R0-FUNC-COMPLETE-1:)
 AUTHORITATIVE (2026-12-22, CKPT-R0-UI-1): UI flows tested against the real local stack, 9 UI defects + 2 dev-bootstrap defects fixed, console restyled, all local gates green, committed locally (not pushed). Next: owner decides on push; then verify CI on the pushed head; owner/external items (BACKLOG-R4-AWS-01, BACKLOG-IDP-VENDOR-01, BACKLOG-R4-SOAK-01, VAPID keys, flag seeding, legal-entity API gap). R1 not started (needs explicit owner go).
 
 (Superseded by CKPT-R0-UI-1:)

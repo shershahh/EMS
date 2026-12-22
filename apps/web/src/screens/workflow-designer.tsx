@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { workflow, workflowAdmin, type Json, type WorkflowVersionDto } from '../api/client.js';
 import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
+import { currentLocale, translate, useI18n } from '../i18n/index.js';
 
 const STARTER_GRAPH = {
   schemaVersion: 1,
@@ -31,7 +32,7 @@ function parseJson(label: string, text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    throw new Error(`${label} is not valid JSON`);
+    throw new Error(translate(currentLocale(), 'common.invalid_json', { label }));
   }
 }
 
@@ -43,6 +44,7 @@ const DEF_HINTS = {
 };
 
 export function WorkflowDesigner() {
+  const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
   const act = useAction(l.reload);
@@ -68,18 +70,18 @@ export function WorkflowDesigner() {
     if (v.validationReport) setReport(v.validationReport);
   };
   const needVersion = (): string => {
-    if (!versionId) throw new Error('Enter or create a version id first');
+    if (!versionId) throw new Error(t('msg.enter_or_create_a_version_id_first'));
     return versionId;
   };
   const needEtag = (): number => {
     const n = Number(etagVersion);
-    if (!Number.isInteger(n) || n < 1) throw new Error('If-Match version is required');
+    if (!Number.isInteger(n) || n < 1) throw new Error(t('msg.if_match_version_is_required'));
     return n;
   };
 
   return (
     <>
-      <Section title="Workflow definitions (API-033, API-034)">
+      <Section title={t('workflowdesigner.workflow_definitions')}>
         <Status l={l} />
         {l.data ? (
           <>
@@ -102,17 +104,17 @@ export function WorkflowDesigner() {
                       const res = await workflowAdmin.createDraft(String(r['id']));
                       adopt(res.data);
                       l.reload();
-                    }, 'Draft created')
+                    }, t('msg.draft_created'))
                   }
                 >
-                  New draft
+                  {t('workflowdesigner.new_draft')}
                 </button>
               )}
             />
             <Pager cursor={cursor} next={l.data.nextCursor} onCursor={setCursor} />
           </>
         ) : null}
-        <h3>Create definition</h3>
+        <h3>{t('workflowdesigner.create_definition')}</h3>
         {(['key', 'name', 'subjectType'] as const).map((k) => (
           <Field
             key={k}
@@ -124,22 +126,27 @@ export function WorkflowDesigner() {
         ))}
         <button
           disabled={act.busy}
-          onClick={() => void act.run(() => workflowAdmin.createDefinition(def), 'Created')}
+          onClick={() => void act.run(() => workflowAdmin.createDefinition(def), t('msg.created'))}
         >
-          Create
+          {t('common.create')}
         </button>
         {act.note}
       </Section>
 
-      <Section title="Draft editor (API-035..038)">
-        <Field label="Version id" value={versionId} onChange={setVersionId} />
+      <Section title={t('workflowdesigner.draft_editor_api_035')}>
+        <Field label={t('workflowdesigner.version_id')} value={versionId} onChange={setVersionId} />
         <Field
-          label="If-Match version (from last response)"
+          label={t('workflowdesigner.if_match_version_from')}
           value={etagVersion}
           onChange={setEtagVersion}
         />
         {status ? <p className="muted">{status}</p> : null}
-        <textarea rows={18} value={graph} onChange={(e) => setGraph(e.target.value)} />
+        <textarea
+          aria-label={t('workflowdesigner.graph_json')}
+          rows={18}
+          value={graph}
+          onChange={(e) => setGraph(e.target.value)}
+        />
         <p>
           <button
             disabled={ed.busy}
@@ -150,20 +157,20 @@ export function WorkflowDesigner() {
                   parseJson('Graph', graph),
                 );
                 adopt(res.data);
-              }, 'Graph saved')
+              }, t('msg.graph_saved'))
             }
           >
-            Save graph
+            {t('workflowdesigner.save_graph')}
           </button>{' '}
           <button
             disabled={ed.busy}
             onClick={() =>
               void ed.run(async () => {
                 setReport((await workflowAdmin.validate(needVersion())).data);
-              }, 'Validated')
+              }, t('msg.validated'))
             }
           >
-            Validate
+            {t('workflowdesigner.validate')}
           </button>{' '}
           <button
             disabled={ed.busy}
@@ -171,10 +178,10 @@ export function WorkflowDesigner() {
               void ed.run(async () => {
                 adopt((await workflowAdmin.publish(needVersion(), needEtag())).data);
                 l.reload();
-              }, 'Published')
+              }, t('msg.published'))
             }
           >
-            Publish
+            {t('common.publish')}
           </button>{' '}
           <button
             disabled={ed.busy}
@@ -182,22 +189,22 @@ export function WorkflowDesigner() {
               void ed.run(async () => {
                 adopt((await workflowAdmin.retire(needVersion(), needEtag())).data);
                 l.reload();
-              }, 'Retired')
+              }, t('msg.retired'))
             }
           >
-            Retire
+            {t('workflowdesigner.retire')}
           </button>
         </p>
         {ed.note}
         {report !== undefined ? (
           <>
-            <h3>Validation report</h3>
+            <h3>{t('workflowdesigner.validation_report')}</h3>
             <pre>{JSON.stringify(report, null, 2)}</pre>
           </>
         ) : null}
-        <h3>Simulate (dry run, no writes)</h3>
+        <h3>{t('workflowdesigner.simulate_dry_run_no')}</h3>
         <label className="field">
-          <span>context (JSON object)</span>
+          <span>{t('workflowdesigner.context_json_object')}</span>
           <textarea rows={4} value={simCtx} onChange={(e) => setSimCtx(e.target.value)} />
         </label>
         <label className="field">
@@ -218,10 +225,10 @@ export function WorkflowDesigner() {
               const decisions = parseJson('Decisions', simDecisions) as SimDecision[];
               const res = await workflowAdmin.simulate(needVersion(), { context, decisions });
               setSimOut(res.data);
-            }, 'Simulated')
+            }, t('msg.simulated'))
           }
         >
-          Simulate
+          {t('workflowdesigner.simulate')}
         </button>
         {simOut !== undefined ? <pre>{JSON.stringify(simOut, null, 2)}</pre> : null}
       </Section>

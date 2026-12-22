@@ -290,6 +290,22 @@ export const org = {
     request<Page<Json>>('/api/v1/org/legal-entities', { query: q }),
   units: (q: Q<'kind' | 'legalEntityId' | 'asOf' | 'cursor'> = {}) =>
     request<Page<Json>>('/api/v1/org/units', { query: q }),
+  createLegalEntity: (b: Json) =>
+    request<Json>('/api/v1/org/legal-entities', { method: 'POST', body: b }),
+  locations: (q: Q<'legalEntityId' | 'cursor'> = {}) =>
+    request<Page<Json>>('/api/v1/org/locations', { query: q }),
+  createLocation: (b: Json) => request<Json>('/api/v1/org/locations', { method: 'POST', body: b }),
+  costCentres: (q: Q<'legalEntityId' | 'cursor'> = {}) =>
+    request<Page<Json>>('/api/v1/org/cost-centres', { query: q }),
+  createCostCentre: (b: Json) =>
+    request<Json>('/api/v1/org/cost-centres', { method: 'POST', body: b }),
+  patchCostCentre: (id: string, version: number, b: Json) =>
+    request<Json>(`/api/v1/org/cost-centres/${id}`, {
+      method: 'PATCH',
+      body: b,
+      ifMatch: version,
+      idempotent: true,
+    }),
   createUnit: (b: {
     legalEntityId: string;
     kind: string;
@@ -450,6 +466,16 @@ export interface TemplateDto {
 }
 export const notificationAdmin = {
   list: () => request<{ items: TemplateDto[] }>('/api/v1/notifications/templates'),
+  putChannel: (
+    b: { channel: string; enabled: boolean; senderName?: string; replyTo?: string },
+    version?: number,
+  ) =>
+    request<Json>('/api/v1/notifications/channel-config', {
+      method: 'PUT',
+      body: b,
+      idempotent: true,
+      ...(version === undefined ? {} : { ifMatch: version }),
+    }),
   putOverride: (
     t: { key: string; channel: string; locale: string },
     b: { subject?: string | null; body: string },
@@ -598,3 +624,51 @@ export interface DlqItemDto {
   ageSeconds: number;
   replayCount: number;
 }
+
+// ---- audit (API-045 search, API-046 chain verification) ----
+export interface VerificationDto {
+  id: string;
+  status: string;
+  fromSeq: number;
+  toSeq: number;
+  rowsChecked: number;
+  firstBadSeq?: number;
+  headHash?: string;
+  error?: string;
+  createdAt: string;
+}
+export const audit = {
+  events: (q: Q<'resourceType' | 'resourceId' | 'actorId' | 'from' | 'to' | 'cursor' | 'limit'>) =>
+    request<Page<Json>>('/api/v1/audit/events', { query: q }),
+  verify: (b: { fromSeq: number; toSeq: number }) =>
+    request<{ id: string }>('/api/v1/audit/verifications', { method: 'POST', body: b }),
+  verification: (id: string) => request<VerificationDto>(`/api/v1/audit/verifications/${id}`),
+};
+
+// ---- config namespaces (API-030 resolve, API-031 set) ----
+export const configValues = {
+  resolve: (namespace: string, q: Q<'scopeType' | 'scopeId' | 'asOf'> = {}) =>
+    request<{ namespace: string; values: Record<string, { value: unknown; source: string }> }>(
+      `/api/v1/config/${encodeURIComponent(namespace)}`,
+      { query: q },
+    ),
+  set: (
+    namespace: string,
+    key: string,
+    b: { scopeType: string; scopeId?: string; value: unknown; effectiveFrom: string },
+    version?: number,
+  ) =>
+    request<Json>(`/api/v1/config/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: b,
+      idempotent: true,
+      ...(version !== undefined ? { ifMatch: version } : {}),
+    }),
+};
+
+// ---- notifications admin (API-043 channel config, API-044 delivery log) ----
+export const notificationLog = {
+  list: (q: Q<'channel' | 'status' | 'cursor' | 'limit'>) =>
+    request<Page<Json>>('/api/v1/notifications', { query: q }),
+  channelConfig: () => request<Json>('/api/v1/notifications/channel-config'),
+};

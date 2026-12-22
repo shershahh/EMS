@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { auth, refreshSession, setToken, type MeDto, request } from './api/client.js';
+import { currentLocale, translate } from './i18n/index.js';
 import { errText } from './ui.js';
 
 const VERIFIER_KEY = 'ems.pkce.verifier';
@@ -71,7 +72,8 @@ async function bootstrapSession(): Promise<MeDto | null> {
     sessionStorage.removeItem(VERIFIER_KEY);
     sessionStorage.removeItem(STATE_KEY);
     window.history.replaceState(null, '', window.location.pathname + window.location.hash);
-    if (!verifier || q.get('state') !== state) throw new Error('Login state mismatch');
+    if (!verifier || q.get('state') !== state)
+      throw new Error(translate(currentLocale(), 'auth.stateMismatch'));
     const r = await auth.createSession({
       code,
       codeVerifier: verifier,

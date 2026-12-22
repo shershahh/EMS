@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ApiError, type Resp } from './api/client.js';
+import { useI18n } from './i18n/index.js';
 
 export function errText(e: unknown): string {
   if (e instanceof ApiError) {
@@ -50,11 +51,12 @@ export function useLoad<T>(loader: () => Promise<Resp<T>>, deps: unknown[]): Loa
 }
 
 export function Status<T>({ l }: { l: Loaded<T> }) {
+  const { t } = useI18n();
   if (l.loading)
     return (
       <p className="loading" role="status">
         <span className="spinner" aria-hidden="true" />
-        Loading
+        {t('app.loading')}
       </p>
     );
   if (l.error)
@@ -102,15 +104,16 @@ export function Table({
   columns?: string[];
   actions?: (row: Record<string, unknown>) => ReactNode;
 }) {
-  if (rows.length === 0) return <p className="empty">Nothing here yet.</p>;
+  const { t, tx } = useI18n();
+  if (rows.length === 0) return <p className="empty">{t('common.empty')}</p>;
   const cols = columns ?? Object.keys(rows[0]!).slice(0, 8);
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" tabIndex={0} aria-label={t('common.table')}>
       <table>
         <thead>
           <tr>
             {cols.map((c) => (
-              <th key={c}>{c}</th>
+              <th key={c}>{tx('col', c)}</th>
             ))}
             {actions ? <th /> : null}
           </tr>
@@ -121,7 +124,9 @@ export function Table({
               {cols.map((c) => (
                 <td key={c} title={cell(r[c])}>
                   {/status/i.test(c) && typeof r[c] === 'string' ? (
-                    <span className={`badge ${tone(String(r[c]))}`}>{String(r[c])}</span>
+                    <span className={`badge ${tone(String(r[c]))}`}>
+                      {tx('status', String(r[c]))}
+                    </span>
                   ) : (
                     cell(r[c])
                   )}
@@ -137,10 +142,11 @@ export function Table({
 }
 
 export function useAction(after?: () => void) {
+  const { t } = useI18n();
   const [msg, setMsg] = useState<string>();
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<unknown>, ok = 'Done'): Promise<void> => {
+  const run = async (fn: () => Promise<unknown>, ok = t('common.done')): Promise<void> => {
     setBusy(true);
     setErr(undefined);
     setMsg(undefined);
@@ -202,19 +208,23 @@ export function Select({
   value,
   onChange,
   options,
+  optionPrefix,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: readonly string[];
+  /** Translate option values through catalog keys `<prefix>.<value>` (raw value when no key exists). */
+  optionPrefix?: string;
 }) {
+  const { t, tx } = useI18n();
   return (
     <label className="field">
       <span>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o || 'None'}
+            {o === '' ? t('common.none') : optionPrefix ? tx(optionPrefix, o) : o}
           </option>
         ))}
       </select>
@@ -231,13 +241,14 @@ export function Pager({
   next: string | null | undefined;
   onCursor: (c: string | undefined) => void;
 }) {
+  const { t } = useI18n();
   return (
     <p className="pager">
       <button disabled={!cursor} onClick={() => onCursor(undefined)}>
-        First page
+        {t('common.firstPage')}
       </button>
       <button disabled={!next} onClick={() => onCursor(next ?? undefined)}>
-        Next page
+        {t('common.nextPage')}
       </button>
     </p>
   );

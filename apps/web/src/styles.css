@@ -12,7 +12,7 @@
   --line: #dde2ea;
   --ink: #18202c;
   --ink-2: #4a5568;
-  --ink-3: #6b7587;
+  --ink-3: #596377;
 
   --side: #151c2b;
   --side-ink: #aeb8cc;
@@ -321,8 +321,10 @@ tbody tr:hover {
   background: var(--surface-2);
 }
 td.actions {
-  text-align: right;
   width: 1%;
+  max-width: none;
+  overflow: visible;
+  text-align: right;
 }
 
 .badge {
@@ -556,4 +558,38 @@ pre {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.banner {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border-radius: var(--r-control);
+  font-weight: 600;
+}
+.lang {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.sidebar .lang select {
+  color: var(--side-ink-hi);
+  background: var(--side-line);
+  border-color: var(--side-line);
+}
+
+/* WCAG 2.2 target size (2.5.8): checklist checkboxes get a 24px hit area. */
+.check {
+  min-height: 24px;
+}
+.check input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }

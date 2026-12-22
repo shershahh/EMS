@@ -137,13 +137,6 @@ try {
      ON CONFLICT (id) DO UPDATE SET endpoint = EXCLUDED.endpoint, bucket_map = EXCLUDED.bucket_map`,
     [LOCALSTACK, REGION, JSON.stringify(BUCKETS)],
   );
-  // DEV ONLY: the flag registry is empty in a fresh database (production seeding is an open owner decision), and
-  // the SCIM-token API (API-012) looks up this code-defined flag, so register it for local runs.
-  await control.query(
-    `INSERT INTO control.feature_flags (key, description, value_type, default_value, owner_module)
-     VALUES ('identity.enterprise_sso','Enterprise SSO / SCIM provisioning (dev default: on)','BOOLEAN','true'::jsonb,'identity')
-     ON CONFLICT (key) DO NOTHING`,
-  );
   const operators = [
     [OWNER_SUB, OWNER_EMAIL],
     [APPROVER_SUB, APPROVER_EMAIL],

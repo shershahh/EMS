@@ -1,7 +1,6 @@
 // Feature-flag registry in code (R0 LLD §6.5 row "Feature flags", D-07 / CONF-IMPL-R0-23).
 // The registry is the L0 source of truth for operational flags; `syncFlagRegistry` copies it into
-// `control.feature_flags` at worker start / deploy. The R0 LLD names no flag, so the registry ships
-// empty; modules add entries here when their LLD defines a flag.
+// `control.feature_flags` at worker start / deploy. Modules add entries here when their LLD defines a flag.
 import { FLAG_KEY, valueMatchesType, type FlagValue, type FlagValueType } from './feature-flag.js';
 
 export interface FlagRegistration {
@@ -15,7 +14,18 @@ export interface FlagRegistration {
   readonly expiresAt?: string | null;
 }
 
-export const FLAG_REGISTRY: readonly FlagRegistration[] = [];
+export const FLAG_REGISTRY: readonly FlagRegistration[] = [
+  {
+    // LLD §5.4.2 / API-009 / API-012 / API-013 / §12 SCIM row / §11 L1 row: the tenant flag that gates SAML, SCIM
+    // protocol calls and SCIM token issuance. Default off (fail closed): the L1 row shows it turned on per plan
+    // tier or tenant through `feature_flag_overrides`, i.e. an explicit operator action in the console.
+    key: 'identity.enterprise_sso',
+    description: 'Enterprise SSO (SAML) and SCIM provisioning for the tenant',
+    valueType: 'BOOLEAN',
+    defaultValue: false,
+    ownerModule: 'identity',
+  },
+];
 
 /** Returns a list of problems with `registry` (empty = valid). */
 export function validateFlagRegistry(registry: readonly FlagRegistration[]): string[] {

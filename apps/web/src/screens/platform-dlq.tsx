@@ -4,8 +4,10 @@ import { useState } from 'react';
 
 import { ApiError, platform, type DlqItemDto } from '../api/client.js';
 import { Field, Pager, Section, Status, useAction, useLoad } from '../ui.js';
+import { useI18n } from '../i18n/index.js';
 
 function Replay({ item, onDone }: { item: DlqItemDto; onDone: () => void }) {
+  const { t } = useI18n();
   const [reason, setReason] = useState('');
   const [needForce, setNeedForce] = useState(false);
   const [force, setForce] = useState(false);
@@ -13,11 +15,11 @@ function Replay({ item, onDone }: { item: DlqItemDto; onDone: () => void }) {
   const valid = reason.trim().length >= 1 && reason.trim().length <= 500;
   return (
     <div>
-      <Field label="Reason (1-500)" value={reason} onChange={setReason} />
+      <Field label={t('platformdlq.reason_1_500')} value={reason} onChange={setReason} />
       {needForce ? (
         <label>
           <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />{' '}
-          Force (job older than 25 days)
+          {t('platformdlq.force')}
         </label>
       ) : null}{' '}
       <button
@@ -33,10 +35,10 @@ function Replay({ item, onDone }: { item: DlqItemDto; onDone: () => void }) {
               if (e instanceof ApiError && e.status === 422) setNeedForce(true);
               throw e;
             }
-          }, 'Replay accepted')
+          }, t('msg.replay_accepted'))
         }
       >
-        Replay
+        {t('platformdlq.replay')}
       </button>
       {act.note}
     </div>
@@ -44,6 +46,7 @@ function Replay({ item, onDone }: { item: DlqItemDto; onDone: () => void }) {
 }
 
 export function Dlq() {
+  const { t } = useI18n();
   const [queue, setQueue] = useState('');
   const [cursor, setCursor] = useState<string>();
   const [open, setOpen] = useState<string>();
@@ -53,9 +56,9 @@ export function Dlq() {
   );
   const items = l.data?.items ?? [];
   return (
-    <Section title="Dead-letter queue (API-067, API-068)">
+    <Section title={t('platformdlq.dead_letter_queue')}>
       <Field
-        label="Queue filter"
+        label={t('platformdlq.queue_filter')}
         value={queue}
         onChange={(v) => {
           setQueue(v);
@@ -65,18 +68,18 @@ export function Dlq() {
       <Status l={l} />
       {l.data ? (
         items.length === 0 ? (
-          <p className="muted">No dead-lettered jobs.</p>
+          <p className="muted">{t('platformdlq.no_dead_lettered_jobs')}</p>
         ) : (
           <>
             <table>
               <thead>
                 <tr>
-                  <th>queue</th>
-                  <th>jobName</th>
-                  <th>tenantId</th>
-                  <th>errorClass</th>
-                  <th>ageSeconds</th>
-                  <th>replayCount</th>
+                  <th>{t('platformdlq.queue')}</th>
+                  <th>{t('platformdlq.jobname')}</th>
+                  <th>{t('platformdlq.tenantid')}</th>
+                  <th>{t('platformdlq.errorclass')}</th>
+                  <th>{t('platformdlq.ageseconds')}</th>
+                  <th>{t('platformdlq.replaycount')}</th>
                   <th />
                 </tr>
               </thead>
@@ -95,7 +98,7 @@ export function Dlq() {
                         {open === k ? (
                           <Replay item={it} onDone={l.reload} />
                         ) : (
-                          <button onClick={() => setOpen(k)}>Replay...</button>
+                          <button onClick={() => setOpen(k)}>{t('platformdlq.replay_')}</button>
                         )}
                       </td>
                     </tr>
