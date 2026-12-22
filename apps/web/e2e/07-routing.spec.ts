@@ -26,10 +26,10 @@ test('tenant console uses /admin paths, history back works, legacy hash links re
   await expect(async () => {
     await page.goto('/#/t/identity');
     await expect(page).toHaveURL(/\/admin\/identity$/, { timeout: 5_000 });
+    await expect(
+      page.getByRole('navigation').getByRole('link', { name: 'SSO / SCIM' }),
+    ).toHaveAttribute('aria-current', 'page', { timeout: 5_000 });
   }).toPass({ intervals: [20_000], timeout: 100_000 });
-  await expect(
-    page.getByRole('navigation').getByRole('link', { name: 'SSO / SCIM' }),
-  ).toHaveAttribute('aria-current', 'page');
   await page.context().close();
 });
 

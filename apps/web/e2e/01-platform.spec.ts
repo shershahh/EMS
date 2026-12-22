@@ -28,7 +28,13 @@ test.afterAll(async () => page.context().close());
 
 test('token gate rejects use without console login and lists tenants after login', async () => {
   await expect(panel(page, 'Tenants')).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'demo' }).first()).toBeVisible();
+  // the list is paged (25) and earlier E2E runs add tenants, so assert on any tenant row rather than a fixed slug
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: /ACTIVE|PROVISIONED|SECURITY_LOCK/ })
+      .first(),
+  ).toBeVisible();
 });
 
 test('feature flags: override identity.enterprise_sso globally', async () => {
@@ -56,7 +62,7 @@ test('provision a tenant, saga completes, tenant appears', async () => {
   await expect
     .poll(
       async () => {
-        await refreshTenants(page);
+        await refreshTenants(page, slug);
         return page
           .getByRole('row')
           .filter({ hasText: slug })
@@ -121,7 +127,7 @@ test('two-person approval: owner requests SECURITY_LOCK, approver approves', asy
   await expect
     .poll(
       async () => {
-        await refreshTenants(page);
+        await refreshTenants(page, slug);
         return page
           .getByRole('row')
           .filter({ hasText: slug })

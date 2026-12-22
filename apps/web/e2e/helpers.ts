@@ -89,11 +89,20 @@ export const settled = (page: Page): Promise<void> =>
   expect(page.getByRole('status').filter({ hasText: /^(Loading|लोड हो रहा है)/ })).toHaveCount(0);
 
 /** Remounts the tenants list (leave and re-enter) and waits for its data; used to poll async saga results. */
-export async function refreshTenants(page: Page): Promise<void> {
+/** Re-opens the Tenants list; with `slug` it also pages forward (25 per page, repeated runs add tenants) until that row shows. */
+export async function refreshTenants(page: Page, slug?: string): Promise<void> {
   await nav(page, 'Approvals');
   await expect(panel(page, 'Approvals')).toBeVisible();
   await settled(page);
   await nav(page, 'Tenants');
   await expect(panel(page, 'Tenants')).toBeVisible();
   await settled(page);
+  if (!slug) return;
+  const next = panel(page, 'Tenants').getByRole('button', { name: 'Next page', exact: true });
+  for (let i = 0; i < 20; i++) {
+    if ((await page.getByRole('row').filter({ hasText: slug }).count()) > 0) return;
+    if (!(await next.isEnabled())) return;
+    await next.click();
+    await settled(page);
+  }
 }

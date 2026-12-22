@@ -4,6 +4,8 @@
 import { useState } from 'react';
 
 import { workflow, workflowAdmin, type Json, type WorkflowVersionDto } from '../api/client.js';
+import { Form, TextField, useZodForm } from '../forms/index.js';
+import { workflowDefinitionSchema } from '../forms/schemas.js';
 import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
 import { currentLocale, translate, useI18n } from '../i18n/index.js';
 
@@ -48,7 +50,7 @@ export function WorkflowDesigner() {
   const [cursor, setCursor] = useState<string>();
   const l = useLoad('workflow.definitions', () => workflow.definitions({ cursor }), [cursor]);
   const act = useAction(l.reload);
-  const [def, setDef] = useState({ key: '', name: '', subjectType: '' });
+  const form = useZodForm(workflowDefinitionSchema, { key: '', name: '', subjectType: '' });
 
   const [versionId, setVersionId] = useState('');
   const [etagVersion, setEtagVersion] = useState('');
@@ -115,21 +117,17 @@ export function WorkflowDesigner() {
           </>
         ) : null}
         <h3>{t('workflowdesigner.create_definition')}</h3>
-        {(['key', 'name', 'subjectType'] as const).map((k) => (
-          <Field
-            key={k}
-            label={k}
-            value={def[k]}
-            placeholder={DEF_HINTS[k]}
-            onChange={(v) => setDef({ ...def, [k]: v })}
-          />
-        ))}
-        <button
-          disabled={act.busy}
-          onClick={() => void act.run(() => workflowAdmin.createDefinition(def), t('msg.created'))}
+        <Form
+          form={form}
+          onValid={(def) => act.run(() => workflowAdmin.createDefinition(def), t('msg.created'))}
         >
-          {t('common.create')}
-        </button>
+          {(['key', 'name', 'subjectType'] as const).map((k) => (
+            <TextField key={k} form={form} name={k} label={k} placeholder={DEF_HINTS[k]} />
+          ))}
+          <button type="submit" disabled={act.busy}>
+            {t('common.create')}
+          </button>
+        </Form>
         {act.note}
       </Section>
 

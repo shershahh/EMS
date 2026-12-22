@@ -5,6 +5,8 @@ import { getToken, platform, setToken, type FlagDto, type Json } from '../api/cl
 import { Dlq } from './platform-dlq.js';
 import { KmsTelemetry } from './platform-kms.js';
 import { StorageProviders } from './platform-storage.js';
+import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
+import { provisionTenantSchema } from '../forms/schemas.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
 import { useI18n } from '../i18n/index.js';
 
@@ -45,7 +47,7 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
     status,
     cursor,
   ]);
-  const [f, setF] = useState({
+  const form = useZodForm(provisionTenantSchema, {
     slug: '',
     legalName: '',
     adminEmail: '',
@@ -53,6 +55,7 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
     entityType: '',
     entityRef: '',
   });
+  const entityType = form.watch('entityType');
   const act = useAction(l.reload);
   return (
     <Section title={t('platform.tenants')}>
@@ -71,53 +74,45 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
         </>
       ) : null}
       <h3>{t('platform.provision_tenant')}</h3>
-      <Field label={t('platform.slug')} value={f.slug} onChange={(v) => setF({ ...f, slug: v })} />
-      <Field
-        label={t('common.legal_name')}
-        value={f.legalName}
-        onChange={(v) => setF({ ...f, legalName: v })}
-      />
-      <Field
-        label={t('platform.admin_email')}
-        value={f.adminEmail}
-        onChange={(v) => setF({ ...f, adminEmail: v })}
-      />
-      <Select
-        label={t('platform.plan_tier')}
-        value={f.planTier}
-        options={['FREE', 'STANDARD', 'ENTERPRISE']}
-        onChange={(v) => setF({ ...f, planTier: v })}
-      />
-      <Select
-        label={t('platform.verified_entity_type_needed')}
-        value={f.entityType}
-        options={['', 'DOMAIN', 'GSTIN', 'PAN']}
-        onChange={(v) => setF({ ...f, entityType: v })}
-      />
-      {f.entityType ? (
-        <Field
-          label={t('platform.verified_entity_reference')}
-          value={f.entityRef}
-          placeholder={f.entityType === 'DOMAIN' ? 'acme.example.com' : ''}
-          onChange={(v) => setF({ ...f, entityRef: v })}
-        />
-      ) : null}
-      <button
-        disabled={act.busy}
-        onClick={() =>
-          void act.run(() => {
-            const { entityType, entityRef, ...rest } = f;
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(() => {
+            const { entityType: type, entityRef: ref, ...rest } = f;
             return platform.createTenant({
               ...rest,
-              ...(entityType && entityRef
-                ? { verifiedEntity: { type: entityType, ref: entityRef } }
-                : {}),
+              ...(type && ref ? { verifiedEntity: { type, ref } } : {}),
             });
           }, t('msg.provisioning_accepted'))
         }
       >
-        {t('platform.provision')}
-      </button>
+        <TextField form={form} name="slug" label={t('platform.slug')} />
+        <TextField form={form} name="legalName" label={t('common.legal_name')} />
+        <TextField form={form} name="adminEmail" label={t('platform.admin_email')} />
+        <SelectField
+          form={form}
+          name="planTier"
+          label={t('platform.plan_tier')}
+          options={['FREE', 'STANDARD', 'ENTERPRISE']}
+        />
+        <SelectField
+          form={form}
+          name="entityType"
+          label={t('platform.verified_entity_type_needed')}
+          options={['', 'DOMAIN', 'GSTIN', 'PAN']}
+        />
+        {entityType ? (
+          <TextField
+            form={form}
+            name="entityRef"
+            label={t('platform.verified_entity_reference')}
+            placeholder={entityType === 'DOMAIN' ? 'acme.example.com' : ''}
+          />
+        ) : null}
+        <button type="submit" disabled={act.busy}>
+          {t('platform.provision')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

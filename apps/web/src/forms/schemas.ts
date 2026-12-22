@@ -40,3 +40,23 @@ export const costCentreSchema = z.object({
   name: required,
   effectiveFrom: date,
 });
+
+export const provisionTenantSchema = z
+  .object({
+    slug: required,
+    legalName: required,
+    adminEmail: email,
+    planTier: z.enum(['FREE', 'STANDARD', 'ENTERPRISE']),
+    entityType: z.enum(['', 'DOMAIN', 'GSTIN', 'PAN']),
+    entityRef: optional,
+  })
+  .superRefine((v, ctx) => {
+    if (v.entityType && !v.entityRef)
+      ctx.addIssue({ code: 'custom', path: ['entityRef'], message: 'form.required' });
+  });
+
+export const workflowDefinitionSchema = z.object({
+  key: required,
+  name: required,
+  subjectType: required,
+});
