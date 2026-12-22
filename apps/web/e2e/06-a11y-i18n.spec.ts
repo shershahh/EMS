@@ -51,3 +51,25 @@ test('Hindi catalog renders on the sign-in page and html lang follows the locale
   await expect(page.getByRole('button', { name: 'SSO से साइन इन करें' })).toBeVisible();
   await page.context().close();
 });
+
+test('theme switch: dark theme applies, is stored, and passes axe on every tenant page', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const page = await newPage(browser, 'en');
+  await tenantLogin(page);
+  const html = page.locator('html');
+  await expect(html).not.toHaveAttribute('data-theme', /.+/);
+  await page.getByLabel('Theme').selectOption('dark');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => window.localStorage.getItem('ems.theme'))).toBe('dark');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(
+    'rgb(255, 255, 255)',
+  );
+  expect(await scanAllPages(page, 'tenant/dark')).toEqual([]);
+  await page.getByLabel('Theme').selectOption('light');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByLabel('Theme').selectOption('system');
+  await expect(html).not.toHaveAttribute('data-theme', /.+/);
+  await page.context().close();
+});

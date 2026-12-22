@@ -1,17 +1,16 @@
 // i18n (R0 LLD §12 "i18n"): every UI string is a catalog key in EN and HI from day one. `hi.ts` is typed against
 // `en.ts`, so a missing Hindi key is a compile error; `test/i18n.test.ts` additionally checks placeholder parity
 // and that every `t('key')` used in src exists. Locale is UI state only (localStorage, not sensitive).
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 
 import { en, type MessageKey } from './en.js';
 import { hi } from './hi.js';
+import { LOCALES, readLocale, useShell, type Locale } from '../store.js';
 
-export type Locale = 'en' | 'hi';
-export const LOCALES: readonly Locale[] = ['en', 'hi'];
+export { LOCALES, type Locale };
 export type { MessageKey };
 
 const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, hi };
-const STORAGE_KEY = 'ems.locale';
 
 export type Params = Record<string, string | number>;
 
@@ -31,20 +30,8 @@ export function translateOr(locale: Locale, prefix: string, raw: string): string
   return k in CATALOGS[locale] ? CATALOGS[locale][k] : raw;
 }
 
-function initialLocale(): Locale {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'hi') return saved;
-  } catch {
-    /* storage unavailable */
-  }
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('hi')
-    ? 'hi'
-    : 'en';
-}
-
 /** Locale outside React (error text thrown from plain async code). */
-export const currentLocale = (): Locale => initialLocale();
+export const currentLocale = (): Locale => readLocale();
 
 interface I18n {
   locale: Locale;
@@ -63,25 +50,19 @@ const Ctx = createContext<I18n>({
 export const useI18n = (): I18n => useContext(Ctx);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const locale = useShell((st) => st.locale);
+  const setLocale = useShell((st) => st.setLocale);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   const value = useMemo<I18n>(
     () => ({
       locale,
-      setLocale: (l) => {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, l);
-        } catch {
-          /* storage unavailable */
-        }
-        setLocaleState(l);
-      },
+      setLocale,
       t: (k, p) => translate(locale, k, p),
       tx: (prefix, raw) => translateOr(locale, prefix, raw),
     }),
-    [locale],
+    [locale, setLocale],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

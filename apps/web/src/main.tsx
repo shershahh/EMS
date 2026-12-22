@@ -21,6 +21,7 @@ import { OrgUnitActions } from './screens/org-admin.js';
 import { OrgStructure } from './screens/org-structure.js';
 import { WorkflowDesigner } from './screens/workflow-designer.js';
 import { I18nProvider, LOCALES, useI18n, type Locale, type MessageKey } from './i18n/index.js';
+import { THEMES, useShell, type Theme } from './store.js';
 import { QueryProvider, QueryScope } from './query.js';
 import { errText } from './ui.js';
 import './styles.css';
@@ -115,6 +116,12 @@ function Scoped() {
 
 function App() {
   const { t, locale, setLocale } = useI18n();
+  const theme = useShell((st) => st.theme);
+  const setTheme = useShell((st) => st.setTheme);
+  useEffect(() => {
+    if (theme === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.dataset['theme'] = theme;
+  }, [theme]);
   const { me, ready, logout } = useAuth();
   const [area, page] = useRoute();
   if (!ready)
@@ -174,6 +181,16 @@ function App() {
               {LOCALES.map((l) => (
                 <option key={l} value={l}>
                   {LOCALE_NAMES[l]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="lang">
+            <span>{t('app.theme')}</span>
+            <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+              {THEMES.map((x) => (
+                <option key={x} value={x}>
+                  {t(`app.theme.${x}` as MessageKey)}
                 </option>
               ))}
             </select>
