@@ -188,6 +188,9 @@ describe('JSONLogic — operator whitelist', () => {
     const ok = pad(4096 - base);
     const over = pad(4096 - base + 1);
     expect(ok.length).toBe(4096);
+    // Warm the engine first: the 10 ms evaluation budget is real, and a cold JIT on a loaded CI runner would trip it.
+    for (let i = 0; i < 20; i++)
+      ev.evaluate({ language: 'JSONLOGIC', expression: ok, context: {} });
     expect(over.length).toBe(4097);
     expect(codeOf(() => ev.evaluate({ language: 'JSONLOGIC', expression: ok, context: {} }))).toBe(
       'NO_THROW',

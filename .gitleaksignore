@@ -6,3 +6,13 @@
 # and the frozen documents cannot be edited.
 bea3bd73f668638116f49f0262b92bdcd43e954e:Docs/master/EMS_LLD_R0_v1.0.md:generic-api-key:2278
 bea3bd73f668638116f49f0262b92bdcd43e954e:Docs/master/EMS_LLD_R1_v1.0.md:generic-api-key:3122
+
+# False positives in test fixtures (verified 2026-12-22): none is a credential.
+#  - platform-ops.int.test.ts: the literal Idempotency-Key header value 'key-12345678'.
+#  - web-push-adapter.test.ts / web-push-crypto.test.ts: base64 of the text "not-a-key" / "secret-not-a-key", and the
+#    public RFC 8291 Appendix A example auth secret.
+e0455cf88a4752366402363a1ee4c0c67fbcace8:apps/api/test/platform-ops.int.test.ts:generic-api-key:530
+e0455cf88a4752366402363a1ee4c0c67fbcace8:apps/api/test/platform-ops.int.test.ts:generic-api-key:553
+ae20959e392e356d30bfcdb560811619b40c2e06:packages/modules/notification/test/web-push-adapter.test.ts:generic-api-key:194
+ae20959e392e356d30bfcdb560811619b40c2e06:packages/modules/notification/test/web-push-crypto.test.ts:generic-api-key:26
+ae20959e392e356d30bfcdb560811619b40c2e06:packages/modules/notification/test/web-push-crypto.test.ts:generic-api-key:186
