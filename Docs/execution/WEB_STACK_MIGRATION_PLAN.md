@@ -1,6 +1,6 @@
 # Web console stack migration plan (closes DEV-R0-WEB-01 / D-49)
 
-Status: IN PROGRESS (started 2026-12-23). Source requirement: R0 LLD §12 (lines 2715-2719). Frozen docs are not edited.
+Status: P0-P6 DONE locally 2026-12-23 (commits listed below); P7 docs/gates/push in the checkpoint CKPT-R0-WEB-MIGRATION-DONE-1. Source requirement: R0 LLD §12 (lines 2715-2719). Frozen docs are not edited.
 Rule: behaviour must not change; every phase is gated by typecheck + lint + unit + the Playwright E2E suite (P0) against the
 real local stack, and the E2E suite is the acceptance oracle (the specs use roles/labels, not CSS classes or implementation).
 
@@ -19,3 +19,16 @@ Challenged decisions: (a) no router library (LLD names none; a 40-line History A
 not pulled in: native `<select>`/checkbox are kept (best a11y, and the E2E suite relies on real selects); (c) a PR per phase is
 not possible in this session, so one commit per phase on the same branch gives a revertable history; (d) the dev Vite server is
 restarted by Vite itself when `tools/dev/vite.dev.config.mjs` changes (no process is killed).
+
+## Outcome (verified locally, 2026-12-23)
+| Phase | Commit | Evidence |
+|---|---|---|
+| P0 | `e4a31ae` | Playwright suite on the pre-migration code: 28/28 |
+| P1 | `2ec19cc` | E2E 28/28 |
+| P2 | `48a0a48` | E2E 29/29 (incl. dark-theme axe on every tenant page) |
+| P3 | `20ed71b` | E2E 31/31 (new routing spec) |
+| P4 batch 1 / 2 | `184466d` / `e4de176` | E2E 31/31; web unit 29/29 (schemas) |
+| P5 | `293061a` | E2E 31/31, build CSS contains the utilities |
+| P6 | `557d113` | E2E 31/31, typecheck, lint, build |
+
+Deviations from the plan above (honest): P1 keeps `useAction` state-based (D-56); P4 migrated six create/save forms, not "about 20" (GAP-R0-WEB-02); P5 ships Button/Badge/Panel/cn and uses Badge and Panel in screens, Button variants are not yet used; the first E2E runs found test-side defects (rate limits, paged tenant list, accumulated data), all fixed in the specs, and two real defects in my new code (form error inside the label changed the accessible name; helper split across feature files).

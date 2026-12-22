@@ -144,8 +144,14 @@ Resolved 2026-12-01: R0-APPROVAL (Architecture Owner approved the R0 LLD, ADR-00
 | BACKLOG-R4-AWS-01 | Real AWS KMS/S3 (Object Lock), staging environment, production verification | Run the LocalStack-proven paths against real AWS; real-KMS TEST-051/056 evidence; KMS quota/cost telemetry prices; second distinct Super-Admin; external-verification classification stays separate from local evidence. |
 | BACKLOG-IDP-VENDOR-01 | Real IdP vendor adapter | Implement `IdpManagement` for the chosen vendor, verify login/invite/block/revoke/SAML/MFA against it; replace the dev IdP in staging/production. |
 
-## DEV-R0-WEB-01 (2026-12-23) — OPEN, owner review, non-blocking
-Console deviates from R0 LLD §12 text: no TanStack Query / Zustand / React Hook Form / shadcn, hash routes (`#/t/*`, `#/p/*`) instead of `/admin/*`. Behaviour and API usage follow the LLD. Recorded as D-49; frozen LLD untouched. Decision needed: accept for R0 or schedule a migration before R1 UI work.
+## DEV-R0-WEB-01 (2026-12-23) — RESOLVED 2026-12-23 (see D-52), residuals in GAP-R0-WEB-02
+The console was migrated to the LLD §12 stack (TanStack Query, Zustand, React Hook Form + Zod, `packages/ui` on Tailwind v4, `/admin/*` + `/console/*` routes, `features/*` layout). Original text: console deviated from §12 (hand-rolled hooks, hash routes, plain CSS); recorded as D-49 (superseded by D-52). Frozen LLD untouched.
 
-## GAP-R0-TEST-03 (2026-12-23) — OPEN, deferred
-No automated repo test for TEST-071 (E2E provision to upload), TEST-072 (failure drills), TEST-073 (performance, staging), TEST-010, TEST-021, TEST-007; axe-core (TEST-070) runs only as a local Playwright script, not a CI job. Not required to start R1 engineering if the owner accepts; required by the R0 gate table for TEST-070.
+## CONF-R0-WEB-01 (2026-12-23) — OPEN, owner/architect, non-blocking
+LLD §12 says form schemas come from `packages/contracts`, but R0 contracts contain only event/job schemas. Web form schemas therefore live in `apps/web/src/forms/schemas.ts` and mirror only unambiguous server rules (D-54). Decision needed: add API DTO schemas to contracts (frozen-contract process) or accept the client-side mirror.
+
+## GAP-R0-WEB-02 (2026-12-23) — OPEN, non-blocking
+Residuals of the web migration, honestly listed: (1) plain-state forms remain for org unit, custom field, entitlement/quota, flag override, SSO, SCIM, channel config, template override and the id/JSON action forms (D-56); (2) hard-coded English leaks not caught by the i18n scanner: 'Suspend'/'Reactivate', 'Approve'/'Reject', 'none', the Roles "Permissions (n selected)" legend, the "decisions (JSON array …)" label; (3) production hosting must serve `index.html` for `/admin/*` and `/console/*` (SPA fallback); the dev Vite server does; no production web hosting exists in R0; (4) E2E/axe are not a CI job (needs stack + browser); (5) `@ems/ui` Button variants are not yet used by screens.
+
+## GAP-R0-TEST-03 (2026-12-23) — PARTIALLY CLOSED 2026-12-23, deferred remainder
+Closed locally: `apps/web/e2e` (Playwright, real dev stack) automates the console flows end to end (provision to ACTIVE, two-person approval, identity/SSO/SCIM, org structure, config, workflow designer, templates, upload, audit, notifications), the language/theme switch, routing, and axe WCAG 2.2 AA over every page in EN, HI and dark (TEST-070 local, TEST-071 console path). Still open: it is not a CI job; TEST-072 (failure drills), TEST-073 (performance, staging), TEST-010, TEST-021, TEST-007.
