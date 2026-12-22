@@ -5,7 +5,10 @@ import { getToken, platform, setToken, type FlagDto, type Json } from '../api/cl
 import { Dlq } from './platform-dlq.js';
 import { KmsTelemetry } from './platform-kms.js';
 import { StorageProviders } from './platform-storage.js';
-import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
+import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+
+// Accepted by API-061 (server: "source must be one of PLAN, CONSOLE, TRIAL, BILLING").
+const ENTITLEMENT_SOURCES = ['CONSOLE', 'PLAN', 'TRIAL', 'BILLING'];
 
 export function PlatformTokenGate({ onSet }: { onSet: () => void }) {
   const [t, setT] = useState('');
@@ -32,7 +35,14 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(() => platform.tenants({ status, cursor, limit: 25 }), [status, cursor]);
-  const [f, setF] = useState({ slug: '', legalName: '', adminEmail: '', planTier: 'STANDARD' });
+  const [f, setF] = useState({
+    slug: '',
+    legalName: '',
+    adminEmail: '',
+    planTier: 'STANDARD',
+    entityType: '',
+    entityRef: '',
+  });
   const act = useAction(l.reload);
   return (
     <Section title="Tenants">
@@ -60,17 +70,39 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
         value={f.adminEmail}
         onChange={(v) => setF({ ...f, adminEmail: v })}
       />
-      <label className="field">
-        <span>Plan tier</span>
-        <select value={f.planTier} onChange={(e) => setF({ ...f, planTier: e.target.value })}>
-          <option>FREE</option>
-          <option>STANDARD</option>
-          <option>ENTERPRISE</option>
-        </select>
-      </label>
+      <Select
+        label="Plan tier"
+        value={f.planTier}
+        options={['FREE', 'STANDARD', 'ENTERPRISE']}
+        onChange={(v) => setF({ ...f, planTier: v })}
+      />
+      <Select
+        label="Verified entity type (needed to activate the tenant)"
+        value={f.entityType}
+        options={['', 'DOMAIN', 'GSTIN', 'PAN']}
+        onChange={(v) => setF({ ...f, entityType: v })}
+      />
+      {f.entityType ? (
+        <Field
+          label="Verified entity reference"
+          value={f.entityRef}
+          placeholder={f.entityType === 'DOMAIN' ? 'acme.example.com' : ''}
+          onChange={(v) => setF({ ...f, entityRef: v })}
+        />
+      ) : null}
       <button
         disabled={act.busy}
-        onClick={() => void act.run(() => platform.createTenant(f), 'Provisioning accepted')}
+        onClick={() =>
+          void act.run(() => {
+            const { entityType, entityRef, ...rest } = f;
+            return platform.createTenant({
+              ...rest,
+              ...(entityType && entityRef
+                ? { verifiedEntity: { type: entityType, ref: entityRef } }
+                : {}),
+            });
+          }, 'Provisioning accepted')
+        }
       >
         Provision
       </button>
@@ -96,7 +128,7 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const [emergency, setEmergency] = useState(false);
   const [module, setModule] = useState('');
   const [enabled, setEnabled] = useState(true);
-  const [source, setSource] = useState('MANUAL');
+  const [source, setSource] = useState('CONSOLE');
   const [quota, setQuota] = useState('');
   const [limit, setLimit] = useState('');
   const act = useAction(l.reload);
@@ -143,7 +175,7 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
       {out ? <pre>{JSON.stringify(out, null, 2)}</pre> : null}
       <h3>Module entitlement (API-061)</h3>
       <Field label="Module code" value={module} onChange={setModule} />
-      <Field label="Source" value={source} onChange={setSource} />
+      <Select label="Source" value={source} options={ENTITLEMENT_SOURCES} onChange={setSource} />
       <label>
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />{' '}
         Enabled
@@ -196,7 +228,7 @@ function Approvals() {
                     )
                   }
                 >
-                  {d}
+                  {d === 'APPROVE' ? 'Approve' : 'Reject'}
                 </button>
               ))}
             </>

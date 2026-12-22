@@ -65,6 +65,9 @@ const schema = z.object({
   LOCAL_IDP_PRIVATE_KEY_PEM: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_ID: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Dev IdP management API (apps/dev-idp, BACKLOG-IDP-VENDOR-01 replaces it): both or neither. */
+  DEV_IDP_MANAGEMENT_URL: z.url({ protocol: /^https?$/ }).optional(),
+  DEV_IDP_MANAGEMENT_TOKEN: z.string().min(1).optional(),
   /** Comma-separated exact-match OIDC redirect URIs (API-001) and the invite landing URI. */
   AUTH_REDIRECT_URIS: z.string().min(1).default('http://localhost:5173/auth/callback'),
   /** Secrets (comma-separated, rotation = several) of the IdP webhook HMAC (API-055). Unset = webhook refuses. */
@@ -154,6 +157,8 @@ export interface TenantApiSettings extends PlatformSettings {
   readonly localIdpPrivateKeyPem: string | undefined;
   readonly oidcClientId?: string;
   readonly oidcClientSecret?: string;
+  readonly idpManagementUrl?: string;
+  readonly idpManagementToken?: string;
   readonly redirectUris: readonly string[];
   readonly webhookSecrets: readonly string[];
   readonly storageCredentialsJson?: string;
@@ -192,6 +197,12 @@ export function tenantSettings(config: ApiConfig): TenantApiSettings | undefined
     ...(config.TENANT_OIDC_CLIENT_SECRET === undefined
       ? {}
       : { oidcClientSecret: config.TENANT_OIDC_CLIENT_SECRET }),
+    ...(config.DEV_IDP_MANAGEMENT_URL && config.DEV_IDP_MANAGEMENT_TOKEN
+      ? {
+          idpManagementUrl: config.DEV_IDP_MANAGEMENT_URL,
+          idpManagementToken: config.DEV_IDP_MANAGEMENT_TOKEN,
+        }
+      : {}),
     redirectUris: config.AUTH_REDIRECT_URIS.split(',')
       .map((s) => s.trim())
       .filter((s) => s !== ''),

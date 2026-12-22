@@ -135,6 +135,7 @@ export async function exportTenantChunk(deps: ExportDeps, tenantId: string): Pro
           );
     if (lastExported !== 0 && prev.length !== 32)
       throw new AuditExportError('CHAIN_INTEGRITY', 'previous export head not found');
+    // `ORDER BY seq::bigint` below: a bare `seq` binds to the `seq::text` output alias and sorts lexicographically.
     const rows = await tx.$queryRaw<Record<string, unknown>[]>`
       SELECT tenant_id::text AS tenant_id, seq::text AS seq, actor_type, actor_id, action, resource_type,
              resource_id, encode(before_hash,'hex') AS before_hash, encode(after_hash,'hex') AS after_hash,
@@ -145,7 +146,7 @@ export async function exportTenantChunk(deps: ExportDeps, tenantId: string): Pro
              encode(prev_hash,'hex') AS prev_hash, encode(hash,'hex') AS hash
         FROM app.audit_events
        WHERE tenant_id = ${tenantId}::uuid AND seq > ${lastExported}
-       ORDER BY seq LIMIT ${limit}`;
+       ORDER BY seq::bigint LIMIT ${limit}`;
     if (rows.length === 0) return null;
     const ret = (
       await tx.$queryRaw<{ until: Date | null }[]>`

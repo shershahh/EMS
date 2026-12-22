@@ -72,6 +72,12 @@ export class BullMqDlqStore implements DlqStore {
     await job.updateData({ ...e, replays: [...prev, idempotencyKey] });
   }
 
+  /** Dead letters currently held for `queue` (every state; metric `dlq.size{queue}`, LLD API-067). */
+  async size(queue: string): Promise<number> {
+    const c = await this.queue(queue).getJobCounts(...STATES);
+    return STATES.reduce((n, st) => n + (c[st] ?? 0), 0);
+  }
+
   async close(): Promise<void> {
     await Promise.all([...this.queues.values()].map((q) => q.close()));
     this.queues.clear();

@@ -28,6 +28,15 @@ export class KekBClientIpCipher {
       Buffer.from(plaintext),
     );
   }
+  /** API-045: reverse of `encrypt` (same context and purpose); the caller gates on `audit.event.read_ip`. */
+  decrypt(tenantId: string, ciphertext: Buffer): Promise<Buffer> {
+    return this.crypto.decryptField(
+      systemCryptoContext(tenantId, 'audit'),
+      'B',
+      CLIENT_IP_PURPOSE,
+      ciphertext,
+    );
+  }
 }
 
 /** Purpose of the audit export object (`<table.column>` grammar, §5.4.9). */

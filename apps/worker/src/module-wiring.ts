@@ -39,6 +39,7 @@ import {
   PersonStore,
   PgCredentialStore,
   SqlRoleAssignments,
+  HttpIdpManagement,
   UnsupportedIdpManagement,
   UserAdminService,
   type IdentityDeps,
@@ -148,6 +149,8 @@ export interface ModuleWiringDeps {
 }
 
 export interface ModuleWiring {
+  /** Identity deps, reused by the PV-05/PV-06 provisioning adapter (apps/worker/src/idp-provisioning.ts). */
+  readonly identityDeps: IdentityDeps;
   readonly platformHandlers: ReadonlyMap<string, JobHandler>;
   readonly notificationHandlers: ReadonlyMap<string, JobHandler>;
   /** `undefined` when no scanner is configured: the documents queue is then not consumed (fail closed). */
@@ -262,7 +265,15 @@ export function buildModuleWiring(d: ModuleWiringDeps): ModuleWiring {
       clientId: c.TENANT_OIDC_CLIENT_ID,
       ...(c.TENANT_OIDC_CLIENT_SECRET ? { clientSecret: c.TENANT_OIDC_CLIENT_SECRET } : {}),
       fetch,
-      management: UnsupportedIdpManagement('oidc'),
+      allowInsecureHttp: c.EMS_ENV !== 'production' && c.TENANT_OIDC_ISSUER.startsWith('http://'),
+      management:
+        c.DEV_IDP_MANAGEMENT_URL && c.DEV_IDP_MANAGEMENT_TOKEN
+          ? new HttpIdpManagement({
+              vendor: 'dev-idp',
+              baseUrl: c.DEV_IDP_MANAGEMENT_URL,
+              bearerToken: c.DEV_IDP_MANAGEMENT_TOKEN,
+            })
+          : UnsupportedIdpManagement('oidc'),
     });
   }
   const credentials = new PgCredentialStore(d.controlRw);
@@ -551,6 +562,7 @@ export function buildModuleWiring(d: ModuleWiringDeps): ModuleWiring {
 
   const tenants = d.tenants;
   return {
+    identityDeps,
     platformHandlers,
     notificationHandlers,
     documentHandlers,

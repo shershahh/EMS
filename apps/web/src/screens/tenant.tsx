@@ -15,7 +15,10 @@ import {
   type UserDto,
 } from '../api/client.js';
 import { useAuth } from '../auth.js';
-import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
+import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+
+// Locales accepted by API-006 (server: "locale must be en or hi").
+const LOCALES = ['en', 'hi'];
 
 export function Home() {
   const { me } = useAuth();
@@ -39,7 +42,7 @@ export function Users() {
     [status, cursor],
   );
   const act = useAction(l.reload);
-  const [inv, setInv] = useState({ email: '', displayName: '', locale: 'en-IN' });
+  const [inv, setInv] = useState({ email: '', displayName: '', locale: 'en' });
   return (
     <Section title="Users">
       <Field label="Status filter" value={status} onChange={setStatus} />
@@ -72,7 +75,12 @@ export function Users() {
         value={inv.displayName}
         onChange={(v) => setInv({ ...inv, displayName: v })}
       />
-      <Field label="Locale" value={inv.locale} onChange={(v) => setInv({ ...inv, locale: v })} />
+      <Select
+        label="Locale"
+        value={inv.locale}
+        options={LOCALES}
+        onChange={(v) => setInv({ ...inv, locale: v })}
+      />
       <button
         disabled={act.busy}
         onClick={() =>
@@ -97,7 +105,11 @@ export function Roles() {
     roles.reload();
     asg.reload();
   });
-  const [nr, setNr] = useState({ code: '', name: '', permissions: '' });
+  const [nr, setNr] = useState<{ code: string; name: string; permissions: string[] }>({
+    code: '',
+    name: '',
+    permissions: [],
+  });
   const [g, setG] = useState({
     userId: '',
     roleId: '',
@@ -131,11 +143,29 @@ export function Roles() {
         <h3>Create custom role (API-015)</h3>
         <Field label="Code" value={nr.code} onChange={(v) => setNr({ ...nr, code: v })} />
         <Field label="Name" value={nr.name} onChange={(v) => setNr({ ...nr, name: v })} />
-        <Field
-          label={`Permissions (comma separated; ${perms.data?.length ?? 0} in catalog)`}
-          value={nr.permissions}
-          onChange={(v) => setNr({ ...nr, permissions: v })}
-        />
+        <fieldset className="checklist">
+          <legend>Permissions ({nr.permissions.length} selected)</legend>
+          {(perms.data ?? []).map((p) => {
+            const key = String(p.key ?? p.code ?? '');
+            return (
+              <label key={key} className="check">
+                <input
+                  type="checkbox"
+                  checked={nr.permissions.includes(key)}
+                  onChange={(e) =>
+                    setNr({
+                      ...nr,
+                      permissions: e.target.checked
+                        ? [...nr.permissions, key]
+                        : nr.permissions.filter((x) => x !== key),
+                    })
+                  }
+                />
+                <span>{key}</span>
+              </label>
+            );
+          })}
+        </fieldset>
         <button
           disabled={act.busy}
           onClick={() =>
@@ -143,10 +173,7 @@ export function Roles() {
               authz.createRole({
                 code: nr.code,
                 name: nr.name,
-                permissions: nr.permissions
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean),
+                permissions: nr.permissions,
               }),
             )
           }
@@ -399,7 +426,12 @@ export function Uploads() {
   };
   return (
     <Section title="File upload test (API-047..049)">
-      <Field label="Purpose" value={purpose} onChange={setPurpose} />
+      <Field
+        label="Purpose"
+        value={purpose}
+        placeholder="org.entity_document"
+        onChange={setPurpose}
+      />
       <input type="file" onChange={(e) => setFile(e.target.files?.[0])} />
       <button
         disabled={act.busy || !file || !purpose}

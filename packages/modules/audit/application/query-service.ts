@@ -149,7 +149,7 @@ export class AuditQueryService {
            AND (${rt}::text IS NULL OR resource_type = ${rt})
            AND (${ri}::text IS NULL OR resource_id = ${ri})
            AND (${ai}::text IS NULL OR actor_id = ${ai})
-         ORDER BY seq
+         ORDER BY seq::bigint
          LIMIT ${limit + 1}`,
     );
 

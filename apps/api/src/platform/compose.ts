@@ -6,9 +6,13 @@
 // first step; it never advances the saga (the worker does). So the saga-only collaborators that need tenant
 // data access (`TenantSeeder`, PV-04) and the identity provider (PV-05/06, OPEN-R0-02) are fail-closed here.
 import { KMS } from '@aws-sdk/client-kms';
-import { KmsTelemetryQuery, RedisKmsTelemetryStore } from '@ems/crypto';
+import { KmsRequestTally, KmsTelemetryQuery, RedisKmsTelemetryStore, utcMonth } from '@ems/crypto';
 import { BullMqDlqStore, DlqService } from '@ems/eventing';
-import { createDlqReplayAuditor, createDlqReplayCounter } from '../platform-ops/dlq/dlq-wiring.js';
+import {
+  createDlqReplayAuditor,
+  createDlqReplayCounter,
+  registerDlqSizeGauge,
+} from '../platform-ops/dlq/dlq-wiring.js';
 import { createEntitlementFacade, createFeatureFlagFacade } from '@ems/config';
 import {
   EntitlementAdminService,
@@ -77,6 +81,9 @@ export interface ComposedPlatform {
   close(): Promise<void>;
 }
 
+/** Cadence of the API-process KMS request tally flush (JOB-019's hourly snapshot reads the counters). */
+const KMS_TALLY_FLUSH_MS = 60_000;
+
 /** PV-04 runs in the worker; an api-side call is a wiring bug and must fail closed, not seed. */
 class WorkerOnlyTenantSeeder implements TenantSeeder {
   seed(): Promise<void> {
@@ -112,7 +119,10 @@ export function composePlatform(
   });
 
   // Same adapter graph as apps/worker/src/crypto-wiring.ts (KMS is called lazily, never at construction).
+  // Process-local tally, flushed into the monthly counters every KMS_TALLY_FLUSH_MS and on close.
+  const kmsTally = new KmsRequestTally();
   const provider = kmsClientProvider({
+    tally: kmsTally,
     region: s.kmsRegion,
     ...(s.kmsEndpoint ? { endpoint: s.kmsEndpoint } : {}),
   });
@@ -141,12 +151,27 @@ export function composePlatform(
 
   const directory = new PlatformRoOperatorDirectory(platformRo);
   const dlqQueues = ['platform', 'notifications', 'documents', 'exports'] as const;
+  const dlqStore = new BullMqDlqStore(connectionFromUrl(s.redisQueueUrl));
+  registerDlqSizeGauge(dlqStore, dlqQueues);
+  const kmsStore = new RedisKmsTelemetryStore(redisControl);
+  const flushKmsTally = async (): Promise<void> => {
+    const d = kmsTally.drain();
+    if (d.requests === 0 && d.throttled === 0) return;
+    try {
+      await kmsStore.addRequests(utcMonth(new Date()), d);
+    } catch {
+      // Telemetry only: a Redis outage must not affect request handling; the delta is dropped.
+    }
+  };
+  const tallyTimer = setInterval(() => void flushKmsTally(), KMS_TALLY_FLUSH_MS);
+  tallyTimer.unref();
+
   const ops: PlatformOpsDeps = {
     dlq: {
       verifier,
       directory,
       dlq: new DlqService({
-        store: new BullMqDlqStore(connectionFromUrl(s.redisQueueUrl)),
+        store: dlqStore,
         enqueue,
         queues: dlqQueues,
       }),
@@ -157,11 +182,7 @@ export function composePlatform(
     kmsTelemetry: {
       verifier,
       directory,
-      telemetry: new KmsTelemetryQuery(
-        new RedisKmsTelemetryStore(redisControl),
-        s.kmsPrice,
-        s.kmsKeyQuota,
-      ),
+      telemetry: new KmsTelemetryQuery(kmsStore, s.kmsPrice, s.kmsKeyQuota),
     },
   };
 
@@ -205,6 +226,9 @@ export function composePlatform(
     deps,
     shared: { platformRo, controlRw, redisControl, enqueue, keyring, crypto, secrets, verifier },
     async close() {
+      clearInterval(tallyTimer);
+      await flushKmsTally();
+      await dlqStore.close();
       await publisher.close();
       redisControl.disconnect();
       await Promise.all([platformRo.end(), controlRw.end()]);

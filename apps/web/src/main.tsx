@@ -63,10 +63,19 @@ function Login() {
   const { error } = useAuth();
   const [err, setErr] = useState<string>();
   return (
-    <section>
-      <h2>Sign in</h2>
-      {error ? <p className="err">{error}</p> : null}
-      {err ? <p className="err">{err}</p> : null}
+    <section className="panel signin">
+      <h2>Sign in to EMS</h2>
+      <p className="muted">Use your organisation's single sign-on to continue.</p>
+      {error ? (
+        <p className="msg err" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {err ? (
+        <p className="msg err" role="alert">
+          {err}
+        </p>
+      ) : null}
       <button onClick={() => void startLogin().catch((e: unknown) => setErr(errText(e)))}>
         Sign in with SSO
       </button>
@@ -77,36 +86,69 @@ function Login() {
 function App() {
   const { me, ready, logout } = useAuth();
   const [area, page] = useRoute();
-  if (!ready) return <p className="muted">Loading...</p>;
+  if (!ready)
+    return (
+      <p className="loading content" role="status">
+        <span className="spinner" aria-hidden="true" />
+        Loading
+      </p>
+    );
   const platform = area === 'p';
-  const Tenant = TENANT_PAGES[page || 'home']?.el ?? Home;
+  const current = page || (platform ? 'tenants' : 'home');
+  const Tenant = TENANT_PAGES[current]?.el ?? Home;
+  const items: [string, string][] = platform
+    ? Object.entries(PLATFORM_PAGES)
+    : me
+      ? Object.entries(TENANT_PAGES).map(([k, v]) => [k, v.label] as [string, string])
+      : [];
   return (
     <div className="shell">
-      <header>
-        <strong>EMS</strong>
-        <a href="#/t/home">Tenant admin</a>
-        <a href="#/p/tenants">Platform console</a>
-        <span className="spacer" />
-        {me ? <button onClick={() => void logout()}>Sign out</button> : null}
-      </header>
-      <nav>
-        {platform
-          ? Object.entries(PLATFORM_PAGES).map(([k, v]) => (
-              <a key={k} href={`#/p/${k}`}>
-                {v}
-              </a>
-            ))
-          : me
-            ? Object.entries(TENANT_PAGES).map(([k, v]) => (
-                <a key={k} href={`#/t/${k}`}>
-                  {v.label}
-                </a>
-              ))
-            : null}
-      </nav>
-      <main>
-        {platform ? <PlatformConsole page={page || 'tenants'} /> : me ? <Tenant /> : <Login />}
-      </main>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            E
+          </span>
+          <span>
+            EMS
+            <small>Employee management</small>
+          </span>
+        </div>
+        <div className="realms">
+          <a href="#/t/home" aria-current={platform ? undefined : 'true'}>
+            Tenant admin
+          </a>
+          <a href="#/p/tenants" aria-current={platform ? 'true' : undefined}>
+            Platform
+          </a>
+        </div>
+        <nav className="nav" aria-label={platform ? 'Platform console' : 'Tenant admin'}>
+          {items.map(([k, label]) => (
+            <a
+              key={k}
+              href={`#/${platform ? 'p' : 't'}/${k}`}
+              aria-current={k === current ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        {me ? (
+          <div className="sidebar-foot">
+            <span className="who" title={me.user.email ?? undefined}>
+              {me.user.displayName || me.user.email}
+            </span>
+            <button onClick={() => void logout()}>Sign out</button>
+          </div>
+        ) : null}
+      </aside>
+      <div className="content">
+        <main id="main">
+          {platform ? <PlatformConsole page={current} /> : me ? <Tenant /> : <Login />}
+        </main>
+      </div>
     </div>
   );
 }

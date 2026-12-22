@@ -60,6 +60,30 @@ const Ctx = createContext<AuthState>({
 });
 export const useAuth = (): AuthState => useContext(Ctx);
 
+let bootstrap: Promise<MeDto | null> | undefined;
+
+async function bootstrapSession(): Promise<MeDto | null> {
+  const q = new URLSearchParams(window.location.search);
+  const code = q.get('code');
+  if (code) {
+    const verifier = sessionStorage.getItem(VERIFIER_KEY);
+    const state = sessionStorage.getItem(STATE_KEY);
+    sessionStorage.removeItem(VERIFIER_KEY);
+    sessionStorage.removeItem(STATE_KEY);
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    if (!verifier || q.get('state') !== state) throw new Error('Login state mismatch');
+    const r = await auth.createSession({
+      code,
+      codeVerifier: verifier,
+      redirectUri: redirectUri(),
+    });
+    setToken('tenant', r.data.accessToken);
+    return r.data.user;
+  }
+  if (await refreshSession()) return (await request<MeDto>('/api/v1/me')).data;
+  return null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MeDto | null>(null);
   const [ready, setReady] = useState(false);
@@ -67,34 +91,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
-    (async () => {
-      try {
-        const q = new URLSearchParams(window.location.search);
-        const code = q.get('code');
-        if (code) {
-          const verifier = sessionStorage.getItem(VERIFIER_KEY);
-          const state = sessionStorage.getItem(STATE_KEY);
-          sessionStorage.removeItem(VERIFIER_KEY);
-          sessionStorage.removeItem(STATE_KEY);
-          window.history.replaceState(null, '', window.location.pathname + window.location.hash);
-          if (!verifier || q.get('state') !== state) throw new Error('Login state mismatch');
-          const r = await auth.createSession({
-            code,
-            codeVerifier: verifier,
-            redirectUri: redirectUri(),
-          });
-          setToken('tenant', r.data.accessToken);
-          if (live) setMe(r.data.user);
-        } else if (await refreshSession()) {
-          const r = await request<MeDto>('/api/v1/me');
-          if (live) setMe(r.data);
-        }
-      } catch (e) {
-        if (live) setError(errText(e));
-      } finally {
-        if (live) setReady(true);
-      }
-    })();
+    // One bootstrap per page load: StrictMode runs effects twice in development and the one-time
+    // authorization code must be exchanged exactly once, so both runs share the same promise.
+    (bootstrap ??= bootstrapSession()).then(
+      (user) => {
+        if (!live) return;
+        setMe(user);
+        setReady(true);
+      },
+      (e: unknown) => {
+        if (!live) return;
+        setError(errText(e));
+        setReady(true);
+      },
+    );
     return () => {
       live = false;
     };

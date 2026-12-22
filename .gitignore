@@ -15,6 +15,11 @@ dist/
 *.pem
 *.key
 
+# Local development stack state (tools/dev): generated env file is covered by `.env.*` above
+tools/dev/.env.dev
+tools/dev/.data/
+.dev-idp-data/
+
 # Logs
 *.log
 npm-debug.log*

@@ -35,6 +35,13 @@ function parseJson(label: string, text: string): unknown {
   }
 }
 
+// Server rule (API-034): key = <owning module code | custom>.<snake_case>.
+const DEF_HINTS = {
+  key: 'custom.leave_approval',
+  name: 'Leave approval',
+  subjectType: 'LEAVE_REQUEST',
+};
+
 export function WorkflowDesigner() {
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
@@ -55,7 +62,9 @@ export function WorkflowDesigner() {
     setVersionId(v.id);
     setEtagVersion(String(v.version));
     setStatus(`v${v.versionNo} ${v.status}`);
-    if (v.graph) setGraph(JSON.stringify(v.graph, null, 2));
+    // A fresh draft comes back with an empty graph; keep the starter template instead of wiping it.
+    const nodes = (v.graph as { nodes?: unknown } | null)?.nodes;
+    if (Array.isArray(nodes) && nodes.length > 0) setGraph(JSON.stringify(v.graph, null, 2));
     if (v.validationReport) setReport(v.validationReport);
   };
   const needVersion = (): string => {
@@ -105,7 +114,13 @@ export function WorkflowDesigner() {
         ) : null}
         <h3>Create definition</h3>
         {(['key', 'name', 'subjectType'] as const).map((k) => (
-          <Field key={k} label={k} value={def[k]} onChange={(v) => setDef({ ...def, [k]: v })} />
+          <Field
+            key={k}
+            label={k}
+            value={def[k]}
+            placeholder={DEF_HINTS[k]}
+            onChange={(v) => setDef({ ...def, [k]: v })}
+          />
         ))}
         <button
           disabled={act.busy}

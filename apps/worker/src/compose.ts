@@ -19,7 +19,10 @@ import {
 import { EnqueueService, envelopeKeyringFromJson } from '@ems/kernel';
 import { createPrismaTenantTx } from '@ems/tenancy';
 import { Redis } from 'ioredis';
-import type { AuditFacade } from '@ems/audit';
+import { PgIdpOrgMappings } from '@ems/identity';
+import { IdpBackedIdentityProvisioning } from './idp-provisioning.js';
+import { AUDIT_VERIFY_JOB, auditVerifyHandler } from './jobs/audit/verify-chain.js';
+import { RedisVerificationStore, type AuditFacade } from '@ems/audit';
 import pg from 'pg';
 
 import type { WorkerConfig } from './config.js';
@@ -65,6 +68,9 @@ import { buildCryptoWiring } from './crypto-wiring.js';
 import { connectionFromUrl } from './redis-connection.js';
 import { buildModuleWiring } from './module-wiring.js';
 import { PlatformRoTenantLister } from './tenants.js';
+
+/** Hourly/daily platform jobs also run once this long after start, so their first result is not an interval away. */
+const FIRST_RUN_DELAY_MS = 5_000;
 
 export interface WorkerLogger {
   info(o: Record<string, unknown>, msg: string): void;
@@ -172,17 +178,6 @@ export async function startWorker(
     ],
     [AUDIT_CHAIN_JOB, auditChainHandler({ keyring, tenantTx: tenancy.tenantTx as never })],
     [CLEANUP_JOB, cleanupHandler({ keyring, tenantTx })],
-    [
-      PROVISIONING_STEP_JOB,
-      provisioningHandler({
-        keyring,
-        service: cryptoWiring.provisioning({
-          tx: pgControlTx(controlRw),
-          tenantTx: tenancy.tenantTx as never,
-          ...(opts.identityProvisioning ? { idp: opts.identityProvisioning } : {}),
-        }),
-      }),
-    ],
   ]);
 
   // P10: module services and their job handlers (identity, authz, config, notification, workflow, storage).
@@ -204,6 +199,34 @@ export async function startWorker(
     log,
   });
   for (const [name, handler] of modules.platformHandlers) handlers.set(name, handler);
+  // PV-05/PV-06: IdP-backed provisioning (dev IdP now, a real vendor adapter later through the same port).
+  handlers.set(
+    PROVISIONING_STEP_JOB,
+    provisioningHandler({
+      keyring,
+      service: cryptoWiring.provisioning({
+        tx: pgControlTx(controlRw),
+        tenantTx: tenancy.tenantTx as never,
+        idp:
+          opts.identityProvisioning ??
+          new IdpBackedIdentityProvisioning({
+            identity: modules.identityDeps,
+            mappings: new PgIdpOrgMappings(controlRw),
+          }),
+      }),
+    }),
+  );
+  // API-046 chain verification (tenant job on the platform queue); result state lives in redis-cache (shared with the API).
+  handlers.set(
+    AUDIT_VERIFY_JOB,
+    auditVerifyHandler({
+      keyring,
+      tenantTx: tenancy.tenantTx as never,
+      store: new RedisVerificationStore(redisCache),
+      // `audit.verify.rows` (LLD API-046): the worker has no OTel dependency yet, so rows are logged per batch.
+      onRows: (rows, tenantId) => log.info({ tenantId, rows }, 'audit.verify.rows'),
+    }),
+  );
   await modules.startup();
   // Consumers of the `notifications` and `documents` queues (§9.2); a job without a handler is loud, not lost.
   const queueConsumer = (
@@ -364,6 +387,7 @@ export async function startWorker(
           drainTally: () => kmsTally.drain(),
         }),
       onError,
+      FIRST_RUN_DELAY_MS,
     ),
     startLoop(
       PARTITION_CHECK_JOB,
@@ -376,6 +400,7 @@ export async function startWorker(
         return r;
       },
       onError,
+      FIRST_RUN_DELAY_MS,
     ),
     ...(probe
       ? [

@@ -97,6 +97,10 @@ export function classifyTenantRequest(request: FastifyRequest): RateLimitTarget 
       tier: 'STANDARD',
       ip: request.ip,
     };
+  // [DERIVED, D-33] Platform-operator routes authenticate inside PlatformController (no tenant principal), so
+  // they used to match no scope (unlimited). Limit them per client IP under the 'user' scope (STANDARD 120/min).
+  if (/^\/api\/v1\/platform(?:[/?]|$)/.test(request.url))
+    return { endpoint: 'api', tier: 'STANDARD', userId: `ip:${request.ip}`, ip: request.ip };
   return { endpoint: 'api', tier: 'STANDARD', ip: request.ip };
 }
 

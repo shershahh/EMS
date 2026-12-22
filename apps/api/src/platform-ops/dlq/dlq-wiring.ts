@@ -33,6 +33,28 @@ export function createDlqReplayAuditor(tx: ControlTxRunner): PlatformDlqDeps['au
     });
 }
 
+/** R0 LLD §7.1 API-067 metric `dlq.size{queue}`: an observable gauge read at each metrics export.
+ *  A Redis failure skips that queue's observation (telemetry must never throw). */
+export function registerDlqSizeGauge(
+  store: { size(queue: string): Promise<number> },
+  queues: readonly string[],
+): void {
+  const gauge = metrics
+    .getMeter('ems.api')
+    .createObservableGauge('dlq.size', { description: 'Dead letters held per queue (API-067)' });
+  gauge.addCallback(async (r) => {
+    await Promise.all(
+      queues.map(async (queue) => {
+        try {
+          r.observe(await store.size(queue), { queue });
+        } catch {
+          // skip this observation
+        }
+      }),
+    );
+  });
+}
+
 /** R0 LLD §7.1 API-068 metric `dlq.replay.count`. */
 export function createDlqReplayCounter(): PlatformDlqDeps['onReplay'] {
   const counter = metrics

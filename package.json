@@ -20,7 +20,12 @@
     "validate:feature-matrix": "node tools/feature-matrix/validate.mjs --require-capacity",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:up": "docker compose -f tools/dev/docker-compose.dev.yml up -d --wait",
+    "dev:down": "docker compose -f tools/dev/docker-compose.dev.yml down",
+    "dev:bootstrap": "node tools/dev/dev-bootstrap.mjs",
+    "dev:run": "node tools/dev/dev-run.mjs",
+    "dev:smoke-idp": "node --test tools/dev/dev-idp-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

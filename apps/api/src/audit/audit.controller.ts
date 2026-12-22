@@ -1,8 +1,20 @@
 // Audit API: API-045 GET /api/v1/audit/events (R0 LLD §7.1, §5.4.5). `audit.event.read` is a step-up
 // permission (the guard answers 401 AUTH_STEP_UP_REQUIRED without a fresh MFA). Unmasked IPs additionally need
 // `audit.event.read_ip`. Search, range cap, cursor and the sensitive-read audit row are `AuditQueryService`'s.
-// API-046 (verify) is a separate slice and not part of this controller.
-import { Controller, Get, Inject, Injectable, Query, Req, UseGuards } from '@nestjs/common';
+// API-046 (POST/GET /verifications) is served here too; the verification runs in the worker.
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Injectable,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 
@@ -13,6 +25,7 @@ import { AUDIT_DEPS, type AuditApiDeps } from './audit-deps.js';
 
 export const AUDIT_READ_PERMISSION = 'audit.event.read';
 export const AUDIT_READ_IP_PERMISSION = 'audit.event.read_ip';
+export const AUDIT_VERIFY_PERMISSION = 'audit.event.verify';
 
 @Injectable()
 export class AuditNestGuard implements CanActivate {
@@ -73,5 +86,29 @@ export class AuditController {
         ...(typeof ua === 'string' && ua !== '' ? { userAgent: ua.slice(0, 512) } : {}),
       },
     );
+  }
+
+  /** API-046: schedules the verification (worker); the Idempotency-Key interceptor is global for POST. */
+  @Post('verifications')
+  @HttpCode(202)
+  @RequirePermission(AUDIT_VERIFY_PERMISSION)
+  async verify(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const ctx = this.ctx(req);
+    const b = (typeof body === 'object' && body !== null ? body : {}) as {
+      fromSeq?: unknown;
+      toSeq?: unknown;
+    };
+    const ua = req.headers['user-agent'];
+    return this.d.verification.request(ctx, b, {
+      clientIp: req.ip,
+      ...(typeof ua === 'string' && ua !== '' ? { userAgent: ua.slice(0, 512) } : {}),
+    });
+  }
+
+  /** API-046 result (404 for an unknown id or another tenant's id: the store is tenant-keyed). */
+  @Get('verifications/:id')
+  @RequirePermission(AUDIT_VERIFY_PERMISSION)
+  result(@Req() req: FastifyRequest, @Param('id') id: string) {
+    return this.d.verification.get(this.ctx(req), id);
   }
 }

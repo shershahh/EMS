@@ -110,7 +110,11 @@ export async function request<T>(path: string, o: Opts = {}): Promise<Resp<T>> {
     if (o.body !== undefined) headers['content-type'] = 'application/json';
     if (o.ifMatch !== undefined) headers['if-match'] = `"${String(o.ifMatch)}"`;
     const method = o.method ?? 'GET';
-    if (o.idempotent ?? method === 'POST') headers['idempotency-key'] = newKey();
+    // LLD §7.1: every non-GET command accepts Idempotency-Key and tenant POSTs require it (428 otherwise), so
+    // each POST carries one except the cookie-authenticated /auth routes. PUT/PATCH/DELETE opt in per call.
+    const isAuthRoute = path.startsWith('/api/v1/auth/');
+    if (method === 'POST' ? !isAuthRoute : o.idempotent === true)
+      headers['idempotency-key'] = newKey();
     const qs = o.query
       ? '?' +
         new URLSearchParams(
@@ -327,7 +331,6 @@ export const notifications = {
     request<Json>('/api/v1/notifications/templates/preview', {
       method: 'POST',
       body: { key, ...b },
-      idempotent: false,
     }),
 };
 
@@ -365,7 +368,6 @@ export const workflowAdmin = {
     request<ValidationResult>(`/api/v1/workflow/versions/${versionId}/validate`, {
       method: 'POST',
       body: {},
-      idempotent: false,
     }),
   publish: (versionId: string, version: number) =>
     request<WorkflowVersionDto>(`/api/v1/workflow/versions/${versionId}/publish`, {
@@ -386,7 +388,6 @@ export const workflowAdmin = {
     request<Json>(`/api/v1/workflow/versions/${versionId}/simulate`, {
       method: 'POST',
       body: b,
-      idempotent: false,
     }),
 };
 
@@ -411,12 +412,21 @@ export const orgAdmin = {
 
 // ---- identity admin (API-012 SCIM tokens, API-013 SSO) ----
 export const identityAdmin = {
-  putSso: (b: {
-    samlMetadataUrl?: string;
-    samlMetadataXml?: string;
-    enforceSso: boolean;
-    mfaRequired: boolean;
-  }) => request<Json>('/api/v1/identity/sso', { method: 'PUT', body: b, idempotent: false }),
+  putSso: (
+    b: {
+      samlMetadataUrl?: string;
+      samlMetadataXml?: string;
+      enforceSso: boolean;
+      mfaRequired: boolean;
+    },
+    version?: number,
+  ) =>
+    request<Json>('/api/v1/identity/sso', {
+      method: 'PUT',
+      body: b,
+      idempotent: false,
+      ...(version !== undefined ? { ifMatch: version } : {}),
+    }),
   issueScimToken: (b: { name: string; expiresAt?: string }) =>
     request<{ id: string; prefix: string; secret: string }>('/api/v1/identity/scim-tokens', {
       method: 'POST',
@@ -480,7 +490,6 @@ export const files = {
     request<Json>(`/api/v1/files/uploads/${objectId}/complete`, {
       method: 'POST',
       body: {},
-      idempotent: false,
     }),
 };
 

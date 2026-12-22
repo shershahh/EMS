@@ -2,7 +2,10 @@
 
 ## Next exact action
 
-AUTHORITATIVE (2026-12-22, CKPT-R0-GAPS-1 cont. 5): gap packs integrated, all local gates green incl. integration 34/34; commit+push done, then verify CI on new head; owner items remain (D-4, IdP vendor adapter, VAPID, final copy, OPEN-R0-01/06/07).
+AUTHORITATIVE (2026-12-22, CKPT-R0-UI-1): UI flows tested against the real local stack, 9 UI defects + 2 dev-bootstrap defects fixed, console restyled, all local gates green, committed locally (not pushed). Next: owner decides on push; then verify CI on the pushed head; owner/external items (BACKLOG-R4-AWS-01, BACKLOG-IDP-VENDOR-01, BACKLOG-R4-SOAK-01, VAPID keys, flag seeding, legal-entity API gap). R1 not started (needs explicit owner go).
+
+(Superseded by CKPT-R0-UI-1:)
+AUTHORITATIVE (2026-12-22, CKPT-R0-GAPS-3): uncommitted working tree passes all local gates + integration 34/34 + real-stack e2e; awaiting owner go to commit/push; then verify CI. R1 not started (needs explicit owner go). Backlog: BACKLOG-R4-AWS-01, BACKLOG-IDP-VENDOR-01, BACKLOG-R4-SOAK-01.
 
 **AUTHORITATIVE (2026-12-22, CKPT-R0-GATES-1):** commit+push done or pending per EXECUTION_CHECKPOINT; next: verify CI on the pushed branch, re-run the integration suites of pre-existing packages (kernel, db, crypto, eventing, config, control-plane, audit, tenancy), add notification/identity coverage, resolve GAP-R0-TEST-01/02, owner decisions (BLOCKERS), external items (D-4, IdP, SOAK-R4, VAPID).
 

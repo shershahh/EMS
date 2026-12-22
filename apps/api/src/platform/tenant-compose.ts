@@ -1,7 +1,13 @@
 // Production composition of the tenant-facing API (R0 LLD §4.3): settings -> adapters -> module services ->
 // controller deps + request pipeline. Exported (not only run from main) so an integration test starts the exact
 // shipped wiring. Defaults need no AWS: local IdP, capture e-mail, LocalStack/MinIO storage credentials.
-import { AuditFacade, AuditQueryService } from '@ems/audit';
+import {
+  AuditFacade,
+  AuditQueryService,
+  EnqueueVerificationJob,
+  RedisVerificationStore,
+  VerificationService,
+} from '@ems/audit';
 import type { AuditApiDeps } from '../audit/index.js';
 import { RedisAuthzVersionStore, STEP_UP_MAX_AGE_SECONDS, createAuthzModule } from '@ems/authz';
 import {
@@ -42,6 +48,7 @@ import {
   SessionService,
   SqlRoleAssignments,
   SsoService,
+  HttpIdpManagement,
   UnsupportedIdpManagement,
   UserAdminService,
   WebhookService,
@@ -152,6 +159,22 @@ const NOTIFY_PURPOSE: Record<string, string> = {
   PUSH_KEYS: 'notification.push_keys',
 };
 
+/** Resolves when the ioredis connection is ready; rejects after `ms`. */
+function untilReady(r: Redis, ms: number): Promise<void> {
+  if (r.status === 'ready') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      r.off('ready', onReady);
+      reject(new Error('redis subscriber not ready in time'));
+    }, ms);
+    const onReady = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    r.once('ready', onReady);
+  });
+}
+
 export function composeTenantApi(
   s: TenantApiSettings,
   shared: SharedPlatformResources,
@@ -201,7 +224,15 @@ export function composeTenantApi(
       clientId: s.oidcClientId as string,
       ...(s.oidcClientSecret ? { clientSecret: s.oidcClientSecret } : {}),
       fetch,
-      management: UnsupportedIdpManagement('oidc'),
+      allowInsecureHttp: s.emsEnv !== 'production' && s.tenantIssuer.startsWith('http://'),
+      management:
+        s.idpManagementUrl && s.idpManagementToken
+          ? new HttpIdpManagement({
+              vendor: 'dev-idp',
+              baseUrl: s.idpManagementUrl,
+              bearerToken: s.idpManagementToken,
+            })
+          : UnsupportedIdpManagement('oidc'),
     });
   }
   const tenantVerifier = new OidcTokenVerifier({
@@ -227,8 +258,16 @@ export function composeTenantApi(
     cache: new RedisControlStatusStore(redisControl),
     source: new PlatformRoStatusSource(platformRo),
   });
+  // redisSub inherits enableOfflineQueue=false from redisControl, so SUBSCRIBE issued before the socket is
+  // ready is rejected ("Stream isn't writeable"): wait for 'ready' first or the kill-switch silently degrades to TTL.
+  const innerSubscriber = new RedisControlStatusSubscriber(redisSub);
   const killSwitch = bindKillSwitch(
-    new RedisControlStatusSubscriber(redisSub),
+    {
+      subscribe: async (onChange) => {
+        await untilReady(redisSub, 10_000);
+        return innerSubscriber.subscribe(onChange);
+      },
+    },
     statusResolver,
   ).catch((e: unknown) => {
     log.warn({ err: String(e) }, 'kill-switch subscription failed; status TTL bounds staleness');
@@ -572,7 +611,16 @@ export function composeTenantApi(
   };
 
   const auditApi: AuditApiDeps = {
-    query: new AuditQueryService({ tenantTx: tenantTx as never, audit }),
+    verification: new VerificationService({
+      store: new RedisVerificationStore(redisCache),
+      enqueuer: new EnqueueVerificationJob(enqueue),
+      audit,
+    }),
+    query: new AuditQueryService({
+      tenantTx: tenantTx as never,
+      audit,
+      ipReader: new KekBClientIpCipher(crypto),
+    }),
     authz: authz.facade,
     guard: authz.guard as never,
     principal: requestPrincipalAccessor,

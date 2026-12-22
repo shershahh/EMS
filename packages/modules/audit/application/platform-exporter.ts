@@ -101,7 +101,7 @@ async function snapshot(tx: PlatformTx, limit: number): Promise<Snapshot | null>
               to_char(at AT TIME ZONE 'UTC', ${CANONICAL_TS_SQL}) AS at,
               encode(prev_hash,'hex') AS prev_hash, encode(hash,'hex') AS hash
          FROM control.platform_audit_events
-        WHERE seq > $1 ORDER BY seq LIMIT $2`,
+        WHERE seq > $1 ORDER BY seq::bigint LIMIT $2`,
       [lastExported, limit],
     )
   ).rows;

@@ -34,21 +34,27 @@ export function startLoop(
   intervalMs: number,
   tick: () => Promise<unknown>,
   onError: (name: string, e: unknown) => void,
+  /** Also run once shortly after start (for hourly/daily jobs whose first result would otherwise lag by a full interval). */
+  firstRunAfterMs?: number,
 ): () => Promise<void> {
   let running: Promise<unknown> | undefined;
   let stopped = false;
-  const timer = setInterval(() => {
+  const fire = (): void => {
     if (running || stopped) return;
     running = tick()
       .catch((e: unknown) => onError(name, e))
       .finally(() => {
         running = undefined;
       });
-  }, intervalMs);
+  };
+  const timer = setInterval(fire, intervalMs);
   timer.unref();
+  const first = firstRunAfterMs === undefined ? undefined : setTimeout(fire, firstRunAfterMs);
+  first?.unref();
   return async () => {
     stopped = true;
     clearInterval(timer);
+    if (first) clearTimeout(first);
     await running;
   };
 }

@@ -10,3 +10,6 @@ export * from '../application/platform-chain.js';
 export * from '../application/exporter.js';
 export * from '../application/platform-exporter.js';
 export * from '../application/query-service.js';
+export type * from '../ports/verification.js';
+export * from '../application/verification-service.js';
+export * from '../infrastructure/verification-adapters.js';

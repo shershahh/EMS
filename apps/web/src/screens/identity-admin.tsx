@@ -14,6 +14,8 @@ export function IdentityAdmin() {
     mfaRequired: false,
   });
   const [ssoOut, setSsoOut] = useState<Json>();
+  // The server ETags the SSO row (If-Match required once it exists); there is no GET, so we carry the last version.
+  const [ssoVersion, setSsoVersion] = useState('');
   const a1 = useAction();
 
   const [tok, setTok] = useState({ name: '', expiresAt: '' });
@@ -53,17 +55,28 @@ export function IdentityAdmin() {
           />{' '}
           mfaRequired
         </label>
+        <Field
+          label="If-Match version (blank for the first save; filled after each save)"
+          value={ssoVersion}
+          onChange={setSsoVersion}
+        />
         <p>
           <button
             disabled={a1.busy}
             onClick={() =>
               void a1.run(async () => {
-                const res = await identityAdmin.putSso({
-                  enforceSso: sso.enforceSso,
-                  mfaRequired: sso.mfaRequired,
-                  ...(sso.samlMetadataUrl ? { samlMetadataUrl: sso.samlMetadataUrl } : {}),
-                  ...(sso.samlMetadataXml ? { samlMetadataXml: sso.samlMetadataXml } : {}),
-                });
+                const v = ssoVersion.trim();
+                const res = await identityAdmin.putSso(
+                  {
+                    enforceSso: sso.enforceSso,
+                    mfaRequired: sso.mfaRequired,
+                    ...(sso.samlMetadataUrl ? { samlMetadataUrl: sso.samlMetadataUrl } : {}),
+                    ...(sso.samlMetadataXml ? { samlMetadataXml: sso.samlMetadataXml } : {}),
+                  },
+                  v === '' ? undefined : Number(v),
+                );
+                const ver = (res.data as { version?: unknown }).version;
+                if (typeof ver === 'number') setSsoVersion(String(ver));
                 setSsoOut(res.data);
               }, 'SSO configuration saved')
             }

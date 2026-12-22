@@ -48,6 +48,9 @@ const schema = z.object({
   LOCAL_IDP_PRIVATE_KEY_PEM: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_ID: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Dev IdP management API (apps/dev-idp, BACKLOG-IDP-VENDOR-01 replaces it): both or neither. */
+  DEV_IDP_MANAGEMENT_URL: z.url({ protocol: /^https?$/ }).optional(),
+  DEV_IDP_MANAGEMENT_TOKEN: z.string().min(1).optional(),
   /** `capture` keeps rendered mail in memory (dev); `smtp` needs the SMTP_* variables. */
   EMAIL_MODE: z.enum(['capture', 'smtp']).default('capture'),
   SMTP_HOST: z.string().min(1).optional(),
