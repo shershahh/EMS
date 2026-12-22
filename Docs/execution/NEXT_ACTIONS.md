@@ -2,7 +2,7 @@
 
 ## Next exact action
 
-AUTHORITATIVE (2026-12-23, CKPT-R0-WEB-MIGRATION-DONE-1): web console migrated to the LLD §12 stack and verified locally (Playwright 31/31 on the real dev stack plus all root gates, gitleaks and Semgrep clean); pushed. Next: read CI on the pushed head, then owner decision on authorizing R1 engineering (release gate not passed). Optional first: GAP-R0-WEB-02 (remaining plain forms, i18n leaks, SPA fallback note) and an E2E/axe CI job.
+AUTHORITATIVE (2026-12-23, CKPT-R0-WEB-MIGRATION-DONE-1): web console migrated to the LLD §12 stack and verified locally (Playwright 31/31 on the real dev stack plus all root gates, gitleaks and Semgrep clean); pushed. CI on `35b18ca`: Security green, Quality red only from the pre-existing time-budget flake PERF-R0-02 (workflow condition-evaluator). Next: fix/re-run that, confirm CI green, then owner decision on authorizing R1 engineering (release gate not passed). Optional first: GAP-R0-WEB-02 (remaining plain forms, i18n leaks, SPA fallback note) and an E2E/axe CI job.
 
 (Superseded by CKPT-R0-WEB-MIGRATION-DONE-1:)
 AUTHORITATIVE (2026-12-23, CKPT-R0-CI-GREEN-1): pushed head `ae9ba4f`; security and quality gates reported green by the owner. Next: owner decision on authorizing R1 engineering (release gate not passed; soak/AWS/IdP in backlog). R1 not started.
