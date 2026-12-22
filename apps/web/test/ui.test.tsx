@@ -18,10 +18,12 @@ describe('Table', () => {
         columns={['id', 'status']}
       />,
     );
-    expect(html).toContain('badge ok">ACTIVE');
-    expect(html).toContain('badge warn">PROVISIONED');
-    expect(html).toContain('badge bad">SUSPENDED');
-    expect(html).toContain('badge ">WEIRD');
+    const cls = (label: string): string =>
+      new RegExp(`class="([^"]*)">${label}<`).exec(html)?.[1] ?? '';
+    expect(cls('ACTIVE')).toContain('bg-ok-bg');
+    expect(cls('PROVISIONED')).toContain('bg-warn-bg');
+    expect(cls('SUSPENDED')).toContain('bg-bad-bg');
+    expect(cls('WEIRD')).toContain('bg-neutral-bg');
   });
 
   it('shows an empty state and serialises objects', () => {

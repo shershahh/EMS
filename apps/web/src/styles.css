@@ -358,28 +358,6 @@ td.actions {
   text-align: right;
 }
 
-.badge {
-  display: inline-block;
-  padding: 1px 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--neutral-bg);
-  color: var(--neutral-ink);
-}
-.badge.ok {
-  background: var(--ok-bg);
-  color: var(--ok-ink);
-}
-.badge.warn {
-  background: var(--warn-bg);
-  color: var(--warn-ink);
-}
-.badge.bad {
-  background: var(--bad-bg);
-  color: var(--bad-ink);
-}
-
 /* ---- forms ---- */
 .field {
   display: flex;

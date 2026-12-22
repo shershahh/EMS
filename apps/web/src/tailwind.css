@@ -1,0 +1,23 @@
+/* Tailwind v4 for @ems/ui (R0 LLD §12). Deliberately NO preflight: the console's own base styles (styles.css) stay in
+   charge, so adopting utilities changes nothing on existing screens. Utilities read the console's CSS variables, so
+   light/dark/system theming keeps working. */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@source '../../../packages/ui/src';
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-ink: var(--bad-ink);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-ink: var(--neutral-ink);
+}

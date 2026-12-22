@@ -203,6 +203,7 @@ export default defineConfig([
 
   // Boundaries
   { files: ['apps/web/**'], rules: restrict(noDb, noApps) },
+  { files: ['packages/ui/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/contracts/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/db/**'], rules: restrict(noApps) },
   // S00-C10: observability is a leaf module (no database, no applications).
@@ -341,7 +342,7 @@ export default defineConfig([
 
   // Web: browser + React hooks
   {
-    files: ['apps/web/src/**/*.{ts,tsx}'],
+    files: ['apps/web/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat['recommended-latest']],
   },

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useId, useState, type ReactNode } from 'react';
+import { Badge, Panel } from '@ems/ui';
+import { useState, type ReactNode } from 'react';
 
 import { ApiError, type Resp } from './api/client.js';
 import { useI18n } from './i18n/index.js';
@@ -63,13 +64,7 @@ export function Status<T>({ l }: { l: Loaded<T> }) {
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="panel" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      {children}
-    </section>
-  );
+  return <Panel title={title}>{children}</Panel>;
 }
 
 function cell(v: unknown): string {
@@ -82,11 +77,11 @@ const GOOD = /^(ACTIVE|PASS|PASSED|COMPLETED?|ENABLED|SUCCEEDED|APPROVED|PUBLISH
 const WARN = /^(PROVISIONED|PENDING|DRAFT|PROVISIONING|INVITED|PROBING|RUNNING|QUEUED)$/;
 const BAD =
   /^(SUSPENDED|FAILED|FAIL|CLOSED|REJECTED|ARCHIVED|RETIRED|REVOKED|DISABLED|ERROR|OFFBOARDED)$/;
-function tone(s: string): string {
+function tone(s: string): 'ok' | 'warn' | 'bad' | 'neutral' {
   if (GOOD.test(s)) return 'ok';
   if (WARN.test(s)) return 'warn';
   if (BAD.test(s)) return 'bad';
-  return '';
+  return 'neutral';
 }
 
 /** Generic table: columns default to the scalar keys of the first row. */
@@ -119,9 +114,7 @@ export function Table({
               {cols.map((c) => (
                 <td key={c} title={cell(r[c])}>
                   {/status/i.test(c) && typeof r[c] === 'string' ? (
-                    <span className={`badge ${tone(String(r[c]))}`}>
-                      {tx('status', String(r[c]))}
-                    </span>
+                    <Badge tone={tone(String(r[c]))}>{tx('status', String(r[c]))}</Badge>
                   ) : (
                     cell(r[c])
                   )}

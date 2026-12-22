@@ -25,6 +25,7 @@ import { THEMES, useShell, type Theme } from './store.js';
 import { QueryProvider, QueryScope } from './query.js';
 import { Link, legacyHashTarget, navigate, pathFor, useRoute } from './router.js';
 import { errText } from './ui.js';
+import './tailwind.css';
 import './styles.css';
 
 const TENANT_PAGES: Record<string, { label: MessageKey; el: () => React.JSX.Element | null }> = {
