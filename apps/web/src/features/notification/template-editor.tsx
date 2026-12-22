@@ -3,9 +3,9 @@
 // server-side; the preview does not send recipient data.
 import { useState } from 'react';
 
-import { notificationAdmin, notifications, type Json, type TemplateDto } from '../api/client.js';
-import { Section, Status, Table, useAction, useLoad } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { notificationAdmin, notifications, type Json, type TemplateDto } from '../../api/client.js';
+import { Section, Status, Table, useAction, useLoad } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 export function TemplateEditor() {
   const { t } = useI18n();

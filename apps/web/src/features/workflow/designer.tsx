@@ -3,11 +3,11 @@
 // version returned by the last create-draft/save response; the graph is edited as JSON (LLD §7.2 WorkflowGraph).
 import { useState } from 'react';
 
-import { workflow, workflowAdmin, type Json, type WorkflowVersionDto } from '../api/client.js';
-import { Form, TextField, useZodForm } from '../forms/index.js';
-import { workflowDefinitionSchema } from '../forms/schemas.js';
-import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
-import { currentLocale, translate, useI18n } from '../i18n/index.js';
+import { workflow, workflowAdmin, type Json, type WorkflowVersionDto } from '../../api/client.js';
+import { Form, TextField, useZodForm } from '../../forms/index.js';
+import { workflowDefinitionSchema } from '../../forms/schemas.js';
+import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../../ui.js';
+import { currentLocale, translate, useI18n } from '../../i18n/index.js';
 
 const STARTER_GRAPH = {
   schemaVersion: 1,

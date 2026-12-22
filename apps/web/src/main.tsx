@@ -2,24 +2,22 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { AuthProvider, startLogin, useAuth } from './auth.js';
-import { PlatformConsole } from './screens/platform.js';
-import {
-  Config,
-  Home,
-  OrgTree,
-  Roles,
-  Templates,
-  Uploads,
-  Users,
-  Workflows,
-} from './screens/tenant.js';
-import { IdentityAdmin } from './screens/identity-admin.js';
-import { TemplateEditor } from './screens/notification-admin.js';
-import { AuditAdmin } from './screens/audit-admin.js';
-import { NotificationLog } from './screens/notification-log.js';
-import { OrgUnitActions } from './screens/org-admin.js';
-import { OrgStructure } from './screens/org-structure.js';
-import { WorkflowDesigner } from './screens/workflow-designer.js';
+import { PlatformConsole } from './console/platform.js';
+import { Home } from './features/identity/home.js';
+import { Users } from './features/identity/users.js';
+import { Roles } from './features/authz/roles.js';
+import { OrgTree } from './features/org/tree.js';
+import { Config } from './features/config/config.js';
+import { Workflows } from './features/workflow/definitions.js';
+import { Templates } from './features/notification/templates.js';
+import { Uploads } from './features/files/uploads.js';
+import { IdentityAdmin } from './features/identity/sso-scim.js';
+import { TemplateEditor } from './features/notification/template-editor.js';
+import { AuditAdmin } from './features/audit/audit-admin.js';
+import { NotificationLog } from './features/notification/log.js';
+import { OrgUnitActions } from './features/org/unit-actions.js';
+import { OrgStructure } from './features/org/structure.js';
+import { WorkflowDesigner } from './features/workflow/designer.js';
 import { I18nProvider, LOCALES, useI18n, type Locale, type MessageKey } from './i18n/index.js';
 import { THEMES, useShell, type Theme } from './store.js';
 import { QueryProvider, QueryScope } from './query.js';

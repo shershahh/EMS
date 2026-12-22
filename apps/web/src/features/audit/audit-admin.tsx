@@ -2,9 +2,9 @@
 // (202 job run by the worker; the result is polled until it leaves PENDING/RUNNING).
 import { useEffect, useState } from 'react';
 
-import { audit, type VerificationDto } from '../api/client.js';
-import { errText, Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { audit, type VerificationDto } from '../../api/client.js';
+import { errText, Field, Pager, Section, Status, Table, useAction, useLoad } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 const isoDay = (offsetDays: number): string =>
   new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);

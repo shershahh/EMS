@@ -3,9 +3,9 @@
 // returned once: it is kept in component state only (never logged or stored) until dismissed.
 import { useState } from 'react';
 
-import { identityAdmin, type Json } from '../api/client.js';
-import { Field, Section, Table, useAction } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { identityAdmin, type Json } from '../../api/client.js';
+import { Field, Section, Table, useAction } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 export function IdentityAdmin() {
   const { t } = useI18n();

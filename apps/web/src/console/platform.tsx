@@ -2,9 +2,9 @@
 import { useState } from 'react';
 
 import { getToken, platform, setToken, type FlagDto, type Json } from '../api/client.js';
-import { Dlq } from './platform-dlq.js';
-import { KmsTelemetry } from './platform-kms.js';
-import { StorageProviders } from './platform-storage.js';
+import { Dlq } from './dlq.js';
+import { KmsTelemetry } from './kms.js';
+import { StorageProviders } from './storage.js';
 import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
 import { provisionTenantSchema } from '../forms/schemas.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';

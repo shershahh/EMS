@@ -2,11 +2,11 @@
 // "Org tree" page; every create form picks the legal entity from the list instead of asking for a raw UUID.
 import { useState } from 'react';
 
-import { org, type Json } from '../api/client.js';
-import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
-import { costCentreSchema, legalEntitySchema, locationSchema } from '../forms/schemas.js';
-import { Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { org, type Json } from '../../api/client.js';
+import { Form, SelectField, TextField, useZodForm } from '../../forms/index.js';
+import { costCentreSchema, legalEntitySchema, locationSchema } from '../../forms/schemas.js';
+import { Pager, Section, Status, Table, useAction, useLoad } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 const label = (e: Json): string => `${String(e['code'])} — ${String(e['legalName'] ?? e['name'])}`;

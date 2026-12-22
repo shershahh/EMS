@@ -1,9 +1,9 @@
 // Notification admin: API-043 channel enablement (If-Match once a row exists) and API-044 delivery log.
 import { useState } from 'react';
 
-import { notificationLog, notificationAdmin } from '../api/client.js';
-import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { notificationLog, notificationAdmin } from '../../api/client.js';
+import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 const CHANNELS = ['EMAIL', 'PUSH_WEB', 'IN_APP'];
 

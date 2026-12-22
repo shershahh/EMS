@@ -2,9 +2,9 @@
 // The server enforces permissions, cycle checks and effective-dating; the UI only submits.
 import { useState } from 'react';
 
-import { orgAdmin, type Json } from '../api/client.js';
-import { Field, Section, Table, useAction } from '../ui.js';
-import { useI18n } from '../i18n/index.js';
+import { orgAdmin, type Json } from '../../api/client.js';
+import { Field, Section, Table, useAction } from '../../ui.js';
+import { useI18n } from '../../i18n/index.js';
 
 export function OrgUnitActions() {
   const { t } = useI18n();
