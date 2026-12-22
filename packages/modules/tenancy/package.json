@@ -1,0 +1,41 @@
+{
+  "name": "@ems/tenancy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS tenancy module (R0 LLD §4.3 'tenancy (kernel)'): the production Prisma 7 / ADR-003 Mode A TenantTx composition. The only place (with kernel tenant-tx) a PrismaClient is constructed; deployables receive a ready TenantTx.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "prisma generate --schema prisma/schema.prisma",
+    "build": "pnpm run generate && tsc -p tsconfig.json",
+    "typecheck": "pnpm run generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit --passWithNoTests",
+    "test:integration": "pnpm run generate && vitest run --project integration"
+  },
+  "dependencies": {
+    "@ems/kernel": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "prisma": "7.10.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -26,6 +26,11 @@ export interface PutOptions {
   contentType: string;
   contentLength: number;
   metadata: Record<string, string>;
+  /**
+   * Object Lock retention applied atomically with the write (WORM bucket only, R0 LLD §5.4.5 export:
+   * COMPLIANCE in production, GOVERNANCE elsewhere). Needs a single-PUT body (Uint8Array).
+   */
+  retention?: { mode: 'COMPLIANCE' | 'GOVERNANCE'; retainUntil: Date };
 }
 
 export interface PutResult {

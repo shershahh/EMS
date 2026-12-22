@@ -24,3 +24,17 @@ export interface TenantKeySource {
 export interface ClassCKeyResolver {
   arn(): Promise<string>;
 }
+
+export interface WrappedKey {
+  readonly version: number;
+  /** ESDK message of the 32-byte secret under the class KEK. */
+  readonly wrapped: Buffer;
+}
+
+/** ACTIVE HMAC-A / HMAC-B / AUDIT-B rows of `control.tenant_keys` (§5.4.9, DB-018). */
+export interface WrappedKeySource {
+  activeWrapped(
+    tenantId: string,
+    purpose: 'HMAC_A' | 'HMAC_B' | 'AUDIT_B',
+  ): Promise<WrappedKey | null>;
+}

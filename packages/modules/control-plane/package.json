@@ -2,7 +2,7 @@
   "name": "@ems/control-plane",
   "version": "0.0.0",
   "private": true,
-  "description": "EMS control-plane module (R0 LLD §4.3, §5.4.7 LLD-R0-DOM-007). S02-C2a: TenantGuard (status resolution + capability matrix) and the redis-control kill-switch publisher/subscriber. Transitions, approvals and provisioning are not in this checkpoint (owner decisions open).",
+  "description": "EMS control-plane module (R0 LLD §4.3, §5.4.7 LLD-R0-DOM-007). S02-C2a: TenantGuard + kill-switch. S02-C2b: tenant lifecycle TL-01..TL-12, two-person approvals and platform audit (LifecycleService). Provisioning saga and HTTP routes are not in this package yet.",
   "type": "module",
   "exports": {
     ".": {
@@ -21,12 +21,18 @@
     "test:integration": "vitest run --project integration"
   },
   "dependencies": {
+    "@ems/audit": "workspace:*",
+    "@ems/config": "workspace:*",
+    "@ems/contracts": "workspace:*",
     "@ems/kernel": "workspace:*",
     "ioredis": "6.1.1",
     "pg": "8.23.1"
   },
   "devDependencies": {
+    "@aws-sdk/client-kms": "3.1186.0",
+    "@ems/crypto": "workspace:*",
     "@ems/db": "workspace:*",
+    "@ems/eventing": "workspace:*",
     "@testcontainers/postgresql": "12.2.2",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",

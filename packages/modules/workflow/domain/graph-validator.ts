@@ -319,7 +319,7 @@ function topoOrder(ids: string[], succ: Map<string, string[]>): string[] {
 const EXIT = '\u0000exit';
 
 /** Immediate post-dominators on a DAG; every `end` node flows into a virtual EXIT. */
-function immediatePostDominators(
+export function immediatePostDominators(
   ids: string[],
   succ: Map<string, string[]>,
   ends: Set<string>,

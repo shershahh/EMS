@@ -25,6 +25,22 @@ import type {
 } from '../ports/index.js';
 
 export const STATUS_CHANNEL = 'ctl:tenant-status';
+// KEYS[1] status key; ARGV: new value, new version, channel, message. Versions are compared as
+// digit strings (length, then lexicographic) so bigint values beyond 2^53 stay exact.
+const MONOTONIC_PUBLISH_LUA = `
+local cur = redis.call("GET", KEYS[1])
+if cur then
+  local v = string.match(cur, ":(%d+)$")
+  if v then
+    local n = ARGV[2]
+    if #v > #n or (#v == #n and v > n) then return 0 end
+  end
+end
+redis.call("SET", KEYS[1], ARGV[1])
+redis.call("PUBLISH", ARGV[3], ARGV[4])
+return 1
+`;
+
 export const statusKey = (tenantId: string): string => `t:${tenantId}:status`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -47,8 +63,17 @@ export class RedisControlStatusStore implements TenantStatusCache, TenantStatusP
     assertTenantId(tenantId);
     assertNoOpenTenantTx('redis');
     const value = formatStatusValue(snapshot);
-    await this.redis.set(statusKey(tenantId), value);
-    await this.redis.publish(STATUS_CHANNEL, `${tenantId}:${value}`);
+    // Monotonic: the control relay replays old outbox rows (at-least-once), so a lower status_version
+    // must never overwrite a newer value. Equal versions are re-SET and re-PUBLISHed (idempotent).
+    await this.redis.eval(
+      MONOTONIC_PUBLISH_LUA,
+      1,
+      statusKey(tenantId),
+      value,
+      snapshot.statusVersion.toString(),
+      STATUS_CHANNEL,
+      `${tenantId}:${value}`,
+    );
   }
 }
 

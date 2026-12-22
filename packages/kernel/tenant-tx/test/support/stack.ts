@@ -142,6 +142,42 @@ export interface PrismaHandle {
   close(): Promise<void>;
 }
 
+/**
+ * Opens `target` pooled connections in bounded batches, holds them all, then releases them to the pool's
+ * idle list. Harness-only: a Docker Desktop published port refuses part of a COLD burst of ~1 000
+ * simultaneous TCP connects (ECONNREFUSED; reproduced with a bare node script and no EMS code: 45 refusals
+ * in the first round, 0 in the next 7). Warming makes the later burst reuse established sockets. Refused
+ * connects are retried here only; test bodies and their tolerated-error sets are unchanged. Call it
+ * immediately before the burst: pg.Pool closes idle clients after `idleTimeoutMillis` (default 10 s).
+ */
+export async function warmPool(
+  pool: pg.Pool,
+  target: number,
+  batchSize = 50,
+  pauseMs = 25,
+): Promise<void> {
+  const held: pg.PoolClient[] = [];
+  const connectWithRetry = async (): Promise<pg.PoolClient> => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await pool.connect();
+      } catch (e) {
+        if (attempt >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 100 * attempt));
+      }
+    }
+  };
+  try {
+    while (held.length < target) {
+      const n = Math.min(batchSize, target - held.length);
+      held.push(...(await Promise.all(Array.from({ length: n }, connectWithRetry))));
+      await new Promise((r) => setTimeout(r, pauseMs));
+    }
+  } finally {
+    for (const c of held) c.release();
+  }
+}
+
 /** Prisma 7 over adapter-pg in ADR-003 Mode A (no `statementNameGenerator`), schema `app`. */
 export function modeAPrisma(url: string, poolMax: number): PrismaHandle {
   const pool = new pg.Pool({

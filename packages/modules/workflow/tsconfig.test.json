@@ -7,6 +7,14 @@
     "sourceMap": false,
     "types": ["node"]
   },
-  "include": ["domain", "ports", "public", "test", "vitest.config.ts"],
+  "include": [
+    "domain",
+    "application",
+    "ports",
+    "infrastructure",
+    "public",
+    "test",
+    "vitest.config.ts"
+  ],
   "exclude": ["dist"]
 }

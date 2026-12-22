@@ -5,6 +5,6 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["domain", "application", "ports", "public"],
+  "include": ["domain", "application", "infrastructure", "ports", "public"],
   "exclude": ["**/test/**", "dist"]
 }

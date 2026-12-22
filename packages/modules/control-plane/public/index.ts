@@ -28,3 +28,20 @@ export {
   parseStatusMessage,
 } from '../infrastructure/redis-control-status.js';
 export { PlatformRoStatusSource } from '../infrastructure/platform-ro-status-source.js';
+// S02-C2b: tenant lifecycle (TL-01..TL-12), two-person approvals, platform audit via @ems/audit.
+export * from '../domain/lifecycle.js';
+export * from '../application/lifecycle-service.js';
+export { pgControlTx, type PgControlTxOptions } from '../infrastructure/pg-control-tx.js';
+export * from '../application/tenant-audit-hook.js';
+export * from '../application/provisioning-service.js';
+export * from '../infrastructure/pg-tenant-seeder.js';
+export * from '../application/platform-queries.js';
+// S06-B2: API-061/062 entitlement + quota writes, EVT-003, redis-control mirrors.
+export * from '../application/entitlement-admin-service.js';
+// S06-B3: API-063 feature-flag writes (reads/evaluation: @ems/config).
+export * from '../application/feature-flag-admin-service.js';
+export {
+  RedisEntitlementMirror,
+  RedisQuotaMirror,
+  quotaKey,
+} from '../infrastructure/redis-control-config-mirror.js';

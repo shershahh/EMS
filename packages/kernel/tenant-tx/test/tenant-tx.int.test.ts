@@ -13,7 +13,13 @@ import { tenantContext, type TenantContext } from '../../tenant-context/index.js
 import { uuidv7 } from '../../uuidv7/index.js';
 import { assertNoOpenTenantTx } from '../io-guard.js';
 import { createTenantTx, type TenantTx } from '../tenant-tx.js';
-import { modeAPrisma, startStack, type PrismaHandle, type Stack } from './support/stack.js';
+import {
+  modeAPrisma,
+  startStack,
+  warmPool,
+  type PrismaHandle,
+  type Stack,
+} from './support/stack.js';
 
 type Tx = Parameters<Parameters<PrismaHandle['prisma']['$transaction']>[0]>[0];
 
@@ -198,6 +204,8 @@ describe('LLD-R0-TEST-068 + ADR-003 acceptance: TenantTx through PgBouncer (Mode
     const done: Done[] = [];
     let pending = Array.from({ length: 1_000 }, (_, i) => i);
     const refusalsPerRound: number[] = [];
+    // Avoid the Docker port-proxy cold connect-burst limit (see warmPool).
+    await warmPool(h().pool, 1_000);
     const started = performance.now();
     for (let round = 0; pending.length > 0 && round < 10; round++) {
       if (round > 0) await new Promise((r) => setTimeout(r, 1_000)); // Retry-After: 1

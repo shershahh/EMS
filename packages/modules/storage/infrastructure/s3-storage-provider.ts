@@ -168,6 +168,11 @@ export class S3StorageProvider implements IStorageProvider {
       Metadata: { ...opts.metadata },
     };
     try {
+      if (opts.retention && !(body instanceof Uint8Array))
+        throw new StorageError(
+          'INVALID_ARGUMENT',
+          'retention needs a single-PUT (Uint8Array) body',
+        );
       if (body instanceof Uint8Array) {
         if (body.length !== length)
           throw new StorageError('INVALID_ARGUMENT', 'body length differs from contentLength');
@@ -178,6 +183,12 @@ export class S3StorageProvider implements IStorageProvider {
             ContentLength: length,
             ChecksumSHA256: Buffer.from(sha).toString('base64'),
             IfNoneMatch: '*',
+            ...(opts.retention
+              ? {
+                  ObjectLockMode: opts.retention.mode,
+                  ObjectLockRetainUntilDate: opts.retention.retainUntil,
+                }
+              : {}),
           }),
         );
         return { key, size: length, sha256: hex(sha), versionId: out.VersionId ?? null };

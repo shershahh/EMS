@@ -1,0 +1,39 @@
+{
+  "name": "@ems/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS config module (R0 LLD §5.4.8 LLD-R0-DOM-008, slice S06). S06-B1: entitlement bitmap codec, EntitlementService/Facade (isEnabled, rebuild, nextExpiry) over redis-control t:{tid}:ent with a platform_ro rebuild. S06-B3: feature-flag evaluation. S06-P7: QuotaService, ConfigService (hierarchy), custom-field registry (RE2), @RequireFeature + EntitlementGuard + coverage scan, EVT-003/013 consumers, flag registry sync. Routes are not in this package.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@ems/kernel": "workspace:*",
+    "ioredis": "6.1.1",
+    "pg": "8.23.1",
+    "re2-wasm": "1.0.2"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -266,6 +266,23 @@ describe('TEST-059 CI policy', () => {
     );
   });
 
+  it('runs the S06-B1 entitlement suites (TEST-038 bitmap rebuild + fail-closed halves) on PostgreSQL + Redis', () => {
+    // S06-B1: bitmap codec/service units and the platform_ro + redis-control integration suite.
+    const unit = read('packages/modules/config/test/entitlement-service.test.ts');
+    assert.match(unit, /fail closed \(E2\): Redis AND database failing/);
+    assert.match(unit, /N concurrent isEnabled on a cold tenant => exactly 1 source load/);
+    const suite = read('packages/modules/config/test/entitlement.int.test.ts');
+    assert.match(suite, /LLD-R0-TEST-038 halves/);
+    assert.match(suite, /fail closed: DB pool ended \+ Redis cold => denied/);
+    assert.match(suite, /redis:7\.4\.7-alpine@sha256:[0-9a-f]{64}/);
+    for (const text of [unit, suite])
+      assert.doesNotMatch(text, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/config/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
   it('runs the S11-C2a notification suites (TEST-037, TEST-036 request half) on PostgreSQL', () => {
     // S11-C2a: template renderer (escaping, whitelist, locale fallback) and NotificationFacade.request.
     const unit = read('packages/modules/notification/test/template-renderer.test.ts');
@@ -293,6 +310,121 @@ describe('TEST-059 CI policy', () => {
     assert.match(
       read('packages/modules/workflow/package.json'),
       /"test:unit": "vitest run --project unit"/,
+    );
+  });
+
+  it('runs the S03-C2a/C2b eventing suites (TEST-017, 062..065, 067) unskipped', () => {
+    // S03-C2a: event registry contract (TEST-067); S03-C2b: envelope (TEST-017), relay/inbox (TEST-062,
+    // TEST-064), BullMQ + Redis path (TEST-063, TEST-065, TEST-017 to DLQ).
+    const contract = read('packages/contracts/test/registry.test.ts');
+    assert.match(contract, /TEST-067 registry contract/);
+    assert.match(contract, /the committed 0014 files equal the generated output \(no drift\)/);
+    const envelope = read('packages/kernel/envelope/test/envelope.test.ts');
+    assert.match(envelope, /TEST-017 permanent failures/);
+    const relay = read('packages/modules/eventing/test/eventing.int.test.ts');
+    assert.match(relay, /relay \(TEST-062\)/);
+    assert.match(relay, /crash between publish and ack: no loss/);
+    assert.match(relay, /InboxFacade \(TEST-064, TEST-017 end to end\)/);
+    const bull = read('packages/modules/eventing/test/bullmq.int.test.ts');
+    assert.match(bull, /TEST-065: a handler that always fails is attempted 8 times/);
+    assert.match(bull, /TEST-063: a lost work signal is delivered by the sweep within 30 s/);
+    assert.match(bull, /TEST-017: an invalid envelope fails permanently on the first attempt/);
+    const policy = read('packages/modules/eventing/test/policy.test.ts');
+    for (const s of [contract, envelope, relay, bull, policy])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/eventing/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+    assert.match(
+      read('packages/contracts/package.json'),
+      /"test:unit": "vitest run --project unit"/,
+    );
+  });
+
+  it('runs the S02-C2b lifecycle, approval and control-relay suites unskipped', () => {
+    const unit = read('packages/modules/control-plane/test/lifecycle.test.ts');
+    const life = read('packages/modules/control-plane/test/lifecycle.int.test.ts');
+    const relay = read('packages/modules/control-plane/test/control-relay.int.test.ts');
+    assert.match(unit, /resolveTransition \(§5\.2\.1\)/);
+    assert.match(life, /two-person approval \(TEST-046\)/);
+    assert.match(life, /rollback: a failure after the status update/);
+    assert.match(life, /concurrent approvals of one request: exactly one executes/);
+    assert.match(relay, /JOB-003 control relay/);
+    assert.match(relay, /replaying an OLD row never lowers the kill-switch status/);
+    assert.match(relay, /a blocked head blocks its aggregate/);
+    for (const s of [unit, life, relay])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
+  it('runs the worker composition suite (JOB-001..007, control relay, DLQ) and EnqueueService unskipped', () => {
+    const int = read('apps/worker/test/worker.int.test.ts');
+    const unit = read('apps/worker/test/worker.test.ts');
+    const enq = read('packages/kernel/enqueue/test/enqueue.test.ts');
+    assert.match(int, /control relay: a transition publishes the kill-switch/);
+    assert.match(int, /audit chain: staged rows are chained by JOB-006/);
+    assert.match(int, /TEST-017: a job without a valid envelope fails permanently/);
+    assert.match(int, /JOB-004 cleanup: deletes only expired/);
+    assert.match(unit, /verifiedTenant \(TEST-017 at the worker door\)/);
+    assert.match(enq, /EnqueueService \(R0 LLD §9\.2\)/);
+    for (const x of [int, unit, enq])
+      assert.doesNotMatch(x, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('apps/worker/package.json'),
+      /"test:integration": "vitest run --project integration"/,
+    );
+  });
+
+  it('runs the JOB-008 audit export suites (exporter logic, worker end-to-end on S3 Object Lock + KMS) and the S05-C2 crypto adapters unskipped', () => {
+    const audit = read('packages/modules/audit/test/audit.int.test.ts');
+    const e2e = read('apps/worker/test/export.int.test.ts');
+    const secrets = read('packages/modules/crypto/test/tenant-secrets.int.test.ts');
+    const jcs = read('packages/modules/crypto/test/jcs.test.ts');
+    assert.match(audit, /JOB-008 export \(fake WORM store/);
+    assert.match(audit, /tampered chain: nothing is written to WORM/);
+    assert.match(
+      e2e,
+      /exports the chain to the WORM bucket: encrypted under KEK-B, Object Lock COMPLIANCE/,
+    );
+    assert.match(secrets, /AUDIT-B \/ KEK-B adapters on LocalStack KMS/);
+    assert.match(jcs, /JCS \(RFC 8785\)/);
+    for (const s of [audit, e2e, secrets, jcs])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
+  it('runs the S02 provisioning saga suite (PV-01..06 on PostgreSQL + LocalStack KMS) and the JOB-016 worker path unskipped', () => {
+    const saga = read('packages/modules/control-plane/test/provisioning.int.test.ts');
+    const e2e = read('apps/worker/test/export.int.test.ts');
+    assert.match(saga, /runs PV-01\.\.06 to COMPLETE/);
+    assert.match(saga, /concurrent runners of one tenant converge/);
+    assert.match(saga, /FAILED_NEEDS_OPERATOR after 8 attempts/);
+    assert.match(e2e, /JOB-016: a signed provisioning job is consumed by the worker/);
+    for (const s of [saga, e2e])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
+  it('runs the S07-C2a token-verifier suite and the platform API (API-056..060, 069) integration suite unskipped', () => {
+    const tv = read('packages/modules/identity/test/token-verifier.test.ts');
+    const api = read('apps/api/test/platform.int.test.ts');
+    assert.match(tv, /AUTH_STEP_UP_REQUIRED/);
+    assert.match(api, /API-058 transitions \(d6 resolution\)/);
+    assert.match(api, /lock needs a second operator; UNLOCK resolves to the pre-lock state/);
+    for (const s of [tv, api])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+  });
+
+  it('runs the S04-C2/C3 audit suites (chainer, platform chain, canonical vectors) unskipped', () => {
+    const unit = read('packages/modules/audit/test/canonical.test.ts');
+    const int = read('packages/modules/audit/test/audit.int.test.ts');
+    assert.match(unit, /S04 canonical audit encoding \(A1\)/);
+    assert.match(int, /tenant chainer \(JOB-007\)/);
+    assert.match(int, /platform chain \(PA-1 inline, genesis seeded by 0015\)/);
+    assert.match(int, /concurrent chainers never assign a seq twice/);
+    for (const s of [unit, int])
+      assert.doesNotMatch(s, /\b(?:it|describe)\.(?:skip|todo|only)\b|\bit\.skipIf\b/);
+    assert.match(
+      read('packages/modules/audit/package.json'),
+      /"test:integration": "vitest run --project integration"/,
     );
   });
 

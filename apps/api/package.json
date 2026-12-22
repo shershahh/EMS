@@ -2,7 +2,7 @@
   "name": "@ems/api",
   "version": "0.0.0",
   "private": true,
-  "description": "EMS HTTP API deployable (NestJS + Fastify, R0 LLD §4.3). S00-C10: runtime skeleton, LLD-R0-API-054 /healthz + /readyz, OpenTelemetry + PII-masking logger wiring.",
+  "description": "EMS HTTP API deployable (NestJS + Fastify, R0 LLD \u00a74.3). S00-C10: runtime skeleton, LLD-R0-API-054 /healthz + /readyz, OpenTelemetry + PII-masking logger wiring.",
   "type": "module",
   "main": "./dist/main.js",
   "scripts": {
@@ -14,8 +14,21 @@
     "test:integration": "vitest run --project integration"
   },
   "dependencies": {
+    "@aws-sdk/client-kms": "3.1186.0",
+    "@ems/audit": "workspace:*",
+    "@ems/authz": "workspace:*",
+    "@ems/config": "workspace:*",
+    "@ems/control-plane": "workspace:*",
+    "@ems/crypto": "workspace:*",
+    "@ems/eventing": "workspace:*",
+    "@ems/identity": "workspace:*",
     "@ems/kernel": "workspace:*",
+    "@ems/notification": "workspace:*",
     "@ems/observability": "workspace:*",
+    "@ems/org": "workspace:*",
+    "@ems/storage": "workspace:*",
+    "@ems/tenancy": "workspace:*",
+    "@ems/workflow": "workspace:*",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",
@@ -28,6 +41,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@ems/db": "workspace:*",
     "@opentelemetry/sdk-metrics": "3.1.2",
     "@opentelemetry/sdk-trace": "3.1.2",
     "@testcontainers/postgresql": "12.2.2",

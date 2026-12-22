@@ -1,0 +1,324 @@
+// Worker composition: ports → adapters, consumers, schedulers. Exported (not only run from main) so the
+// integration test starts the exact production wiring against real PostgreSQL and Redis.
+import {
+  type IdentityProvisioning,
+  LifecycleService,
+  chainHooks,
+  tenantAuditHook,
+  RedisControlStatusStore,
+  pgControlTx,
+  statusRepublishHook,
+} from '@ems/control-plane';
+import {
+  BullMqDlqInspector,
+  BullMqPublisher,
+  PermanentJobError,
+  createEventWorker,
+  type EventingTenantTx,
+} from '@ems/eventing';
+import { EnqueueService, envelopeKeyringFromJson } from '@ems/kernel';
+import { createPrismaTenantTx } from '@ems/tenancy';
+import { Redis } from 'ioredis';
+import type { AuditFacade } from '@ems/audit';
+import pg from 'pg';
+
+import type { WorkerConfig } from './config.js';
+import { AUDIT_CHAIN_JOB, auditChainHandler, auditSchedulerTick } from './jobs/audit-jobs.js';
+import {
+  AUDIT_EXPORT_JOB,
+  EXPORT_QUEUE,
+  auditExportHandler,
+  exportSchedulerTick,
+  type AuditExportWiring,
+} from './jobs/export-jobs.js';
+import { CLEANUP_JOB, cleanupHandler, cleanupSchedulerTick } from './jobs/cleanup-jobs.js';
+import { controlRelayTick, dlqMonitorTick, startLoop } from './jobs/platform-jobs.js';
+import type { JobLike } from './jobs/ports.js';
+import { RELAY_TENANT_JOB, relaySchedulerTick, relayTenantHandler } from './jobs/relay-jobs.js';
+import { PROVISIONING_STEP_JOB, provisioningHandler } from './jobs/provisioning-jobs.js';
+import { buildCryptoWiring } from './crypto-wiring.js';
+import { connectionFromUrl } from './redis-connection.js';
+import { buildModuleWiring } from './module-wiring.js';
+import { PlatformRoTenantLister } from './tenants.js';
+
+export interface WorkerLogger {
+  info(o: Record<string, unknown>, msg: string): void;
+  warn(o: Record<string, unknown>, msg: string): void;
+  error(o: Record<string, unknown>, msg: string): void;
+}
+
+export interface StartWorkerOptions {
+  /** PV-05/06 identity-provider adapter (S07); absent => the saga fails closed at PV-05 (OPEN-R0-02). */
+  readonly identityProvisioning?: IdentityProvisioning;
+  /** Test seam: replaces the KMS-backed AuditFacade (stub hashers). Production builds it from config. */
+  readonly auditFacade?: AuditFacade;
+  /**
+   * JOB-008 audit export wiring (KEK-B cipher + tenant WORM provider). Absent => JOB-008 is neither
+   * scheduled nor consumed (no production credentials / KMS in this process): it never half-runs.
+   */
+  readonly auditExport?: AuditExportWiring;
+  readonly logger?: WorkerLogger;
+  /** Loop cadences (ms); tests shorten them. */
+  readonly intervals?: Partial<{
+    relayScheduler: number;
+    auditScheduler: number;
+    cleanupScheduler: number;
+    exportScheduler: number;
+    controlRelay: number;
+    approvalExpiry: number;
+    dlqMonitor: number;
+  }>;
+}
+
+export interface RunningWorker {
+  stop(): Promise<void>;
+}
+
+const SWEEP_EVERY_MS = 30_000;
+const QUEUES = ['platform', 'notifications', 'documents', 'exports'] as const;
+const noop: WorkerLogger = { info: () => undefined, warn: () => undefined, error: () => undefined };
+
+export async function startWorker(
+  config: WorkerConfig,
+  opts: StartWorkerOptions = {},
+): Promise<RunningWorker> {
+  const log = opts.logger ?? noop;
+  const every = {
+    relayScheduler: 1_000,
+    auditScheduler: 5_000,
+    cleanupScheduler: 3_600_000,
+    exportScheduler: 300_000,
+    controlRelay: 1_000,
+    approvalExpiry: 60_000,
+    dlqMonitor: 60_000,
+    ...opts.intervals,
+  };
+  const keyring = envelopeKeyringFromJson(config.JOB_ENVELOPE_KEYRING_JSON);
+  const queueConn = connectionFromUrl(config.REDIS_QUEUE_URL);
+
+  const tenancy = createPrismaTenantTx({
+    connectionString: config.DATABASE_URL,
+    onAfterCommitError: (e) => log.error({ err: String(e) }, 'after-commit hook failed'),
+  });
+  const platformRo = new pg.Pool({ connectionString: config.PLATFORM_RO_DATABASE_URL, max: 3 });
+  const controlRw = new pg.Pool({ connectionString: config.CONTROL_RW_DATABASE_URL, max: 4 });
+  for (const p of [platformRo, controlRw]) p.on('error', () => undefined);
+  const redisQueue = new Redis(config.REDIS_QUEUE_URL);
+  const redisControl = new Redis(config.REDIS_CONTROL_URL, {
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+  });
+  const redisCache = new Redis(config.REDIS_CACHE_URL ?? config.REDIS_CONTROL_URL, {
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+  });
+  for (const r of [redisQueue, redisControl, redisCache]) r.on('error', () => undefined);
+
+  const publisher = new BullMqPublisher(queueConn);
+  const enqueue = new EnqueueService({ port: publisher, keyring });
+  const tenants = new PlatformRoTenantLister(platformRo);
+  const tenantTx = tenancy.tenantTx as unknown as EventingTenantTx;
+  const statusStore = new RedisControlStatusStore(redisControl);
+  const lifecycle = new LifecycleService({
+    tx: pgControlTx(controlRw),
+    publisher: statusStore,
+    onPublishError: (id, e) =>
+      log.warn({ tenantId: id, err: String(e) }, 'kill-switch publish failed'),
+  });
+
+  const cryptoWiring = buildCryptoWiring(config, platformRo);
+  const auditFacade = opts.auditFacade ?? cryptoWiring.audit(tenancy.tenantTx as never);
+
+  const handlers = new Map<string, (job: JobLike) => Promise<void>>([
+    [
+      RELAY_TENANT_JOB,
+      relayTenantHandler({
+        keyring,
+        redis: redisQueue,
+        relay: {
+          tenantTx,
+          queue: publisher,
+          keyring,
+          workerId: config.WORKER_ID,
+          onDead: (d) => log.error(d, 'outbox row dead'),
+        },
+      }),
+    ],
+    [AUDIT_CHAIN_JOB, auditChainHandler({ keyring, tenantTx: tenancy.tenantTx as never })],
+    [CLEANUP_JOB, cleanupHandler({ keyring, tenantTx })],
+    [
+      PROVISIONING_STEP_JOB,
+      provisioningHandler({
+        keyring,
+        service: cryptoWiring.provisioning({
+          tx: pgControlTx(controlRw),
+          tenantTx: tenancy.tenantTx as never,
+          ...(opts.identityProvisioning ? { idp: opts.identityProvisioning } : {}),
+        }),
+      }),
+    ],
+  ]);
+
+  // P10: module services and their job handlers (identity, authz, config, notification, workflow, storage).
+  const modules = buildModuleWiring({
+    config,
+    keyring,
+    tenantTx: tenancy.tenantTx,
+    platformRo,
+    controlRw,
+    redisControl,
+    redisCache,
+    redisQueue,
+    enqueue,
+    tenants,
+    audit: auditFacade,
+    crypto: cryptoWiring.crypto,
+    secrets: cryptoWiring.secrets,
+    storageCredentials: cryptoWiring.storageCredentials,
+    log,
+  });
+  for (const [name, handler] of modules.platformHandlers) handlers.set(name, handler);
+  await modules.startup();
+  // Consumers of the `notifications` and `documents` queues (§9.2); a job without a handler is loud, not lost.
+  const queueConsumer = (
+    queue: string,
+    table: ReadonlyMap<string, (job: JobLike) => Promise<void>>,
+  ) =>
+    createEventWorker({
+      queue,
+      connection: queueConn,
+      concurrency: Math.min(config.CONCURRENCY, queue === 'documents' ? 4 : 20),
+      processor: async (job) => {
+        const handler = table.get(job.name);
+        if (!handler) throw new PermanentJobError(`no handler registered for job ${job.name}`);
+        await handler(job);
+      },
+      onDeadLetter: (d) => log.error({ ...d }, 'job dead-lettered'),
+    });
+  const notificationConsumer = queueConsumer('notifications', modules.notificationHandlers);
+  const documentConsumer = modules.documentHandlers
+    ? queueConsumer('documents', modules.documentHandlers)
+    : null;
+
+  const exportWiring = opts.auditExport ?? cryptoWiring.auditExport;
+  const exportConsumer = exportWiring
+    ? createEventWorker({
+        queue: EXPORT_QUEUE,
+        connection: queueConn,
+        concurrency: Math.min(config.CONCURRENCY, 4),
+        processor: async (job) => {
+          if (job.name !== AUDIT_EXPORT_JOB)
+            throw new PermanentJobError(`no handler registered for job ${job.name}`);
+          await auditExportHandler({
+            keyring,
+            tenantTx: tenancy.tenantTx as never,
+            wiring: exportWiring,
+          })(job);
+        },
+        onDeadLetter: (d) => log.error({ ...d }, 'job dead-lettered'),
+      })
+    : null;
+
+  const consumer = createEventWorker({
+    queue: 'platform',
+    connection: queueConn,
+    concurrency: config.CONCURRENCY,
+    processor: async (job) => {
+      const handler = handlers.get(job.name);
+      // An unregistered consumer (for example identity.revoke_sessions before S07) must be loud, not lost.
+      if (!handler) throw new PermanentJobError(`no handler registered for job ${job.name}`);
+      await handler(job);
+    },
+    onDeadLetter: (d) => log.error({ ...d }, 'job dead-lettered'),
+  });
+
+  const dlq = new BullMqDlqInspector(queueConn, QUEUES);
+  const onError = (name: string, e: unknown) =>
+    log.error({ loop: name, err: String(e) }, 'loop failed');
+  let lastSweep = 0;
+  const stops = [
+    startLoop(
+      'relay.scheduler',
+      every.relayScheduler,
+      async () => {
+        const now = Date.now();
+        const sweep = now - lastSweep >= SWEEP_EVERY_MS;
+        if (sweep) lastSweep = now;
+        await relaySchedulerTick({ redis: redisQueue, tenants, enqueue }, { sweep });
+      },
+      onError,
+    ),
+    startLoop(
+      'audit.scheduler',
+      every.auditScheduler,
+      () => auditSchedulerTick({ tenants, enqueue }),
+      onError,
+    ),
+    ...(exportWiring
+      ? [
+          startLoop(
+            'export.scheduler',
+            every.exportScheduler,
+            () => exportSchedulerTick({ tenants, enqueue }),
+            onError,
+          ),
+        ]
+      : []),
+    startLoop(
+      'cleanup.scheduler',
+      every.cleanupScheduler,
+      () => cleanupSchedulerTick({ tenants, enqueue }),
+      onError,
+    ),
+    startLoop(
+      'relay.control',
+      every.controlRelay,
+      () =>
+        controlRelayTick({
+          tx: pgControlTx(controlRw),
+          queue: publisher,
+          keyring,
+          workerId: config.WORKER_ID,
+          beforePublish: chainHooks(
+            statusRepublishHook(statusStore),
+            tenantAuditHook({ audit: auditFacade, tenantTx: tenancy.tenantTx as never }),
+          ),
+          onDead: (d) => log.error(d, 'control outbox row dead'),
+        }),
+      onError,
+    ),
+    startLoop(
+      'approvals.expiry',
+      every.approvalExpiry,
+      () => lifecycle.expirePending(`expiry-${String(Date.now())}`),
+      onError,
+    ),
+    ...modules.loops.map(([name, interval, tick]) => startLoop(name, interval, tick, onError)),
+    startLoop(
+      'dlq.monitor',
+      every.dlqMonitor,
+      () =>
+        dlqMonitorTick({
+          inspector: dlq,
+          onDepth: () => undefined,
+          onAlert: (queue, depth) => log.error({ queue, depth }, 'DLQ is not empty'),
+        }),
+      onError,
+    ),
+  ];
+
+  return {
+    async stop() {
+      await Promise.all(stops.map((s) => s()));
+      await consumer.close();
+      await exportConsumer?.close();
+      await notificationConsumer.close();
+      await documentConsumer?.close();
+      await Promise.all([publisher.close(), dlq.close()]);
+      redisQueue.disconnect();
+      redisControl.disconnect();
+      redisCache.disconnect();
+      await Promise.all([platformRo.end(), controlRw.end(), tenancy.close()]);
+    },
+  };
+}

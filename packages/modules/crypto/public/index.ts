@@ -28,3 +28,10 @@ export {
   type KmsClientOptions,
 } from '../infrastructure/kms-aws.js';
 export { PlatformRoTenantKeySource } from '../infrastructure/platform-ro-tenant-key-source.js';
+// S05-C2 (CONF-IMPL-R0-15): tenant secrets (HMAC-A/B, AUDIT-B), JCS, and the audit-port adapters.
+export * from '../domain/jcs.js';
+export * from '../application/tenant-secrets.js';
+export * from '../infrastructure/audit-adapters.js';
+export { PlatformRoWrappedKeySource } from '../infrastructure/platform-ro-wrapped-key-source.js';
+export * from '../infrastructure/kms-provisioner.js';
+export { TenantSecretBlindIndexer } from '../infrastructure/hmac-blind-indexer.js';

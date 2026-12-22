@@ -218,10 +218,14 @@ describe('S01-C2 migration 0002: ref tables and seeds', () => {
     ]);
   });
 
-  it('leaves slice-owned seeds empty (event registry S03, upload purposes S10, templates S11)', async () => {
+  it('seeds the event registry (S03-C2a, 0014: 22 ACTIVE R0 v1 rows) and leaves other slice-owned seeds empty (upload purposes S10, templates S11)', async () => {
+    const reg = await q<{ n: number; active: number }>(
+      `SELECT count(*) AS n, count(*) FILTER (WHERE status = 'ACTIVE' AND since_release = 'R0' AND event_version = 1) AS active
+         FROM ref.event_registry`,
+    );
+    expect([Number(reg[0]?.n), Number(reg[0]?.active)]).toEqual([22, 22]);
     const rows = await q<{ n: number }>(
-      `SELECT (SELECT count(*) FROM ref.event_registry)
-            + (SELECT count(*) FROM ref.upload_purposes)
+      `SELECT (SELECT count(*) FROM ref.upload_purposes)
             + (SELECT count(*) FROM ref.notification_templates)
             + (SELECT count(*) FROM ref.data_dictionary) AS n`,
     );

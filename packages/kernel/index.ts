@@ -7,3 +7,5 @@ export * from './problem/index.js';
 export * from './tenant-context/index.js';
 export * from './tenant-tx/index.js';
 export * from './idempotency/index.js';
+export * from './envelope/index.js';
+export * from './enqueue/index.js';
