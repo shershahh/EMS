@@ -126,8 +126,11 @@ test('identity: SSO policy saves (with If-Match carried), SCIM token issue and r
 test('language switch changes the UI and persists across reload; sign out returns to login', async () => {
   await page.getByLabel('Language').selectOption('hi');
   await expect(page.getByRole('navigation')).toContainText('उपयोगकर्ता');
-  await page.reload();
-  await expect(page.getByRole('navigation')).toContainText('उपयोगकर्ता');
+  // the session restore after a reload calls /auth/refresh (10/min/IP): if it is rate limited, wait and reload again
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole('navigation')).toContainText('उपयोगकर्ता', { timeout: 5_000 });
+  }).toPass({ intervals: [20_000], timeout: 100_000 });
   await page.getByLabel('भाषा').selectOption('en');
   await expect(
     page.getByRole('navigation').getByRole('link', { name: 'Users', exact: true }),

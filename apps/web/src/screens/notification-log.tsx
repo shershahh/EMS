@@ -9,7 +9,7 @@ const CHANNELS = ['EMAIL', 'PUSH_WEB', 'IN_APP'];
 
 function Channels() {
   const { t } = useI18n();
-  const l = useLoad(() => notificationLog.channelConfig(), []);
+  const l = useLoad('notificationLog.channelConfig', () => notificationLog.channelConfig(), []);
   const act = useAction(l.reload);
   const [f, setF] = useState({ channel: 'EMAIL', enabled: true, senderName: '', replyTo: '' });
   const current = (l.data?.['items'] as Record<string, unknown>[] | undefined) ?? [];
@@ -74,6 +74,7 @@ function Log() {
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(
+    'notificationLog.list',
     () =>
       notificationLog.list({
         channel: channel || undefined,

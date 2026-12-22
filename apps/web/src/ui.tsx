@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useId, useState, type ReactNode } from 'react';
 
 import { ApiError, type Resp } from './api/client.js';
 import { useI18n } from './i18n/index.js';
+import { useScope } from './query.js';
 
 export function errText(e: unknown): string {
   if (e instanceof ApiError) {
@@ -18,36 +20,28 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
-/** Loads a resource; `deps` changes re-run it. The loader is read through a ref-free closure by design. */
-export function useLoad<T>(loader: () => Promise<Resp<T>>, deps: unknown[]): Loaded<T> {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
-  const run = useCallback(loader, deps);
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    run().then(
-      (r) => {
-        if (!live) return;
-        setData(r.data);
-        setError(undefined);
-        setLoading(false);
-      },
-      (e: unknown) => {
-        if (!live) return;
-        setError(errText(e));
-        setLoading(false);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [run, tick]);
-  return { data, error, loading, reload: () => setTick((t) => t + 1) };
+/**
+ * Loads a server resource through TanStack Query (LLD §12). The cache key is `[scope, resource, ...deps]`: `scope` is the
+ * tenant id (or `platform`), `resource` names the API call, `deps` are its parameters. Previous data stays on screen
+ * while a new key loads; `loading` is true for every fetch, as before.
+ */
+export function useLoad<T>(
+  resource: string,
+  loader: () => Promise<Resp<T>>,
+  deps: unknown[],
+): Loaded<T> {
+  const scope = useScope();
+  const q = useQuery({
+    queryKey: [scope, resource, ...deps],
+    queryFn: async () => (await loader()).data,
+    placeholderData: keepPreviousData,
+  });
+  return {
+    data: q.data,
+    error: q.error ? errText(q.error) : undefined,
+    loading: q.isFetching,
+    reload: () => void q.refetch(),
+  };
 }
 
 export function Status<T>({ l }: { l: Loaded<T> }) {

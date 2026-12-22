@@ -1,4 +1,4 @@
-import { expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 export const IDP = process.env['E2E_IDP_URL'] ?? 'http://localhost:4010';
 /** Unique, letters-only suffix (several server-side codes forbid digits-first or mixed punctuation). */
@@ -24,6 +24,8 @@ export async function newPage(browser: Browser, locale: 'en' | 'hi' = 'en'): Pro
 
 /** Tenant realm sign-in through the dev IdP (second identity = the `demo` tenant owner). */
 export async function tenantLogin(page: Page): Promise<void> {
+  // /auth/* is rate limited (10/min/IP); the back-off below can outlast the default 60 s hook timeout
+  test.setTimeout(180_000);
   const out = page.getByRole('button', { name: /Sign out|साइन आउट/ });
   // /auth/* is limited to 10 requests per minute per IP (429): back off and sign in again, as a user would
   for (let attempt = 0; ; attempt++) {

@@ -21,6 +21,7 @@ function Search() {
   const [applied, setApplied] = useState(q);
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(
+    'audit.events',
     () =>
       audit.events({
         resourceType: applied.resourceType || undefined,

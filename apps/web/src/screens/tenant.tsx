@@ -42,6 +42,7 @@ export function Users() {
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(
+    'users.list',
     () => users.list({ status: status || undefined, cursor, limit: 25 }),
     [status, cursor],
   );
@@ -107,9 +108,10 @@ export function Users() {
 
 export function Roles() {
   const { t } = useI18n();
-  const roles = useLoad(() => authz.roles({ limit: 100 }), []);
-  const perms = useLoad(() => authz.permissions(), []);
+  const roles = useLoad('authz.roles', () => authz.roles({ limit: 100 }), []);
+  const perms = useLoad('authz.permissions', () => authz.permissions(), []);
   const asg = useLoad(
+    'authz.assignments',
     () => authz.assignments({ activeOn: new Date().toISOString().slice(0, 10) }),
     [],
   );
@@ -294,7 +296,7 @@ function TreeNodes({ nodes }: { nodes: Json[] }) {
 export function OrgTree() {
   const { t } = useI18n();
   const [asOf, setAsOf] = useState('');
-  const l = useLoad(() => org.tree({ asOf: asOf || undefined, depth: 10 }), [asOf]);
+  const l = useLoad('org.tree', () => org.tree({ asOf: asOf || undefined, depth: 10 }), [asOf]);
   const act = useAction(l.reload);
   const ent = useEntityChoices();
   const [u, setU] = useState({
@@ -356,9 +358,13 @@ export function OrgTree() {
 
 export function Config() {
   const { t } = useI18n();
-  const ent = useLoad(() => config.entitlements(), []);
+  const ent = useLoad('config.entitlements', () => config.entitlements(), []);
   const [entity, setEntity] = useState('');
-  const cf = useLoad(() => config.customFields({ entity: entity || undefined }), [entity]);
+  const cf = useLoad(
+    'config.customFields',
+    () => config.customFields({ entity: entity || undefined }),
+    [entity],
+  );
   const act = useAction(cf.reload);
   const [def, setDef] = useState('{\n  \n}');
   return (
@@ -415,7 +421,7 @@ export function Config() {
 export function Workflows() {
   const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
+  const l = useLoad('workflow.definitions', () => workflow.definitions({ cursor }), [cursor]);
   return (
     <Section title={t('tenant.workflow_definitions')}>
       <Status l={l} />
@@ -432,7 +438,11 @@ export function Workflows() {
 export function Templates() {
   const { t } = useI18n();
   const [channel, setChannel] = useState('');
-  const l = useLoad(() => notifications.templates({ channel: channel || undefined }), [channel]);
+  const l = useLoad(
+    'notifications.templates',
+    () => notifications.templates({ channel: channel || undefined }),
+    [channel],
+  );
   return (
     <Section title={t('tenant.notification_templates')}>
       <Field label={t('tenant.channel_filter')} value={channel} onChange={setChannel} />

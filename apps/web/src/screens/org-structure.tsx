@@ -11,7 +11,7 @@ const label = (e: Json): string => `${String(e['code'])} — ${String(e['legalNa
 
 /** Legal entities as `{ options, byLabel }` for a select; empty until loaded. */
 export function useEntityChoices() {
-  const l = useLoad(() => org.legalEntities({}), []);
+  const l = useLoad('org.legalEntities', () => org.legalEntities({}), []);
   const items = l.data?.items ?? [];
   const byLabel = new Map(items.map((e) => [label(e), String(e['id'])]));
   return {
@@ -26,7 +26,7 @@ type Choices = ReturnType<typeof useEntityChoices>;
 export function LegalEntities({ onCreated }: { onCreated: () => void }) {
   const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => org.legalEntities({ cursor }), [cursor]);
+  const l = useLoad('org.legalEntities', () => org.legalEntities({ cursor }), [cursor]);
   const act = useAction(() => {
     l.reload();
     onCreated();
@@ -113,7 +113,7 @@ export function LegalEntities({ onCreated }: { onCreated: () => void }) {
 export function Locations({ ent }: { ent: Choices }) {
   const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => org.locations({ cursor }), [cursor]);
+  const l = useLoad('org.locations', () => org.locations({ cursor }), [cursor]);
   const act = useAction(l.reload);
   const [f, setF] = useState({
     entity: '',
@@ -187,7 +187,7 @@ export function Locations({ ent }: { ent: Choices }) {
 export function CostCentres({ ent }: { ent: Choices }) {
   const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => org.costCentres({ cursor }), [cursor]);
+  const l = useLoad('org.costCentres', () => org.costCentres({ cursor }), [cursor]);
   const act = useAction(l.reload);
   const [f, setF] = useState({ entity: '', code: '', name: '', effectiveFrom: today() });
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });

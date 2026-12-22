@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/index.js';
 
 export function StorageProviders() {
   const { t } = useI18n();
-  const l = useLoad(() => platform.storageProviders(), []);
+  const l = useLoad('platform.storageProviders', () => platform.storageProviders(), []);
   const act = useAction(l.reload);
   const rows: Json[] = l.data ? (Array.isArray(l.data) ? l.data : l.data.items) : [];
   return (

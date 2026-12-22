@@ -46,7 +46,7 @@ const DEF_HINTS = {
 export function WorkflowDesigner() {
   const { t } = useI18n();
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
+  const l = useLoad('workflow.definitions', () => workflow.definitions({ cursor }), [cursor]);
   const act = useAction(l.reload);
   const [def, setDef] = useState({ key: '', name: '', subjectType: '' });
 

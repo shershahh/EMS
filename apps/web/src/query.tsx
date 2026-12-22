@@ -4,6 +4,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 
+import { getToken, subscribe } from './api/client.js';
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -29,6 +31,19 @@ export function QueryScope({ scope, children }: { scope: string; children: React
       previous.current = scope;
     }
   }, [scope]);
+  // A new platform token, or any token being dropped (sign-out, failed refresh), also invalidates the cache. A routine
+  // tenant token refresh keeps the same user and must not.
+  useEffect(() => {
+    let platform = getToken('platform');
+    let tenantUp = getToken('tenant') !== null;
+    return subscribe(() => {
+      const p = getToken('platform');
+      const t = getToken('tenant') !== null;
+      if (p !== platform || (tenantUp && !t)) queryClient.clear();
+      platform = p;
+      tenantUp = t;
+    });
+  }, []);
   return <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider>;
 }
 

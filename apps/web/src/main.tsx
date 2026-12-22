@@ -21,6 +21,7 @@ import { OrgUnitActions } from './screens/org-admin.js';
 import { OrgStructure } from './screens/org-structure.js';
 import { WorkflowDesigner } from './screens/workflow-designer.js';
 import { I18nProvider, LOCALES, useI18n, type Locale, type MessageKey } from './i18n/index.js';
+import { QueryProvider, QueryScope } from './query.js';
 import { errText } from './ui.js';
 import './styles.css';
 
@@ -98,6 +99,17 @@ function Login() {
         {t('auth.signIn')}
       </button>
     </section>
+  );
+}
+
+/** Cache scope: the platform console, or the signed-in tenant (LLD §12: keys are [tenantId, resource, params]). */
+function Scoped() {
+  const { me } = useAuth();
+  const [area] = useRoute();
+  return (
+    <QueryScope scope={area === 'p' ? 'platform' : (me?.tenant.id ?? 'anonymous')}>
+      <App />
+    </QueryScope>
   );
 }
 
@@ -197,7 +209,9 @@ createRoot(root).render(
   <StrictMode>
     <I18nProvider>
       <AuthProvider>
-        <App />
+        <QueryProvider>
+          <Scoped />
+        </QueryProvider>
       </AuthProvider>
     </I18nProvider>
   </StrictMode>,

@@ -11,7 +11,9 @@ const rowsOf = (o: Record<string, number>): Json[] =>
 export function KmsTelemetry() {
   const { t } = useI18n();
   const [month, setMonth] = useState('');
-  const l = useLoad(() => platform.kmsTelemetry(month || undefined), [month]);
+  const l = useLoad('platform.kmsTelemetry', () => platform.kmsTelemetry(month || undefined), [
+    month,
+  ]);
   const noSnapshot = l.error?.startsWith('404') === true;
   const d = l.data;
   return (

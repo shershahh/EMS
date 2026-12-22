@@ -41,7 +41,10 @@ function Tenants({ onSelect }: { onSelect: (id: string) => void }) {
   const { t } = useI18n();
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState<string>();
-  const l = useLoad(() => platform.tenants({ status, cursor, limit: 25 }), [status, cursor]);
+  const l = useLoad('platform.tenants', () => platform.tenants({ status, cursor, limit: 25 }), [
+    status,
+    cursor,
+  ]);
   const [f, setF] = useState({
     slug: '',
     legalName: '',
@@ -132,7 +135,7 @@ const TARGETS = [
 
 function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { t } = useI18n();
-  const l = useLoad(() => platform.tenant(id), [id]);
+  const l = useLoad('platform.tenant', () => platform.tenant(id), [id]);
   const [target, setTarget] = useState('ACTIVE');
   const [reason, setReason] = useState('');
   const [emergency, setEmergency] = useState(false);
@@ -218,7 +221,7 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
 function Approvals() {
   const { t } = useI18n();
   const [status, setStatus] = useState('PENDING');
-  const l = useLoad(() => platform.approvals({ status }), [status]);
+  const l = useLoad('platform.approvals', () => platform.approvals({ status }), [status]);
   const [comment, setComment] = useState('');
   const act = useAction(l.reload);
   return (
@@ -258,7 +261,7 @@ function Approvals() {
 
 function Flags() {
   const { t } = useI18n();
-  const l = useLoad(() => platform.flags(), []);
+  const l = useLoad('platform.flags', () => platform.flags(), []);
   const [v, setV] = useState<Record<string, string>>({});
   const [ov, setOv] = useState({ key: '', scope: '', ref: '', value: '' });
   const act = useAction(l.reload);
@@ -354,6 +357,7 @@ function Audit() {
   const [applied, setApplied] = useState(q);
   const [cursor, setCursor] = useState<string>();
   const l = useLoad(
+    'platform.audit',
     () =>
       platform.audit({
         ...(applied.tenantId ? { tenantId: applied.tenantId } : {}),

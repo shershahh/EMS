@@ -51,6 +51,7 @@ export function Dlq() {
   const [cursor, setCursor] = useState<string>();
   const [open, setOpen] = useState<string>();
   const l = useLoad(
+    'platform.dlqList',
     () => platform.dlqList({ queue: queue.trim() || undefined, cursor, limit: 50 }),
     [queue, cursor],
   );

@@ -9,7 +9,7 @@ import { useI18n } from '../i18n/index.js';
 
 export function TemplateEditor() {
   const { t } = useI18n();
-  const l = useLoad(() => notificationAdmin.list(), []);
+  const l = useLoad('notificationAdmin.list', () => notificationAdmin.list(), []);
   const act = useAction(l.reload);
   const [sel, setSel] = useState<TemplateDto>();
   const [subject, setSubject] = useState('');
