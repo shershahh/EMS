@@ -47,7 +47,7 @@ function decrypt(body: Buffer, uaPrivate: Buffer, uaPublic: Buffer, auth: Buffer
   const nonce = Buffer.from(
     hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12),
   );
-  const d = createDecipheriv('aes-128-gcm', cek, nonce);
+  const d = createDecipheriv('aes-128-gcm', cek, nonce, { authTagLength: 16 });
   d.setAuthTag(record.subarray(record.length - 16));
   const padded = Buffer.concat([d.update(record.subarray(0, record.length - 16)), d.final()]);
   // strip delimiter 0x02 (last record) and any zero padding after it
