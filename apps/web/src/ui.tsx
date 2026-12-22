@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 
 import { ApiError, type Resp } from './api/client.js';
 import { useI18n } from './i18n/index.js';
@@ -69,9 +69,10 @@ export function Status<T>({ l }: { l: Loaded<T> }) {
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <section className="panel">
-      <h2>{title}</h2>
+    <section className="panel" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
       {children}
     </section>
   );
