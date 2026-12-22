@@ -218,18 +218,20 @@ describe('S01-C2 migration 0002: ref tables and seeds', () => {
     ]);
   });
 
-  it('seeds the event registry (S03-C2a, 0014: 22 ACTIVE R0 v1 rows) and leaves other slice-owned seeds empty (upload purposes S10, templates S11)', async () => {
+  it('seeds the event registry (S03-C2a, 0014: 22 ACTIVE R0 v1 rows) and the D-03/D-04 draft seeds (upload purposes, templates)', async () => {
     const reg = await q<{ n: number; active: number }>(
       `SELECT count(*) AS n, count(*) FILTER (WHERE status = 'ACTIVE' AND since_release = 'R0' AND event_version = 1) AS active
          FROM ref.event_registry`,
     );
     expect([Number(reg[0]?.n), Number(reg[0]?.active)]).toEqual([22, 22]);
-    const rows = await q<{ n: number }>(
-      `SELECT (SELECT count(*) FROM ref.upload_purposes)
-            + (SELECT count(*) FROM ref.notification_templates)
-            + (SELECT count(*) FROM ref.data_dictionary) AS n`,
-    );
-    expect(Number(rows[0]?.n)).toBe(0);
+    // 0017/0018 (D-03/D-04/D-11) seed upload purposes and DRAFT notification templates; the data dictionary
+    // stays empty until a module owns it.
+    const dd = await q<{ n: number }>('SELECT count(*) AS n FROM ref.data_dictionary');
+    expect(Number(dd[0]?.n)).toBe(0);
+    const up = await q<{ code: string }>('SELECT code FROM ref.upload_purposes');
+    expect(up.map((r) => r.code)).toContain('org.entity_document');
+    const tpl = await q<{ n: number }>('SELECT count(*) AS n FROM ref.notification_templates');
+    expect(Number(tpl[0]?.n)).toBeGreaterThan(0);
   });
 
   it('grants runtime roles SELECT and nothing else on every ref table', async () => {

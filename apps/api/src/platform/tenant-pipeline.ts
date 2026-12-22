@@ -24,6 +24,7 @@ import { problemHeaders, toProblem, type TenantContext } from '@ems/kernel';
 import { currentRequestContext, type Logger } from '@ems/observability';
 
 import { sendProblem, toCatalogError } from '../http/problem-filter.js';
+import { captureResponseHeaders } from '../http/idempotency/capture-headers.js';
 import { type CapturedResponse, type IdempotencyService } from '../http/idempotency/idempotency.js';
 import type { RateLimitTarget } from '../http/rate-limit/policy.js';
 
@@ -44,7 +45,7 @@ export const requestPrincipalAccessor: RequestPrincipalAccessor = {
 
 /** Paths that authenticate themselves or are public: the tenant hook never touches them. */
 const SELF_AUTHENTICATED =
-  /^(?:\/healthz|\/readyz|\/scim\/|\/api\/v1\/(?:auth|me|users|identity|webhooks|platform)(?:[/?]|$))/;
+  /^(?:\/healthz|\/readyz|\/scim\/|\/api\/v1\/(?:auth|me|webhooks|platform)(?:[/?]|$))/;
 
 export const isTenantRoute = (url: string): boolean =>
   url.startsWith('/api/v1/') && !SELF_AUTHENTICATED.test(url);
@@ -166,7 +167,7 @@ export class TenantPipelineInterceptor implements NestInterceptor {
         captured = true;
         return {
           status: reply.statusCode,
-          headers: {},
+          headers: captureResponseHeaders(reply.getHeaders()),
           body: Buffer.from(JSON.stringify(value ?? null)),
         };
       },

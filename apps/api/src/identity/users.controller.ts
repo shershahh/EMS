@@ -23,7 +23,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ProblemError } from '@ems/kernel';
 import { UserAdminService, bearerToken, type RequestPrincipal } from '@ems/identity';
 
-import { requireIfMatch, setEtag } from '../http/concurrency/etag.js';
+import { parseIfMatch, requireIfMatch, setEtag } from '../http/concurrency/etag.js';
 import { IDENTITY_DEPS } from './auth.controller.js';
 import type { IdentityApiDeps } from './identity-deps.js';
 import { requestMeta } from './http-helpers.js';
@@ -179,10 +179,11 @@ export class UsersController {
     @Headers() h: Record<string, unknown>,
     @Body() body: Record<string, unknown> | undefined,
     @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const p = await this.principal(h, 'W');
     await this.d.authorize(p, 'identity.sso.manage', { stepUp: true });
-    return this.d.sso.configure(
+    const dto = await this.d.sso.configure(
       p.ctx,
       {
         samlMetadataUrl: body?.['samlMetadataUrl'],
@@ -191,6 +192,10 @@ export class UsersController {
         mfaRequired: body?.['mfaRequired'],
       },
       requestMeta(req),
+      // First write has no ETag to send; once a row exists the service demands it (428/412).
+      parseIfMatch(h['if-match'] as string | string[] | undefined),
     );
+    if (dto.version !== undefined) setEtag(reply, dto.version);
+    return dto;
   }
 }

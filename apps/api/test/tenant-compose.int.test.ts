@@ -6,7 +6,7 @@
 //
 // Tests marked `it.fails` assert the CORRECT behaviour and currently fail because of a product defect (evidence in the
 // test comment); they turn red-as-unexpected-pass the moment the defect is fixed, forcing the marker to be removed.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 
@@ -271,6 +271,9 @@ beforeAll(async () => {
     JOB_ENVELOPE_KEYRING_JSON: KEYRING,
     KMS_REGION: REGION,
     KMS_ENDPOINT: kmsEndpoint,
+    LOCAL_IDP_PRIVATE_KEY_PEM: generateKeyPairSync('ec', { namedCurve: 'P-256' })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString(),
     STORAGE_LOCAL_ACCESS_KEY_ID: 'test',
     STORAGE_LOCAL_SECRET_ACCESS_KEY: 'test',
   });
@@ -893,80 +896,68 @@ describe('API-001/§8.3 idempotency on tenant routes (Idempotency-Key, Postgres 
     expect(await countUnits('CONC1')).toBe(1);
   });
 
-  // PRODUCT BUG: the replay path drops the headers of the first response. apps/api/src/platform/tenant-pipeline.ts:162-
+  // FIXED (CKPT-R0-CI-FIX-1), was PRODUCT BUG: the replay path drops the headers of the first response. apps/api/src/platform/tenant-pipeline.ts:162-
   // 166 captures `headers: {}` (the handler's ETag, set through the Fastify reply, is never captured), so a replay
   // (tenant-pipeline.ts:173) carries no ETag. A client that retries a create with the same key loses the version it
   // needs for If-Match (LLD §8.3 "replays it", §8.4 ETag).
-  it.fails(
-    'replay returns the same ETag as the original response (headers are part of the replayed response)',
-    async () => {
-      const key = ik();
-      const first = await http('POST', '/api/v1/org/units', {
-        token: A.adminToken,
-        headers: key,
-        body: unit('ETAG1', le),
-      });
-      const second = await http('POST', '/api/v1/org/units', {
-        token: A.adminToken,
-        headers: key,
-        body: unit('ETAG1', le),
-      });
-      expect(first.headers.get('etag')).toBeTruthy();
-      expect(second.headers.get('etag')).toBe(first.headers.get('etag'));
-    },
-  );
+  it('replay returns the same ETag as the original response (headers are part of the replayed response)', async () => {
+    const key = ik();
+    const first = await http('POST', '/api/v1/org/units', {
+      token: A.adminToken,
+      headers: key,
+      body: unit('ETAG1', le),
+    });
+    const second = await http('POST', '/api/v1/org/units', {
+      token: A.adminToken,
+      headers: key,
+      body: unit('ETAG1', le),
+    });
+    expect(first.headers.get('etag')).toBeTruthy();
+    expect(second.headers.get('etag')).toBe(first.headers.get('etag'));
+  });
 
-  // PRODUCT BUG: self-authenticated identity routes bypass the idempotency interceptor. isTenantRoute() excludes
+  // FIXED (CKPT-R0-CI-FIX-1), was PRODUCT BUG: self-authenticated identity routes bypass the idempotency interceptor. isTenantRoute() excludes
   // /api/v1/users and /api/v1/identity (apps/api/src/platform/tenant-pipeline.ts:46-47), so no principal is set by the
   // tenant hook and TenantPipelineInterceptor.intercept returns `next.handle()` (tenant-pipeline.ts:133). The users
   // controller states the interceptor wraps these routes (apps/api/src/identity/users.controller.ts:4) and LLD API-006
   // lists IK. Result: POST /users/invitations needs no key and a retry is not replayed.
-  it.fails(
-    'API-006 POST /users/invitations without Idempotency-Key is 428 IDEMPOTENCY_KEY_REQUIRED',
-    async () => {
-      const r = await http('POST', '/api/v1/users/invitations', {
-        token: A.adminToken,
-        body: { email: 'nokey@acme.example.test', displayName: 'No Key', locale: 'en' },
-      });
-      problem(r, 428, 'IDEMPOTENCY_KEY_REQUIRED');
-    },
-  );
+  it('API-006 POST /users/invitations without Idempotency-Key is 428 IDEMPOTENCY_KEY_REQUIRED', async () => {
+    const r = await http('POST', '/api/v1/users/invitations', {
+      token: A.adminToken,
+      body: { email: 'nokey@acme.example.test', displayName: 'No Key', locale: 'en' },
+    });
+    problem(r, 428, 'IDEMPOTENCY_KEY_REQUIRED');
+  });
 
-  it.fails(
-    'API-006 a retried invitation with the same Idempotency-Key replays the first 201 instead of CONFLICT_DUPLICATE',
-    async () => {
-      const key = ik();
-      const body = { email: 'retry@acme.example.test', displayName: 'Retry', locale: 'en' };
-      const first = await http('POST', '/api/v1/users/invitations', {
-        token: A.adminToken,
-        headers: key,
-        body,
-      });
-      expect(first.status, JSON.stringify(first.json)).toBe(201);
-      const second = await http('POST', '/api/v1/users/invitations', {
-        token: A.adminToken,
-        headers: key,
-        body,
-      });
-      expect(second.status, JSON.stringify(second.json)).toBe(201);
-      expect(second.json['id']).toBe(first.json['id']);
-    },
-  );
+  it('API-006 a retried invitation with the same Idempotency-Key replays the first 201 instead of CONFLICT_DUPLICATE', async () => {
+    const key = ik();
+    const body = { email: 'retry@acme.example.test', displayName: 'Retry', locale: 'en' };
+    const first = await http('POST', '/api/v1/users/invitations', {
+      token: A.adminToken,
+      headers: key,
+      body,
+    });
+    expect(first.status, JSON.stringify(first.json)).toBe(201);
+    const second = await http('POST', '/api/v1/users/invitations', {
+      token: A.adminToken,
+      headers: key,
+      body,
+    });
+    expect(second.status, JSON.stringify(second.json)).toBe(201);
+    expect(second.json['id']).toBe(first.json['id']);
+  });
 });
 
 describe('local IdP limitations of the shipped composition', () => {
-  // PRODUCT BUG: LocalIdentityProvider generates a fresh EC key pair per instance (packages/modules/identity/
+  // FIXED (CKPT-R0-CI-FIX-1), was PRODUCT BUG: LocalIdentityProvider generates a fresh EC key pair per instance (packages/modules/identity/
   // infrastructure/local-idp.ts:75-77) and composeTenantApi builds one per process (apps/api/src/platform/
   // tenant-compose.ts:194). Every restart (and every second replica) invalidates all tokens, and there is no way to
   // configure a stable key. A token minted by process 1 must verify in process 2 of the same deployment.
-  it.fails(
-    'a token minted by one API process verifies in another process of the same configuration',
-    async () => {
-      const token = idp.mint(identityOf(A.id, 'sub-admin-acme', 'admin@acme.example.test'));
-      const p = await tenantApi2.deps.auth.sessions.resolvePrincipal(token, uuidv7());
-      expect(p.ctx.tenantId).toBe(A.id);
-    },
-  );
+  it('a token minted by one API process verifies in another process of the same configuration', async () => {
+    const token = idp.mint(identityOf(A.id, 'sub-admin-acme', 'admin@acme.example.test'));
+    const p = await tenantApi2.deps.auth.sessions.resolvePrincipal(token, uuidv7());
+    expect(p.ctx.tenantId).toBe(A.id);
+  });
 
   it('within one process the same token verifies (control for the test above)', async () => {
     const token = idp.mint(identityOf(A.id, 'sub-admin-acme', 'admin@acme.example.test'));

@@ -3,7 +3,15 @@
 // §5.4.2 claim set (exp ≤ 5 min), one-shot authorization codes with PKCE S256, rotating refresh tokens — so the
 // real `OidcTokenVerifier`, `SessionService` and SCIM flows run unchanged against it. NOT for production: state is
 // process-local and `issueCode` stands in for the interactive login.
-import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  generateKeyPairSync,
+  randomBytes,
+  sign,
+  type KeyObject,
+} from 'node:crypto';
 
 import { ProblemError } from '@ems/kernel';
 
@@ -36,6 +44,8 @@ export interface LocalIdpOptions {
   readonly audience: string;
   readonly now?: () => number;
   readonly kid?: string;
+  /** PKCS8 PEM EC P-256 key shared across processes (api + worker); a fresh key per process when omitted. */
+  readonly privateKeyPem?: string;
 }
 
 const b64 = (o: object | Buffer): string =>
@@ -65,9 +75,17 @@ export class LocalIdentityProvider implements IdentityProviderPort {
   private readonly refreshTokens = new Map<string, RefreshEntry>();
 
   constructor(private readonly o: LocalIdpOptions) {
-    const kp = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-    this.priv = kp.privateKey;
-    this.pub = kp.publicKey;
+    if (o.privateKeyPem !== undefined) {
+      const priv = createPrivateKey(o.privateKeyPem);
+      if (priv.asymmetricKeyType !== 'ec' || priv.asymmetricKeyDetails?.namedCurve !== 'prime256v1')
+        throw new Error('LocalIdentityProvider privateKeyPem must be an EC P-256 (ES256) key');
+      this.priv = priv;
+      this.pub = createPublicKey(priv);
+    } else {
+      const kp = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+      this.priv = kp.privateKey;
+      this.pub = kp.publicKey;
+    }
     this.kid = o.kid ?? 'local-1';
     this.now = o.now ?? Date.now;
   }

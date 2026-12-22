@@ -81,8 +81,9 @@ describe('SessionService + WebhookService on PostgreSQL', () => {
       verifier: decodingVerifier,
       users,
       redirectUriAllowlist: [REDIRECT],
-      assertTenantAllowsLogin: (t) => {
-        if (locked.has(t)) throw Object.assign(new Error('locked'), { code: 'TENANT_LOCKED' });
+      assertTenantAllowsLogin: (c) => {
+        if (locked.has(c.tenantId))
+          throw Object.assign(new Error('locked'), { code: 'TENANT_LOCKED' });
         return Promise.resolve();
       },
     });

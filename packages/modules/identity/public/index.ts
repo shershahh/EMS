@@ -11,6 +11,7 @@ export * from '../infrastructure/local-idp.js';
 export * from '../infrastructure/pg-credential-store.js';
 export * from '../infrastructure/sql-role-assignments.js';
 export * from '../infrastructure/hmac-webhook-verifier.js';
+export * from '../infrastructure/sql-sso-config-store.js';
 export { PersonStore, type PersonStoreDeps } from '../application/person-store.js';
 export type { IdentityDeps } from '../application/deps.js';
 export * from '../application/user-admin-service.js';

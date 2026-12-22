@@ -46,12 +46,11 @@ const PERMISSION_GATED: readonly Ctor[] = [
   WorkflowController,
   NotificationController,
 ];
-/** Tenant routes whose authorisation is data-dependent and done inside the handler (storage.controller.ts:3-5). */
-const DYNAMIC_AUTHZ: readonly Ctor[] = [StorageController];
+/** Tenant routes whose authorisation is data-dependent and done inside the handler (storage.controller.ts:3-5; users.controller.ts: services check the permission, the tenant hook + interceptor give JWT, guard and IK). */
+const DYNAMIC_AUTHZ: readonly Ctor[] = [StorageController, UsersController];
 /** Routes that authenticate themselves (isTenantRoute() === false): the tenant hook never touches them. */
 const SELF_AUTHENTICATED: readonly Ctor[] = [
   AuthController,
-  UsersController,
   ScimController,
   WebhookController,
   PlatformController,

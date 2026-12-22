@@ -569,7 +569,7 @@ describe('SessionService (API-001..004, no-SQL paths)', () => {
   const ident = { sub: 'sub-1', tid: T, orgId: 'org_1', email: 'a@b.co' };
   function setup(
     over: {
-      assertTenantAllowsLogin?: (t: string) => Promise<void>;
+      assertTenantAllowsLogin?: (ctx: { tenantId: string }) => Promise<void>;
       verify?: typeof decodingVerifier;
     } = {},
   ) {

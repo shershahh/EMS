@@ -13,6 +13,10 @@ import {
   Users,
   Workflows,
 } from './screens/tenant.js';
+import { IdentityAdmin } from './screens/identity-admin.js';
+import { TemplateEditor } from './screens/notification-admin.js';
+import { OrgUnitActions } from './screens/org-admin.js';
+import { WorkflowDesigner } from './screens/workflow-designer.js';
 import { errText } from './ui.js';
 import './styles.css';
 
@@ -25,11 +29,16 @@ const TENANT_PAGES: Record<string, { label: string; el: () => React.JSX.Element 
   workflows: { label: 'Workflows', el: Workflows },
   templates: { label: 'Templates', el: Templates },
   uploads: { label: 'Uploads', el: Uploads },
+  designer: { label: 'Workflow designer', el: WorkflowDesigner },
+  orgunits: { label: 'Org unit actions', el: OrgUnitActions },
+  identity: { label: 'SSO / SCIM', el: IdentityAdmin },
+  tpledit: { label: 'Template editor', el: TemplateEditor },
 };
 const PLATFORM_PAGES: Record<string, string> = {
   tenants: 'Tenants',
   approvals: 'Approvals',
   flags: 'Feature flags',
+  storage: 'Storage providers',
   audit: 'Audit',
 };
 

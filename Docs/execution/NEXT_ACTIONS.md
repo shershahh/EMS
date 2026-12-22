@@ -2,6 +2,8 @@
 
 ## Next exact action
 
+**AUTHORITATIVE (2026-12-22, CKPT-R0-CI-FIX-2):** local gates green, pushed; verify CI on the pushed head, then add 0019/SSO/LocalIdP tests; external items (D-4, IdP vendor adapter, SOAK-R4, VAPID, final copy) remain. See EXECUTION_CHECKPOINT addendum.
+
 **AUTHORITATIVE (2026-12-22, CKPT-R0-GATES-1):** commit+push done or pending per EXECUTION_CHECKPOINT; next: verify CI on the pushed branch, re-run the integration suites of pre-existing packages (kernel, db, crypto, eventing, config, control-plane, audit, tenancy), add notification/identity coverage, resolve GAP-R0-TEST-01/02, owner decisions (BLOCKERS), external items (D-4, IdP, SOAK-R4, VAPID).
 
 (Superseded by CKPT-R0-GATES-1:) **(2026-12-19, CKPT-R0-QA-INTERRUPTED):** see EXECUTION_CHECKPOINT addendum 'RESUME HERE': prettier+lint, then run/fix partial QA tests per package, record CONF-IMPL in BLOCKERS, full gates, commit+push.

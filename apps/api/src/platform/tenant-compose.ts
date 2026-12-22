@@ -33,6 +33,7 @@ import {
   LocalIdentityProvider,
   OidcIdentityProvider,
   OidcTokenVerifier,
+  SqlSsoConfigStore,
   PersonStore,
   PgCredentialStore,
   ScimCredentialService,
@@ -47,13 +48,7 @@ import {
   type IdentityProviderPort,
   type RequestPrincipal,
 } from '@ems/identity';
-import {
-  ProblemError,
-  createPgIdempotencyStore,
-  tenantContext,
-  uuidv7,
-  type TenantContext,
-} from '@ems/kernel';
+import { ProblemError, createPgIdempotencyStore, uuidv7, type TenantContext } from '@ems/kernel';
 import {
   NotificationChannelService,
   NotificationFacade,
@@ -89,7 +84,7 @@ import type { AuthzApiDeps } from '../authz/authz.controller.js';
 import type { ConfigAdminApiDeps } from '../config-admin/index.js';
 import type { IdentityApiDeps } from '../identity/index.js';
 import type { NotificationApiDeps } from '../notification/index.js';
-import type { OrgApiDeps } from '../org/index.js';
+import { ConfigOrgCustomFieldValidator, type OrgApiDeps } from '../org/index.js';
 import {
   StorageProviderAdminService,
   buildStorageServices,
@@ -191,7 +186,13 @@ export function composeTenantApi(
   // --- identity provider + verifier --------------------------------------------------------------------
   let idp: IdentityProviderPort;
   if (s.idpMode === 'local') {
-    idp = new LocalIdentityProvider({ issuer: s.tenantIssuer, audience: s.tenantAudience });
+    idp = new LocalIdentityProvider({
+      issuer: s.tenantIssuer,
+      audience: s.tenantAudience,
+      ...(s.localIdpPrivateKeyPem
+        ? { privateKeyPem: s.localIdpPrivateKeyPem.replace(/\\n/g, '\n') }
+        : {}),
+    });
   } else {
     idp = new OidcIdentityProvider({
       issuer: s.tenantIssuer,
@@ -287,17 +288,10 @@ export function composeTenantApi(
     users,
     redirectUriAllowlist: s.redirectUris,
     // Sign-in gate (capability class AUTH): the tenant status must permit SIGN_IN_READ.
-    assertTenantAllowsLogin: async (tenantId) => {
-      await tenantGuard.check(
-        tenantContext({
-          tenantId,
-          actor: { type: 'SYSTEM', id: 'system:sign-in' },
-          source: 'JWT',
-          correlationId: uuidv7(),
-          requestId: uuidv7(),
-        }),
-        { capability: 'SIGN_IN_READ', access: 'read' },
-      );
+    assertTenantAllowsLogin: async (ctx) => {
+      // The USER context is required: ADMINS_ONLY (OFFBOARDING) admits TENANT_ADMIN via hasSystemRole (LLD F-07),
+      // which is false for any non-USER actor.
+      await tenantGuard.check(ctx, { capability: 'SIGN_IN_READ', access: 'read' });
     },
   });
 
@@ -313,7 +307,7 @@ export function composeTenantApi(
     users,
     scim: new ScimService(identityDeps, { features }),
     scimTokens: new ScimCredentialService(identityDeps, features),
-    sso: new SsoService(identityDeps, new SsrfSafeSamlEgress()),
+    sso: new SsoService(identityDeps, new SsrfSafeSamlEgress(), new SqlSsoConfigStore()),
     webhooks: new WebhookService(
       identityDeps,
       new HmacWebhookVerifier(() => s.webhookSecrets),
@@ -359,6 +353,7 @@ export function composeTenantApi(
   // --- org ----------------------------------------------------------------------------------------------
   const org = new OrgFacade({
     tenantTx,
+    customFieldValidator: new ConfigOrgCustomFieldValidator(customFields),
     audit: audit as never,
     outbox: outbox as never,
     addressCipher: {

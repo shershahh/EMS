@@ -331,6 +331,131 @@ export const notifications = {
     }),
 };
 
+// ---- workflow definition admin (API-033..038); version ids and versions come from the responses ----
+export interface WorkflowVersionDto {
+  id: string;
+  definitionId: string;
+  definitionKey: string;
+  versionNo: number;
+  status: 'DRAFT' | 'PUBLISHED' | 'RETIRED';
+  graph: unknown;
+  validationReport?: unknown;
+  version: number;
+  [k: string]: unknown;
+}
+export interface ValidationResult {
+  valid: boolean;
+  issues: Json[];
+}
+export const workflowAdmin = {
+  createDefinition: (b: { key: string; name: string; subjectType: string }) =>
+    request<Json>('/api/v1/workflow/definitions', { method: 'POST', body: b }),
+  createDraft: (definitionId: string, copyFromVersionId?: string) =>
+    request<WorkflowVersionDto>(`/api/v1/workflow/definitions/${definitionId}/versions`, {
+      method: 'POST',
+      body: copyFromVersionId ? { copyFromVersionId } : {},
+    }),
+  replaceGraph: (versionId: string, graph: unknown) =>
+    request<WorkflowVersionDto>(`/api/v1/workflow/versions/${versionId}`, {
+      method: 'PUT',
+      body: graph,
+      idempotent: true,
+    }),
+  validate: (versionId: string) =>
+    request<ValidationResult>(`/api/v1/workflow/versions/${versionId}/validate`, {
+      method: 'POST',
+      body: {},
+      idempotent: false,
+    }),
+  publish: (versionId: string, version: number) =>
+    request<WorkflowVersionDto>(`/api/v1/workflow/versions/${versionId}/publish`, {
+      method: 'POST',
+      body: {},
+      ifMatch: version,
+    }),
+  retire: (versionId: string, version: number) =>
+    request<WorkflowVersionDto>(`/api/v1/workflow/versions/${versionId}/retire`, {
+      method: 'POST',
+      body: {},
+      ifMatch: version,
+    }),
+  simulate: (
+    versionId: string,
+    b: { context: Json; decisions: { nodeId?: string; decision: 'APPROVE' | 'REJECT' }[] },
+  ) =>
+    request<Json>(`/api/v1/workflow/versions/${versionId}/simulate`, {
+      method: 'POST',
+      body: b,
+      idempotent: false,
+    }),
+};
+
+// ---- org unit admin (API-023 read, 023 patch/close, 024 move) ----
+export const orgAdmin = {
+  getUnit: (id: string, asOf?: string) =>
+    request<Json>(`/api/v1/org/units/${id}`, { query: { asOf } }),
+  closeUnit: (id: string, version: number, effectiveTo: string) =>
+    request<Json>(`/api/v1/org/units/${id}`, {
+      method: 'PATCH',
+      body: { effectiveTo },
+      ifMatch: version,
+      idempotent: true,
+    }),
+  moveUnit: (id: string, version: number, b: { newParentId: string; effectiveFrom: string }) =>
+    request<Json>(`/api/v1/org/units/${id}/moves`, {
+      method: 'POST',
+      body: b,
+      ifMatch: version,
+    }),
+};
+
+// ---- identity admin (API-012 SCIM tokens, API-013 SSO) ----
+export const identityAdmin = {
+  putSso: (b: {
+    samlMetadataUrl?: string;
+    samlMetadataXml?: string;
+    enforceSso: boolean;
+    mfaRequired: boolean;
+  }) => request<Json>('/api/v1/identity/sso', { method: 'PUT', body: b, idempotent: false }),
+  issueScimToken: (b: { name: string; expiresAt?: string }) =>
+    request<{ id: string; prefix: string; secret: string }>('/api/v1/identity/scim-tokens', {
+      method: 'POST',
+      body: b,
+    }),
+  revokeScimToken: (id: string) =>
+    request<void>(`/api/v1/identity/scim-tokens/${id}`, { method: 'DELETE', idempotent: true }),
+};
+
+// ---- notification template override (API-042) ----
+export interface TemplateDto {
+  key: string;
+  channel: string;
+  locale: string;
+  version: number;
+  variables: string[];
+  default: { subject: string | null; body: string };
+  override: null | { subject: string | null; body: string; status: string; version: number };
+  effective: { source: string; subject: string | null; body: string };
+  [k: string]: unknown;
+}
+export const notificationAdmin = {
+  list: () => request<{ items: TemplateDto[] }>('/api/v1/notifications/templates'),
+  putOverride: (
+    t: { key: string; channel: string; locale: string },
+    b: { subject?: string | null; body: string },
+    version?: number,
+  ) =>
+    request<Json>(
+      `/api/v1/notifications/templates/${encodeURIComponent(t.key)}/overrides/${encodeURIComponent(t.channel)}/${encodeURIComponent(t.locale)}`,
+      {
+        method: 'PUT',
+        body: b,
+        idempotent: false,
+        ...(version === undefined ? {} : { ifMatch: version }),
+      },
+    ),
+};
+
 // ---- files (API-047..049) ----
 export interface InitiateUploadResp {
   objectId: string;
@@ -414,6 +539,14 @@ export const platform = {
       `/api/v1/platform/feature-flags/${encodeURIComponent(key)}/overrides/${encodeURIComponent(scope)}/${encodeURIComponent(ref)}`,
       { ...P, method: 'PUT', body: { value } },
     ),
+  storageProviders: () =>
+    request<Json[] | { items: Json[] }>('/api/v1/platform/storage-providers', P),
+  probeStorageProvider: (id: string) =>
+    request<Json>(`/api/v1/platform/storage-providers/${encodeURIComponent(id)}/probe`, {
+      ...P,
+      method: 'POST',
+      body: {},
+    }),
   audit: (q: Q<'tenantId' | 'action' | 'from' | 'to' | 'cursor'>) =>
     request<Page<Json>>('/api/v1/platform/audit/events', { ...P, query: q }),
 };

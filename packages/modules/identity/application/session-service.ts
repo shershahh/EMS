@@ -32,7 +32,7 @@ export interface SessionServiceOptions {
    * Tenant status gate for sign-in (LLD §10 capability policy, class AUTH): throws `TENANT_LOCKED` etc.
    * Absent = no gate (tests); the composition root passes the control-plane TenantGuard.
    */
-  readonly assertTenantAllowsLogin?: (tenantId: string) => Promise<void>;
+  readonly assertTenantAllowsLogin?: (ctx: TenantContext) => Promise<void>;
 }
 
 export interface SessionResult {
@@ -90,8 +90,8 @@ export class SessionService {
     const tokens = await this.d.idp.exchangeCode({ code, codeVerifier, redirectUri });
     try {
       const claims = await this.o.verifier.verifyTenant(tokens.accessToken);
-      await this.o.assertTenantAllowsLogin?.(claims.tid);
       const ctx = this.contextFor(claims.tid, claims.sub, correlationId);
+      await this.o.assertTenantAllowsLogin?.(ctx);
       const emailIdx =
         tokens.email !== undefined && tokens.emailVerified === true
           ? await this.d.persons.emailIndex(claims.tid, tokens.email)
@@ -167,8 +167,8 @@ export class SessionService {
     const tokens = await this.d.idp.refresh({ refreshToken });
     try {
       const claims = await this.o.verifier.verifyTenant(tokens.accessToken);
-      await this.o.assertTenantAllowsLogin?.(claims.tid);
       const ctx = this.contextFor(claims.tid, claims.sub, correlationId);
+      await this.o.assertTenantAllowsLogin?.(ctx);
       const row = await this.d.tenantTx(ctx, async (tx) => {
         const [r] = await selectUsers(tx, ctx.tenantId, { subject: claims.sub, limit: 1 });
         return r;

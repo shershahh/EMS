@@ -246,6 +246,9 @@ export function buildModuleWiring(d: ModuleWiringDeps): ModuleWiring {
     idp = new LocalIdentityProvider({
       issuer: c.TENANT_OIDC_ISSUER ?? 'http://localhost/ems-local',
       audience: c.TENANT_OIDC_AUDIENCE,
+      ...(c.LOCAL_IDP_PRIVATE_KEY_PEM
+        ? { privateKeyPem: c.LOCAL_IDP_PRIVATE_KEY_PEM.replace(/\\n/g, '\n') }
+        : {}),
     });
   } else {
     if (!c.TENANT_OIDC_ISSUER || !c.TENANT_OIDC_CLIENT_ID)

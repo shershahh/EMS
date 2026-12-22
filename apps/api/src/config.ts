@@ -56,6 +56,8 @@ const schema = z.object({
   /** Tenant-realm issuer / audience. `oidc` mode requires the issuer + client id. */
   TENANT_OIDC_ISSUER: z.string().min(1).optional(),
   TENANT_OIDC_AUDIENCE: z.string().min(1).default('ems-api'),
+  /** Dev/test only (IDP_MODE=local): shared PKCS8 EC P-256 PEM so API and worker agree on the signing key. */
+  LOCAL_IDP_PRIVATE_KEY_PEM: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_ID: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_SECRET: z.string().min(1).optional(),
   /** Comma-separated exact-match OIDC redirect URIs (API-001) and the invite landing URI. */
@@ -130,6 +132,7 @@ export interface TenantApiSettings extends PlatformSettings {
   readonly idpMode: 'local' | 'oidc';
   readonly tenantIssuer: string;
   readonly tenantAudience: string;
+  readonly localIdpPrivateKeyPem: string | undefined;
   readonly oidcClientId?: string;
   readonly oidcClientSecret?: string;
   readonly redirectUris: readonly string[];
@@ -163,6 +166,7 @@ export function tenantSettings(config: ApiConfig): TenantApiSettings | undefined
     idpMode: config.IDP_MODE,
     tenantIssuer: issuer,
     tenantAudience: config.TENANT_OIDC_AUDIENCE,
+    localIdpPrivateKeyPem: config.LOCAL_IDP_PRIVATE_KEY_PEM,
     ...(config.TENANT_OIDC_CLIENT_ID === undefined
       ? {}
       : { oidcClientId: config.TENANT_OIDC_CLIENT_ID }),

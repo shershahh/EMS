@@ -1,0 +1,215 @@
+// Workflow designer shell over API-033 (list/create definition), 034 (draft), 035 (replace graph), 036 (validate),
+// 037 (publish/retire, If-Match), 038 (simulate). There is no GET-version route in R0, so the editor holds the
+// version returned by the last create-draft/save response; the graph is edited as JSON (LLD §7.2 WorkflowGraph).
+import { useState } from 'react';
+
+import { workflow, workflowAdmin, type Json, type WorkflowVersionDto } from '../api/client.js';
+import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
+
+const STARTER_GRAPH = {
+  schemaVersion: 1,
+  start: 'review',
+  nodes: [
+    {
+      id: 'review',
+      type: 'approval',
+      approver: { rule: 'QUEUE', queue: 'HR' },
+      onTimeout: 'NONE',
+    },
+    { id: 'done', type: 'end', outcome: 'APPROVED' },
+    { id: 'rejected', type: 'end', outcome: 'REJECTED' },
+  ],
+  edges: [
+    { from: 'review', to: 'done', when: 'APPROVE' },
+    { from: 'review', to: 'rejected', when: 'REJECT' },
+  ],
+};
+
+type SimDecision = { nodeId?: string; decision: 'APPROVE' | 'REJECT' };
+
+function parseJson(label: string, text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new Error(`${label} is not valid JSON`);
+  }
+}
+
+export function WorkflowDesigner() {
+  const [cursor, setCursor] = useState<string>();
+  const l = useLoad(() => workflow.definitions({ cursor }), [cursor]);
+  const act = useAction(l.reload);
+  const [def, setDef] = useState({ key: '', name: '', subjectType: '' });
+
+  const [versionId, setVersionId] = useState('');
+  const [etagVersion, setEtagVersion] = useState('');
+  const [status, setStatus] = useState('');
+  const [graph, setGraph] = useState(JSON.stringify(STARTER_GRAPH, null, 2));
+  const [report, setReport] = useState<unknown>();
+  const [simCtx, setSimCtx] = useState('{}');
+  const [simDecisions, setSimDecisions] = useState('[]');
+  const [simOut, setSimOut] = useState<unknown>();
+  const ed = useAction();
+
+  const adopt = (v: WorkflowVersionDto): void => {
+    setVersionId(v.id);
+    setEtagVersion(String(v.version));
+    setStatus(`v${v.versionNo} ${v.status}`);
+    if (v.graph) setGraph(JSON.stringify(v.graph, null, 2));
+    if (v.validationReport) setReport(v.validationReport);
+  };
+  const needVersion = (): string => {
+    if (!versionId) throw new Error('Enter or create a version id first');
+    return versionId;
+  };
+  const needEtag = (): number => {
+    const n = Number(etagVersion);
+    if (!Number.isInteger(n) || n < 1) throw new Error('If-Match version is required');
+    return n;
+  };
+
+  return (
+    <>
+      <Section title="Workflow definitions (API-033, API-034)">
+        <Status l={l} />
+        {l.data ? (
+          <>
+            <Table
+              rows={l.data.items}
+              columns={[
+                'id',
+                'key',
+                'name',
+                'subjectType',
+                'ownerModule',
+                'latestVersionNo',
+                'publishedVersionId',
+              ]}
+              actions={(r) => (
+                <button
+                  disabled={ed.busy}
+                  onClick={() =>
+                    void ed.run(async () => {
+                      const res = await workflowAdmin.createDraft(String(r['id']));
+                      adopt(res.data);
+                      l.reload();
+                    }, 'Draft created')
+                  }
+                >
+                  New draft
+                </button>
+              )}
+            />
+            <Pager cursor={cursor} next={l.data.nextCursor} onCursor={setCursor} />
+          </>
+        ) : null}
+        <h3>Create definition</h3>
+        {(['key', 'name', 'subjectType'] as const).map((k) => (
+          <Field key={k} label={k} value={def[k]} onChange={(v) => setDef({ ...def, [k]: v })} />
+        ))}
+        <button
+          disabled={act.busy}
+          onClick={() => void act.run(() => workflowAdmin.createDefinition(def), 'Created')}
+        >
+          Create
+        </button>
+        {act.note}
+      </Section>
+
+      <Section title="Draft editor (API-035..038)">
+        <Field label="Version id" value={versionId} onChange={setVersionId} />
+        <Field
+          label="If-Match version (from last response)"
+          value={etagVersion}
+          onChange={setEtagVersion}
+        />
+        {status ? <p className="muted">{status}</p> : null}
+        <textarea rows={18} value={graph} onChange={(e) => setGraph(e.target.value)} />
+        <p>
+          <button
+            disabled={ed.busy}
+            onClick={() =>
+              void ed.run(async () => {
+                const res = await workflowAdmin.replaceGraph(
+                  needVersion(),
+                  parseJson('Graph', graph),
+                );
+                adopt(res.data);
+              }, 'Graph saved')
+            }
+          >
+            Save graph
+          </button>{' '}
+          <button
+            disabled={ed.busy}
+            onClick={() =>
+              void ed.run(async () => {
+                setReport((await workflowAdmin.validate(needVersion())).data);
+              }, 'Validated')
+            }
+          >
+            Validate
+          </button>{' '}
+          <button
+            disabled={ed.busy}
+            onClick={() =>
+              void ed.run(async () => {
+                adopt((await workflowAdmin.publish(needVersion(), needEtag())).data);
+                l.reload();
+              }, 'Published')
+            }
+          >
+            Publish
+          </button>{' '}
+          <button
+            disabled={ed.busy}
+            onClick={() =>
+              void ed.run(async () => {
+                adopt((await workflowAdmin.retire(needVersion(), needEtag())).data);
+                l.reload();
+              }, 'Retired')
+            }
+          >
+            Retire
+          </button>
+        </p>
+        {ed.note}
+        {report !== undefined ? (
+          <>
+            <h3>Validation report</h3>
+            <pre>{JSON.stringify(report, null, 2)}</pre>
+          </>
+        ) : null}
+        <h3>Simulate (dry run, no writes)</h3>
+        <label className="field">
+          <span>context (JSON object)</span>
+          <textarea rows={4} value={simCtx} onChange={(e) => setSimCtx(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>
+            decisions (JSON array of {'{'}nodeId?, decision: APPROVE|REJECT{'}'})
+          </span>
+          <textarea
+            rows={3}
+            value={simDecisions}
+            onChange={(e) => setSimDecisions(e.target.value)}
+          />
+        </label>
+        <button
+          disabled={ed.busy}
+          onClick={() =>
+            void ed.run(async () => {
+              const context = parseJson('Context', simCtx) as Json;
+              const decisions = parseJson('Decisions', simDecisions) as SimDecision[];
+              const res = await workflowAdmin.simulate(needVersion(), { context, decisions });
+              setSimOut(res.data);
+            }, 'Simulated')
+          }
+        >
+          Simulate
+        </button>
+        {simOut !== undefined ? <pre>{JSON.stringify(simOut, null, 2)}</pre> : null}
+      </Section>
+    </>
+  );
+}

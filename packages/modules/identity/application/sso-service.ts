@@ -1,13 +1,14 @@
 // API-013 PUT /api/v1/identity/sso — SAML federation + MFA policy, applied at the IdP through IdentityProviderPort
 // (`identity.sso.manage`, step-up and the `identity.enterprise_sso` flag are enforced by the caller's guards).
-// [CONF-IMPL candidate] The LLD lists the route as `IM` (If-Match) with an `SsoConfigDto` but defines no table for
-// the configuration (DB DDL has none and D-05 allows no other DB change), so the IdP is the system of record: this
-// service is a validated, audited pass-through and returns the applied settings with a request-time `appliedAt`;
-// no ETag / If-Match precondition can be honoured until a persistence decision exists.
+// [D-candidate] The LLD lists the route as `IM` (If-Match) with an `SsoConfigDto` but defines no table. Migration 0019
+// adds app.sso_config (one row per tenant, `version` = ETag). With a `SsoConfigStore` the settings are persisted with
+// CAS: first write needs no If-Match, later writes require it (428/412). The IdP calls run between the precondition
+// read and the write (no external I/O inside a tenant tx). Without a store the service is an audited pass-through.
 import { ProblemError, type TenantContext } from '@ems/kernel';
 
 import { validationFailed } from '../domain/user-account.js';
 import { nowOf, type IdentityDeps } from './deps.js';
+import type { SsoConfigStore } from '../ports/index.js';
 import type { RequestMeta } from './user-admin-service.js';
 
 /** SSRF guard for SAML metadata URLs: the egress allowlist + private-range check live behind this port (§12). */
@@ -22,6 +23,8 @@ export interface SsoConfigDto {
   readonly enforceSso: boolean;
   readonly mfaRequired: boolean;
   readonly appliedAt: string;
+  /** ETag source; present when persistence is wired. */
+  readonly version?: number;
 }
 
 const MAX_XML = 512 * 1024; // [DERIVED] SAML metadata documents are a few KiB; refuse oversize input
@@ -30,6 +33,8 @@ export class SsoService {
   constructor(
     private readonly d: IdentityDeps,
     private readonly egress: SamlMetadataEgress,
+    /** Optional persistence (app.sso_config). Without it the service stays an audited IdP pass-through. */
+    private readonly store?: SsoConfigStore,
   ) {}
 
   async configure(
@@ -41,6 +46,8 @@ export class SsoService {
       mfaRequired?: unknown;
     },
     meta: RequestMeta,
+    /** Versions accepted by If-Match; required (non-empty) once a config row exists. */
+    expected?: readonly number[],
   ): Promise<SsoConfigDto> {
     const { samlMetadataUrl: url, samlMetadataXml: xml } = input;
     if (typeof input.enforceSso !== 'boolean')
@@ -84,6 +91,20 @@ export class SsoService {
       throw new ProblemError('CONFLICT_STATE', {
         detail: 'The tenant has no identity-provider organization.',
       });
+    const store = this.store;
+    let expectedForSave: readonly number[] | null = null;
+    if (store) {
+      // Precondition check before any IdP side effect (no external I/O inside the tenant transaction).
+      const cur = await this.d.tenantTx(ctx, (tx) => store.get(tx, ctx.tenantId));
+      const want = expected ?? [];
+      if (cur === null) {
+        if (want.length > 0) throw new ProblemError('CONFLICT_VERSION_MISMATCH');
+      } else {
+        if (want.length === 0) throw new ProblemError('VALIDATION_PRECONDITION_REQUIRED');
+        if (!want.includes(cur.version)) throw new ProblemError('CONFLICT_VERSION_MISMATCH');
+        expectedForSave = want;
+      }
+    }
     await this.d.idp.configureSamlFederation({
       orgExternalId: org,
       ...(parsed ? { metadataUrl: parsed.toString() } : {}),
@@ -91,21 +112,36 @@ export class SsoService {
       enforce: input.enforceSso,
     });
     await this.d.idp.setMfaPolicy({ orgExternalId: org, required: input.mfaRequired });
-    await this.d.tenantTx(ctx, (tx) =>
-      this.d.audit.record(tx, ctx, {
+    const value = {
+      samlMetadataUrl: parsed ? parsed.toString() : null,
+      samlMetadataProvided: typeof xml === 'string',
+      enforceSso: input.enforceSso,
+      mfaRequired: input.mfaRequired,
+    };
+    const saved = await this.d.tenantTx(ctx, async (tx) => {
+      const row = store
+        ? await store.save(
+            tx,
+            ctx.tenantId,
+            value,
+            expectedForSave,
+            ctx.actor.type === 'USER' ? ctx.actor.id : null,
+          )
+        : null;
+      if (store && row === null) throw new ProblemError('CONFLICT_VERSION_MISMATCH');
+      await this.d.audit.record(tx, ctx, {
         action: 'identity.sso.update',
         resourceType: 'tenant_sso',
         resourceId: ctx.tenantId,
         reason: `enforceSso=${String(input.enforceSso)} mfaRequired=${String(input.mfaRequired)}`,
         sourceChannel: meta.sourceChannel,
-      }),
-    );
+      });
+      return row;
+    });
     return {
-      samlMetadataUrl: parsed ? parsed.toString() : null,
-      samlMetadataProvided: typeof xml === 'string',
-      enforceSso: input.enforceSso,
-      mfaRequired: input.mfaRequired,
-      appliedAt: nowOf(this.d).toISOString(),
+      ...value,
+      appliedAt: (saved?.updatedAt ?? nowOf(this.d)).toISOString(),
+      ...(saved ? { version: saved.version } : {}),
     };
   }
 }

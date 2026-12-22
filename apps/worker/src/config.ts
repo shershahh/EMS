@@ -40,6 +40,8 @@ const schema = z.object({
   IDP_MODE: z.enum(['local', 'oidc']).default('local'),
   TENANT_OIDC_ISSUER: z.string().min(1).optional(),
   TENANT_OIDC_AUDIENCE: z.string().min(1).default('ems-api'),
+  /** Dev/test only (IDP_MODE=local): shared PKCS8 EC P-256 PEM so API and worker agree on the signing key. */
+  LOCAL_IDP_PRIVATE_KEY_PEM: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_ID: z.string().min(1).optional(),
   TENANT_OIDC_CLIENT_SECRET: z.string().min(1).optional(),
   /** `capture` keeps rendered mail in memory (dev); `smtp` needs the SMTP_* variables. */

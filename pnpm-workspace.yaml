@@ -13,3 +13,7 @@ allowBuilds:
 # patched release on the same major. Scoped to that edge; remove when Prisma ships a patched pin.
 overrides:
   '@prisma/config>effect': 3.22.6
+  # SEC-R0-AUDIT-01: transitive advisories (lodash-es via cel-js>chevrotain; mysql2 via prisma CLI dev dep,
+  # unused at runtime — Postgres only). Patched releases on the same major; remove when parents bump.
+  'lodash-es@<4.18.1': '>=4.18.1'
+  'mysql2@<3.25.0': '>=3.25.0'

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 
 import { getToken, platform, setToken, type FlagDto, type Json } from '../api/client.js';
+import { StorageProviders } from './platform-storage.js';
 import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
 
 export function PlatformTokenGate({ onSet }: { onSet: () => void }) {
@@ -314,6 +315,7 @@ export function PlatformConsole({ page }: { page: string }) {
   if (page === 'approvals') return <Approvals />;
   if (page === 'flags') return <Flags />;
   if (page === 'audit') return <Audit />;
+  if (page === 'storage') return <StorageProviders />;
   return tenantId ? (
     <TenantDetail id={tenantId} onBack={() => setTenantId(undefined)} />
   ) : (

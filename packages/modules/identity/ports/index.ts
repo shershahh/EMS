@@ -178,6 +178,31 @@ export interface RoleAssignments {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// tenant SSO settings (app.sso_config, migration 0019): the persisted copy of what API-013 applied at the IdP.
+export interface SsoConfigRow {
+  readonly samlMetadataUrl: string | null;
+  readonly samlMetadataProvided: boolean;
+  readonly enforceSso: boolean;
+  readonly mfaRequired: boolean;
+  readonly updatedAt: Date;
+  readonly version: number;
+}
+export interface SsoConfigStore {
+  get(tx: IdentityTx, tenantId: string): Promise<SsoConfigRow | null>;
+  /**
+   * Compare-and-set upsert. `expected` = null creates (no row may exist); otherwise the row's version must be one of
+   * `expected`. Returns null when the precondition fails (caller maps to 412).
+   */
+  save(
+    tx: IdentityTx,
+    tenantId: string,
+    value: Omit<SsoConfigRow, 'updatedAt' | 'version'>,
+    expected: readonly number[] | null,
+    updatedBy: string | null,
+  ): Promise<SsoConfigRow | null>;
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // control plane (control_rw): SCIM credentials, LLD-R0-DB-009 / ADR-005.
 export interface ScimCredentialRecord {
   readonly id: string;
