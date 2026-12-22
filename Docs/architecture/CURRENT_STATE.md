@@ -13,8 +13,8 @@ v5.1
 GOVERNING PROMPT:
 Docs/prompts/LLD_MASTER_PROMPT.md
 
-CURRENT PHASE (synchronized 2026-12-10, CKPT-R0-SYNC-05):
-R0 IMPLEMENTATION IN PROGRESS on `r0-consolidated-release` (PR #13). R0 LLD v1.0 = APPROVED (2026-12-01) / FROZEN.
+CURRENT PHASE (synchronized 2026-12-23, CKPT-R0-CI-GREEN-1):
+R0 IMPLEMENTATION FUNCTIONALLY COMPLETE and locally verified on `r0-consolidated-release` (HEAD `ae9ba4f`, pushed; CI verified per owner report); the R0 release gate has NOT passed (staging, 7-day soak, real AWS/IdP are backlog items, D-41). (Earlier text, 2026-12-10: "R0 IMPLEMENTATION IN PROGRESS … (PR #13)".) R0 LLD v1.0 = APPROVED (2026-12-01) / FROZEN.
 R1 LLD v1.0 = APPROVED (2026-12-02) / FROZEN; R1 IMPLEMENTATION BLOCKED until the R0 release gate (BLK-R1-01).
 Approval does not authorize implementation. Execution status and next task: `Docs/execution/EXECUTION_CHECKPOINT.md`.
 (History, superseded 2026-12-10: "Implementation not started anywhere … R0 implementation PAUSED" — the pause was lifted 2026-12-02.)

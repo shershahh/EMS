@@ -2,8 +2,8 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-16, CKPT-R0-RECONCILE-01** (audit/state sync only, no code touched; all work since `cee6bca`
-is UNCOMMITTED, CI UNVERIFIED). §0 is the authoritative current state; §4/§4a/§4b/§4c are per-checkpoint
+**2026-12-23, CKPT-R0-CI-GREEN-1** (see the newest addendum at the end of this file: it supersedes §0/§3 below, which
+are history from 2026-12-16; branch HEAD `ae9ba4f`, pushed). §0 was the authoritative state on 2026-12-16; §4/§4a/§4b/§4c are per-checkpoint
 history (newest = §4c) and any "Next" inside them is superseded by §0/§6.
 
 > **Addendum 2026-12-18, CKPT-R0-WAVE1-INTEGRATION-A:** wave-1 production code delivered (typecheck/build only; NO tests, SQL unrun, not runtime-wired) for P2 authz, P3 org, P4 storage runtime, P5 notification, P6 workflow runtime, P7 config remainder (contracts catalog consumers for EVT-003/004/013 still empty: integration TODO); P1 identity (files still being written) and P6b workflow adapters still running. Main session added `delayMs` to enqueue/BullMQ (D-12), migration 0018 upload-purpose seed (D-11), `cel-js`/`json-logic-js` deps (D-13). Next: collect P1/P7/P6b, run prettier + `pnpm install`, wire apps/api + apps/worker (snippets in each pack report / progress.md), wave 2 controllers + web + QA tests, full gates, commit + push. Details in progress.md CKPT-R0-WAVE1-*.
@@ -22,7 +22,7 @@ history (newest = §4c) and any "Next" inside them is superseded by §0/§6.
 >
 > **Addendum 2026-12-17, CKPT-R0-S06-B2-BOUNDARY:** S06 B2 boundary approved as compatible (control-plane → config), ESLint `noControlPlane` + fixtures implemented, `test:lint-policy` 66/66 local; B2 control-plane code in progress (unverified). See progress.md and BLOCKERS CONF-IMPL-R0-21. Next action: NEXT_ACTIONS.md AUTHORITATIVE entry.
 
-## 0. Reconciled current state (2026-12-16, re-verified against Git and a fresh local gate run)
+## 0. [SUPERSEDED by CKPT-R0-CI-GREEN-1 at the end of this file] Reconciled state (2026-12-16, re-verified against Git and a fresh local gate run)
 
 - **Git:** branch `r0-consolidated-release` @ `cee6bca`, 2 commits ahead of `origin/r0-consolidated-release`
   (`a69a440`: `b43e53d`, `cee6bca` unpushed). **66 changed paths, nothing staged, no stash:** 28 tracked
@@ -90,7 +90,7 @@ explicit owner approvals → execution records → code/tests/CI as evidence.
   ClamAV `clamav/clamav:1.4.3` digest-pinned for storage). On this machine Docker Desktop is a per-user
   install and may need starting. Pre-push scans: gitleaks/Semgrep images pinned in `.github/workflows`.
 
-## 3. R0 slice status (R0 LLD §17)
+## 3. [HISTORY, stale: statuses predate CKPT-R0-GAPS-*/FUNC-COMPLETE-1] R0 slice status (R0 LLD §17)
 
 | Slice | Status | Evidence / what is left |
 |---|---|---|
@@ -367,3 +367,11 @@ State (verified 2026-12-19 19:27 IST): branch r0-consolidated-release @ cee6bca 
 - Still not covered by tests in repo (honest gaps): TEST-071 as an automated E2E, TEST-072 failure drills, TEST-073 performance (staging/load), field-masking TEST-010, tenant_routing reconcile TEST-021, realm separation TEST-007 (some covered semantically under other names). axe is a local script, not a CI job.
 - R1: the R0 release gate has NOT passed (staging, 7-day soak, real AWS KMS/S3, IdP vendor, D-4 waived/backlogged by owner D-41). R1 implementation needs the owner's explicit go (BLK-R1-01 item 4) plus per-slice OPEN items; AD-01 spike before SLC-R1-07.
 - Next action: verify CI on the pushed head; owner decision on starting R1 engineering.
+
+## Addendum CKPT-R0-CI-GREEN-1 (2026-12-23) — CURRENT STATE (supersedes §0, §3, §6 and every earlier "Next")
+- Git: branch `r0-consolidated-release` @ `ae9ba4f`, pushed to origin (no force), working tree clean at push time. Commits this wave: `e0455cf` (UI flows + console redesign), `ca7967a` (screens, i18n, WCAG, flag registry), `6044ab1`/`d9f34e4`/`ae9ba4f` (CI fixes).
+- CI: first runs on this wave were red for three reasons, all fixed: (1) gitleaks: 5 test-fixture false positives (idempotency-key literal, base64 of "not-a-key", RFC 8291 example auth secret), suppressed by exact fingerprints in `.gitleaksignore` after confirming none is a credential; (2) Semgrep `gcm-no-tag-length` in `web-push-crypto.test.ts`: real fix (`authTagLength: 16`); (3) workflow `condition-evaluator` unit flake: the 10 ms wall-clock budget tripped on the first cold call; `SandboxedConditionEvaluator` now warms CEL and JSONLogic in its constructor (production behaviour change: avoids a fail-closed first evaluation). Status: Security gates and Quality gates reported passing on the pushed head by the owner (2026-12-23); the CI run was not read by the agent (GitHub API rate-limited, no `gh`), so label = CI verified per owner report.
+- R0 functional state: R0 LLD scope is implemented, runtime-wired and locally verified on the dev stack (LocalStack, dev IdP); see CKPT-R0-FUNC-COMPLETE-1 for flows and gates. NOT externally verified: staging, real AWS KMS/S3, IdP vendor, 7-day soak (backlog BACKLOG-R4-AWS-01, BACKLOG-R4-SOAK-01, BACKLOG-IDP-VENDOR-01; D-41). The R0 release gate has NOT passed.
+- Open (all non-code or deferred): OPEN-R0-01 RPO/RTO approval, OPEN-R0-06 retention seeds, OPEN-R0-07 second Super-Admin (owner-accepted deviation D-40), VAPID keys and email vendor, Hindi catalog review (D-50), frontend stack deviation review (D-49, BLOCKERS DEV-R0-WEB-01). Test gaps: TEST-071 automated E2E, TEST-072 drills, TEST-073 performance, TEST-010, TEST-021, TEST-007; axe is a local script, not a CI job; dark theme not scanned; PERF-R0-01 kernel ADR-003 burst test flaky under host load.
+- R1: NOT started. Needs owner go (BLK-R1-01 item 4) or a gate waiver, plus per-slice OPEN items and the AD-01 spike before SLC-R1-07.
+- Next action (single): owner decides whether to authorize R1 engineering. Engineering-side optional hardening before that: add axe + Playwright E2E (TEST-070/071) as a CI job.

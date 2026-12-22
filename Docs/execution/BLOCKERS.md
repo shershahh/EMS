@@ -143,3 +143,9 @@ Resolved 2026-12-01: R0-APPROVAL (Architecture Owner approved the R0 LLD, ADR-00
 |---|---|---|
 | BACKLOG-R4-AWS-01 | Real AWS KMS/S3 (Object Lock), staging environment, production verification | Run the LocalStack-proven paths against real AWS; real-KMS TEST-051/056 evidence; KMS quota/cost telemetry prices; second distinct Super-Admin; external-verification classification stays separate from local evidence. |
 | BACKLOG-IDP-VENDOR-01 | Real IdP vendor adapter | Implement `IdpManagement` for the chosen vendor, verify login/invite/block/revoke/SAML/MFA against it; replace the dev IdP in staging/production. |
+
+## DEV-R0-WEB-01 (2026-12-23) — OPEN, owner review, non-blocking
+Console deviates from R0 LLD §12 text: no TanStack Query / Zustand / React Hook Form / shadcn, hash routes (`#/t/*`, `#/p/*`) instead of `/admin/*`. Behaviour and API usage follow the LLD. Recorded as D-49; frozen LLD untouched. Decision needed: accept for R0 or schedule a migration before R1 UI work.
+
+## GAP-R0-TEST-03 (2026-12-23) — OPEN, deferred
+No automated repo test for TEST-071 (E2E provision to upload), TEST-072 (failure drills), TEST-073 (performance, staging), TEST-010, TEST-021, TEST-007; axe-core (TEST-070) runs only as a local Playwright script, not a CI job. Not required to start R1 engineering if the owner accepts; required by the R0 gate table for TEST-070.
