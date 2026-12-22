@@ -224,6 +224,23 @@ export function validateConditionExpression(
 }
 
 export class SandboxedConditionEvaluator implements ConditionEvaluator, ConditionCompiler {
+  constructor() {
+    // The 10 ms budget is enforced on wall clock, so the first call of each engine (cold JIT, lazy module init) could
+    // trip it and fail a legitimate condition closed. Warm both engines once; failures here are irrelevant.
+    for (let i = 0; i < 20; i++) {
+      try {
+        this.evaluate({ language: 'CEL', expression: '1 == 1', context: {} });
+      } catch {
+        /* warm-up only */
+      }
+      try {
+        this.evaluate({ language: 'JSONLOGIC', expression: '{"==":[1,1]}', context: {} });
+      } catch {
+        /* warm-up only */
+      }
+    }
+  }
+
   evaluate(input: {
     language: 'CEL' | 'JSONLOGIC';
     expression: string;

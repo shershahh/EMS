@@ -1,6 +1,6 @@
 // LLD-R0-TEST-035 (security/unit, workflow half): CEL / JSONLogic sandbox — no host access, operator whitelist,
 // 1000-step budget, 4096-char cap, hostile context. TEST-031 neighbour (publish-time rule 8 compile()).
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CONDITION_STEP_BUDGET,
   CONDITION_TIME_BUDGET_MS,
@@ -15,15 +15,6 @@ const cel = (expression: string, context: Record<string, unknown> = {}): boolean
   ev.evaluate({ language: 'CEL', expression, context });
 const jl = (rule: unknown, context: Record<string, unknown> = {}): boolean =>
   ev.evaluate({ language: 'JSONLOGIC', expression: JSON.stringify(rule), context });
-
-// The 10 ms evaluation budget is real; the first call of each engine (cold JIT/module init) can exceed it on a loaded
-// CI runner. Warm both engines once so the assertions measure steady state.
-beforeAll(() => {
-  for (let i = 0; i < 20; i++) {
-    cel('1 == 1');
-    jl({ '==': [1, 1] });
-  }
-});
 
 function codeOf(fn: () => unknown): ConditionErrorCode | 'NO_THROW' | 'OTHER' {
   try {
