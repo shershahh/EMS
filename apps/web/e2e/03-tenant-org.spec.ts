@@ -19,6 +19,10 @@ test.afterAll(async () => page.context().close());
 test('legal entity, location and cost centre can be created', async () => {
   await nav(page, 'Legal entities & locations');
   const le = panel(page, 'Legal entities (API-020)');
+  await le.getByRole('button', { name: 'Create legal entity' }).click();
+  await expect(
+    le.getByRole('alert').filter({ hasText: 'This field is required.' }).first(),
+  ).toBeVisible();
   await le.getByLabel('Code', { exact: true }).fill(`LE${s}`);
   await le.getByLabel('Legal name').fill(`QA Pvt Ltd ${s}`);
   await le.getByLabel(/^PAN/).fill('ABCDE1234F');

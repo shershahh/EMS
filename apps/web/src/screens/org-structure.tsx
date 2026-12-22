@@ -3,7 +3,9 @@
 import { useState } from 'react';
 
 import { org, type Json } from '../api/client.js';
-import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
+import { costCentreSchema, legalEntitySchema, locationSchema } from '../forms/schemas.js';
+import { Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
 import { useI18n } from '../i18n/index.js';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -31,7 +33,7 @@ export function LegalEntities({ onCreated }: { onCreated: () => void }) {
     l.reload();
     onCreated();
   });
-  const [f, setF] = useState({
+  const form = useZodForm(legalEntitySchema, {
     code: '',
     legalName: '',
     pan: '',
@@ -40,7 +42,6 @@ export function LegalEntities({ onCreated }: { onCreated: () => void }) {
     fiscalYearStartMonth: '4',
     effectiveFrom: today(),
   });
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (
     <Section title={t('orgstructure.legal_entities')}>
       <Status l={l} />
@@ -54,41 +55,10 @@ export function LegalEntities({ onCreated }: { onCreated: () => void }) {
         </>
       ) : null}
       <h3>{t('orgstructure.create_legal_entity')}</h3>
-      <Field label={t('common.code')} value={f.code} onChange={set('code')} />
-      <Field label={t('common.legal_name')} value={f.legalName} onChange={set('legalName')} />
-      <Field
-        label={t('orgstructure.pan_optional')}
-        value={f.pan}
-        placeholder={'ABCDE1234F'}
-        onChange={set('pan')}
-      />
-      <Field
-        label={t('orgstructure.gstin_optional')}
-        value={f.gstin}
-        placeholder={'22ABCDE1234F1Z5'}
-        onChange={set('gstin')}
-      />
-      <Field
-        label={t('orgstructure.registered_state_code_optional')}
-        value={f.registeredStateCode}
-        onChange={set('registeredStateCode')}
-      />
-      <Select
-        label={t('orgstructure.fiscal_year_starts_in')}
-        value={f.fiscalYearStartMonth}
-        options={Array.from({ length: 12 }, (_, i) => String(i + 1))}
-        onChange={set('fiscalYearStartMonth')}
-      />
-      <Field
-        label={t('common.effective_from')}
-        type="date"
-        value={f.effectiveFrom}
-        onChange={set('effectiveFrom')}
-      />
-      <button
-        disabled={act.busy || !f.code || !f.legalName}
-        onClick={() =>
-          void act.run(
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(
             () =>
               org.createLegalEntity({
                 code: f.code,
@@ -103,8 +73,41 @@ export function LegalEntities({ onCreated }: { onCreated: () => void }) {
           )
         }
       >
-        {t('orgstructure.create_legal_entity')}
-      </button>
+        <TextField form={form} name="code" label={t('common.code')} />
+        <TextField form={form} name="legalName" label={t('common.legal_name')} />
+        <TextField
+          form={form}
+          name="pan"
+          label={t('orgstructure.pan_optional')}
+          placeholder={'ABCDE1234F'}
+        />
+        <TextField
+          form={form}
+          name="gstin"
+          label={t('orgstructure.gstin_optional')}
+          placeholder={'22ABCDE1234F1Z5'}
+        />
+        <TextField
+          form={form}
+          name="registeredStateCode"
+          label={t('orgstructure.registered_state_code_optional')}
+        />
+        <SelectField
+          form={form}
+          name="fiscalYearStartMonth"
+          label={t('orgstructure.fiscal_year_starts_in')}
+          options={Array.from({ length: 12 }, (_, i) => String(i + 1))}
+        />
+        <TextField
+          form={form}
+          name="effectiveFrom"
+          type="date"
+          label={t('common.effective_from')}
+        />
+        <button type="submit" disabled={act.busy}>
+          {t('orgstructure.create_legal_entity')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );
@@ -115,7 +118,7 @@ export function Locations({ ent }: { ent: Choices }) {
   const [cursor, setCursor] = useState<string>();
   const l = useLoad('org.locations', () => org.locations({ cursor }), [cursor]);
   const act = useAction(l.reload);
-  const [f, setF] = useState({
+  const form = useZodForm(locationSchema, {
     entity: '',
     code: '',
     name: '',
@@ -123,7 +126,6 @@ export function Locations({ ent }: { ent: Choices }) {
     stateCode: '',
     address: '',
   });
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (
     <Section title={t('orgstructure.locations')}>
       <Status l={l} />
@@ -137,33 +139,10 @@ export function Locations({ ent }: { ent: Choices }) {
         </>
       ) : null}
       <h3>{t('orgstructure.create_location')}</h3>
-      <Select
-        label={t('common.legal_entity')}
-        value={f.entity}
-        options={ent.options}
-        onChange={set('entity')}
-      />
-      <Field label={t('common.code')} value={f.code} onChange={set('code')} />
-      <Field label={t('common.name')} value={f.name} onChange={set('name')} />
-      <Field
-        label={t('orgstructure.time_zone_iana')}
-        value={f.timeZone}
-        onChange={set('timeZone')}
-      />
-      <Field
-        label={t('orgstructure.state_code_optional')}
-        value={f.stateCode}
-        onChange={set('stateCode')}
-      />
-      <Field
-        label={t('orgstructure.address_optional_stored_encrypted')}
-        value={f.address}
-        onChange={set('address')}
-      />
-      <button
-        disabled={act.busy || !f.entity || !f.code || !f.name}
-        onClick={() =>
-          void act.run(
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(
             () =>
               org.createLocation({
                 legalEntityId: ent.idOf(f.entity),
@@ -177,8 +156,25 @@ export function Locations({ ent }: { ent: Choices }) {
           )
         }
       >
-        {t('orgstructure.create_location')}
-      </button>
+        <SelectField
+          form={form}
+          name="entity"
+          label={t('common.legal_entity')}
+          options={ent.options}
+        />
+        <TextField form={form} name="code" label={t('common.code')} />
+        <TextField form={form} name="name" label={t('common.name')} />
+        <TextField form={form} name="timeZone" label={t('orgstructure.time_zone_iana')} />
+        <TextField form={form} name="stateCode" label={t('orgstructure.state_code_optional')} />
+        <TextField
+          form={form}
+          name="address"
+          label={t('orgstructure.address_optional_stored_encrypted')}
+        />
+        <button type="submit" disabled={act.busy}>
+          {t('orgstructure.create_location')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );
@@ -189,8 +185,12 @@ export function CostCentres({ ent }: { ent: Choices }) {
   const [cursor, setCursor] = useState<string>();
   const l = useLoad('org.costCentres', () => org.costCentres({ cursor }), [cursor]);
   const act = useAction(l.reload);
-  const [f, setF] = useState({ entity: '', code: '', name: '', effectiveFrom: today() });
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const form = useZodForm(costCentreSchema, {
+    entity: '',
+    code: '',
+    name: '',
+    effectiveFrom: today(),
+  });
   return (
     <Section title={t('orgstructure.cost_centres')}>
       <Status l={l} />
@@ -222,24 +222,10 @@ export function CostCentres({ ent }: { ent: Choices }) {
         </>
       ) : null}
       <h3>{t('orgstructure.create_cost_centre')}</h3>
-      <Select
-        label={t('common.legal_entity')}
-        value={f.entity}
-        options={ent.options}
-        onChange={set('entity')}
-      />
-      <Field label={t('common.code')} value={f.code} onChange={set('code')} />
-      <Field label={t('common.name')} value={f.name} onChange={set('name')} />
-      <Field
-        label={t('common.effective_from')}
-        type="date"
-        value={f.effectiveFrom}
-        onChange={set('effectiveFrom')}
-      />
-      <button
-        disabled={act.busy || !f.entity || !f.code || !f.name}
-        onClick={() =>
-          void act.run(
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(
             () =>
               org.createCostCentre({
                 legalEntityId: ent.idOf(f.entity),
@@ -251,8 +237,24 @@ export function CostCentres({ ent }: { ent: Choices }) {
           )
         }
       >
-        {t('orgstructure.create_cost_centre')}
-      </button>
+        <SelectField
+          form={form}
+          name="entity"
+          label={t('common.legal_entity')}
+          options={ent.options}
+        />
+        <TextField form={form} name="code" label={t('common.code')} />
+        <TextField form={form} name="name" label={t('common.name')} />
+        <TextField
+          form={form}
+          name="effectiveFrom"
+          type="date"
+          label={t('common.effective_from')}
+        />
+        <button type="submit" disabled={act.busy}>
+          {t('orgstructure.create_cost_centre')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

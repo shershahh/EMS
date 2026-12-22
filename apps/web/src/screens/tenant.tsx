@@ -15,6 +15,8 @@ import {
   type UserDto,
 } from '../api/client.js';
 import { useAuth } from '../auth.js';
+import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
+import { inviteUserSchema } from '../forms/schemas.js';
 import { useEntityChoices } from './org-structure.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
 import { useI18n } from '../i18n/index.js';
@@ -47,7 +49,7 @@ export function Users() {
     [status, cursor],
   );
   const act = useAction(l.reload);
-  const [inv, setInv] = useState({ email: '', displayName: '', locale: 'en' });
+  const form = useZodForm(inviteUserSchema, { email: '', displayName: '', locale: 'en' });
   return (
     <Section title={t('tenant.users')}>
       <Field label={t('common.status_filter')} value={status} onChange={setStatus} />
@@ -74,33 +76,19 @@ export function Users() {
         </>
       ) : null}
       <h3>{t('tenant.invite_user')}</h3>
-      <Field
-        label={t('tenant.email')}
-        value={inv.email}
-        onChange={(v) => setInv({ ...inv, email: v })}
-      />
-      <Field
-        label={t('tenant.display_name')}
-        value={inv.displayName}
-        onChange={(v) => setInv({ ...inv, displayName: v })}
-      />
-      <Select
-        label={t('tenant.locale')}
-        value={inv.locale}
-        options={LOCALES}
-        onChange={(v) => setInv({ ...inv, locale: v })}
-      />
-      <button
-        disabled={act.busy}
-        onClick={() =>
-          void act.run(
-            () => users.invite({ ...inv, roleAssignments: [] }),
-            t('msg.invitation_sent'),
-          )
+      <Form
+        form={form}
+        onValid={(inv) =>
+          act.run(() => users.invite({ ...inv, roleAssignments: [] }), t('msg.invitation_sent'))
         }
       >
-        {t('tenant.invite')}
-      </button>
+        <TextField form={form} name="email" label={t('tenant.email')} />
+        <TextField form={form} name="displayName" label={t('tenant.display_name')} />
+        <SelectField form={form} name="locale" label={t('tenant.locale')} options={LOCALES} />
+        <button type="submit" disabled={act.busy}>
+          {t('tenant.invite')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

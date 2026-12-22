@@ -25,6 +25,19 @@ test('home shows the signed-in user, permissions and entitlements', async () => 
 test('users: invite a user and see it listed', async () => {
   await nav(page, 'Users');
   const u = panel(page, 'Users');
+  // client-side validation (React Hook Form + Zod): nothing is sent until the form is valid
+  let sent = 0;
+  const count = (r: { method(): string; url(): string }) => {
+    if (r.method() === 'POST' && r.url().includes('/users/invitations')) sent++;
+  };
+  page.on('request', count);
+  await u.getByRole('button', { name: 'Invite' }).click();
+  await expect(u.getByRole('alert').filter({ hasText: 'This field is required.' })).toBeVisible();
+  await u.getByLabel('Email', { exact: true }).fill('not-an-email');
+  await u.getByRole('button', { name: 'Invite' }).click();
+  await expect(u.getByRole('alert').filter({ hasText: 'valid e-mail' })).toBeVisible();
+  expect(sent).toBe(0);
+  page.off('request', count);
   await u.getByLabel('Email', { exact: true }).fill(email);
   await u.getByLabel('Display name').fill('QA Employee');
   await u.getByLabel('Locale').selectOption('hi');

@@ -51,16 +51,20 @@ function Frame({
   id: string;
   children: ReactNode;
 }) {
+  // The error is a sibling of the label (not inside it) so it never becomes part of the control's accessible name;
+  // the control points at it with aria-describedby.
   return (
-    <label className="field" htmlFor={id}>
-      <span>{label}</span>
-      {children}
+    <>
+      <label className="field" htmlFor={id}>
+        <span>{label}</span>
+        {children}
+      </label>
       {error ? (
         <small className="field-error" id={`${id}-err`} role="alert">
           {error}
         </small>
       ) : null}
-    </label>
+    </>
   );
 }
 
