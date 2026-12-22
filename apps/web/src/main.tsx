@@ -23,6 +23,7 @@ import { WorkflowDesigner } from './screens/workflow-designer.js';
 import { I18nProvider, LOCALES, useI18n, type Locale, type MessageKey } from './i18n/index.js';
 import { THEMES, useShell, type Theme } from './store.js';
 import { QueryProvider, QueryScope } from './query.js';
+import { Link, legacyHashTarget, navigate, pathFor, useRoute } from './router.js';
 import { errText } from './ui.js';
 import './styles.css';
 
@@ -63,21 +64,6 @@ const NOTICE_BY_STATUS: Record<string, MessageKey | undefined> = {
 };
 const LOCALE_NAMES: Record<Locale, string> = { en: 'English', hi: 'हिन्दी' };
 
-// Minimal hash router (no router dependency): #/t/<page> tenant admin, #/p/<page> platform console.
-function useRoute(): [string, string] {
-  const parse = (): [string, string] => {
-    const [, area = 't', page = ''] = window.location.hash.split('/');
-    return [area, page];
-  };
-  const [r, setR] = useState(parse);
-  useEffect(() => {
-    const h = () => setR(parse());
-    window.addEventListener('hashchange', h);
-    return () => window.removeEventListener('hashchange', h);
-  }, []);
-  return r;
-}
-
 function Login() {
   const { t } = useI18n();
   const { error } = useAuth();
@@ -106,7 +92,7 @@ function Login() {
 /** Cache scope: the platform console, or the signed-in tenant (LLD §12: keys are [tenantId, resource, params]). */
 function Scoped() {
   const { me } = useAuth();
-  const [area] = useRoute();
+  const { area } = useRoute();
   return (
     <QueryScope scope={area === 'p' ? 'platform' : (me?.tenant.id ?? 'anonymous')}>
       <App />
@@ -123,7 +109,14 @@ function App() {
     else document.documentElement.dataset['theme'] = theme;
   }, [theme]);
   const { me, ready, logout } = useAuth();
-  const [area, page] = useRoute();
+  const { area, page, known } = useRoute();
+  // Once the session bootstrap is done (it reads ?code on `/`), move old `#/t/x` links and unknown paths to a real route.
+  useEffect(() => {
+    if (!ready) return;
+    const legacy = legacyHashTarget(window.location.hash);
+    if (legacy) navigate(legacy, true);
+    else if (!known) navigate(pathFor(area, ''), true);
+  }, [ready, known, area]);
   if (!ready)
     return (
       <p className="loading content" role="status">
@@ -156,22 +149,23 @@ function App() {
           </span>
         </div>
         <div className="realms">
-          <a href="#/t/home" aria-current={platform ? undefined : 'true'}>
+          <Link area="t" page="home" aria-current={platform ? undefined : 'true'}>
             {t('realm.tenant')}
-          </a>
-          <a href="#/p/tenants" aria-current={platform ? 'true' : undefined}>
+          </Link>
+          <Link area="p" page="tenants" aria-current={platform ? 'true' : undefined}>
             {t('realm.platform')}
-          </a>
+          </Link>
         </div>
         <nav className="nav" aria-label={platform ? t('nav.platform') : t('nav.tenant')}>
           {items.map(([k, label]) => (
-            <a
+            <Link
               key={k}
-              href={`#/${platform ? 'p' : 't'}/${k}`}
+              area={platform ? 'p' : 't'}
+              page={k}
               aria-current={k === current ? 'page' : undefined}
             >
               {t(label)}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="sidebar-foot">
