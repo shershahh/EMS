@@ -562,3 +562,6 @@ PR Quality gates failed on a P2028 start timeout in the kernel ADR-003 200-concu
 
 ## 2026-12-24 CKPT-R1-CI-FIX-2
 Audit integration step failed in CI with 3 unhandled 57P01 errors after 26/26 passed (container stop vs idle pool clients); pool error listeners added in the test (teardown 57P01 only). Local 26/26.
+
+## 2026-12-24 CKPT-R1-CI-FIX-3
+Worker export integration test asserted an empty error log but the reconcile job's orphan report (fixture tenants) landed in it depending on tick timing; suite logger now ignores that one message. Local 42/42.
