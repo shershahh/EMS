@@ -559,3 +559,6 @@ Owner answered O1 and O2 (D-R1-08). SLC-R1-01 owner-input gate open.
 
 ## 2026-12-24 CKPT-R1-CI-FIX-1
 PR Quality gates failed on a P2028 start timeout in the kernel ADR-003 200-concurrency test; widened maxWait/timeout to 30 s for that test (`31567c2`), 8/8 local. CI on the fix not yet read.
+
+## 2026-12-24 CKPT-R1-CI-FIX-2
+Audit integration step failed in CI with 3 unhandled 57P01 errors after 26/26 passed (container stop vs idle pool clients); pool error listeners added in the test (teardown 57P01 only). Local 26/26.

@@ -18,7 +18,9 @@
 | Agent calls refused in auto mode (context-mode plugin PreToolUse `Agent` hook) | owner decision 2026-12-23: option 3, leave auto mode for delegated work; plugin stays on | owner switches the session out of auto mode before any `ems-*` agent is spawned (DoR/security review in SLC-R1-01) | owner | memory note, plan §10 |
 | Plan §5 A0/A6 wording vs D-R1-03/D-R1-05 | text not yet annotated | fixed in the next plan edit (done with this register) | main session | D-R1-03, D-R1-05 |
 
-AUTHORITATIVE (2026-12-24, CKPT-R1-CI-FIX-1): read the CI result of the PR on `31567c2` (flaky kernel ADR-003 test fixed locally, not yet CI verified). Then owner merges the PR; then run `/ems-slice SLC-R1-01` (DoR first; owner leaves auto mode before any `ems-*` agent is spawned). Deferred items: see register below. No R1 product code yet.
+AUTHORITATIVE (2026-12-24, CKPT-R1-CI-FIX-2): read the PR CI result after the audit teardown fix (kernel P2028 fixed in `31567c2`, audit 57P01 teardown race fixed locally, neither CI verified). Then owner merges the PR; then `/ems-slice SLC-R1-01` (DoR first; owner leaves auto mode before any `ems-*` agent is spawned). No R1 product code yet.
+
+SUPERSEDED (2026-12-24, CKPT-R1-CI-FIX-1): read the CI result of the PR on `31567c2` (flaky kernel ADR-003 test fixed locally, not yet CI verified). Then owner merges the PR; then run `/ems-slice SLC-R1-01` (DoR first; owner leaves auto mode before any `ems-*` agent is spawned). Deferred items: see register below. No R1 product code yet.
 
 SUPERSEDED (2026-12-23, CKPT-R1-O1O2-1): owner answered O1 (module map confirmed, FREE = CORE_HR+LEAVE+ATTENDANCE) and O2 (CONFIG-HIERARCHY approved as written), D-R1-08. SLC-R1-01 owner inputs are complete. Next (single): owner authorizes commit/push of the Phase A records, then run `/ems-slice SLC-R1-01` (DoR first). Still open on the owner side: O4, O5, O8, O10, E2 (long lead). No R1 product code yet.
 
