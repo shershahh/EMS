@@ -14,12 +14,16 @@ try {
 }
 if (evt.stop_hook_active) process.exit(0);
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const { stale } = staleness(root);
-if (stale.length) {
+const { stale, committedLag } = staleness(root);
+if (stale.length || committedLag) {
   process.stdout.write(
     JSON.stringify({
       decision: 'block',
-      reason: `Execution state is stale: ${stale.length} changed path(s) are newer than Docs/execution/EXECUTION_CHECKPOINT.md (e.g. ${stale.slice(0, 3).join(', ')}). Before stopping, run the /ems-checkpoint procedure with only verified facts (commands run, outcomes, evidence level, blockers, one next action). If nothing meaningful changed (e.g. formatting only), say so in one line and stop.`,
+      reason: `Execution state is stale: ${
+        stale.length
+          ? `${stale.length} changed path(s) are newer than Docs/execution/EXECUTION_CHECKPOINT.md (e.g. ${stale.slice(0, 3).join(', ')})`
+          : 'release code was committed after the last checkpoint update'
+      }. Before stopping, run the /ems-checkpoint procedure with only verified facts: re-run or quote the commands you actually ran this session, evidence level, blockers, decisions (Docs/decisions), one next action, and the auto-memory pointer. If nothing meaningful changed (e.g. formatting only), say so in one line and stop.`,
     }),
   );
 }
