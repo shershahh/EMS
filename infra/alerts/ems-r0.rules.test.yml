@@ -1,0 +1,195 @@
+# promtool unit tests for ems-r0.rules.yml — LLD-R0-TEST-058 ("alert rules fire on synthetic series: DLQ first item,
+# SLO burn, KMS throttle, chain lag"). Run: pnpm test:alerts
+rule_files:
+  - ems-r0.rules.yml
+evaluation_interval: 1m
+
+tests:
+  # ---- DLQ first item: fires with the first dead letter, only for that queue ----
+  - interval: 1m
+    input_series:
+      - series: 'dlq_jobs{queue="platform"}'
+        values: '0 0 0 1 1 1'
+      - series: 'dlq_jobs{queue="exports"}'
+        values: '0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: EmsDlqFirstItem
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: EmsDlqFirstItem
+        exp_alerts:
+          - exp_labels: { severity: page, queue: platform }
+            exp_annotations:
+              summary: A dead-letter queue holds its first item
+              emission: emitted
+              runbook: Docs/runbooks/RB-ALERT-dlq.md
+
+  # ---- DLQ item older than 1 h ----
+  - interval: 1m
+    input_series:
+      - series: 'dlq_oldest_age_seconds{queue="platform"}'
+        values: '3500 3560 3601 3700'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: EmsDlqItemOlderThan1h
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: EmsDlqItemOlderThan1h
+        exp_alerts:
+          - exp_labels: { severity: page, queue: platform }
+            exp_annotations:
+              summary: A dead letter has waited more than 1 h
+              emission: pending
+              runbook: Docs/runbooks/RB-ALERT-dlq.md
+
+  # ---- SLO burn: a sustained 5xx storm trips the fast burn alert; a healthy API never does ----
+  - interval: 1m
+    input_series:
+      # 100 req/s... as counters: 6000 req/min total, 3 % of them 5xx for the whole window
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="200"}'
+        values: '0+5820x120'
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="500"}'
+        values: '0+180x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: EmsApiSloBurnFast
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: API availability error budget burning at >14.4x (SLO 99.9 %)
+              emission: emitted
+              runbook: Docs/runbooks/RB-ALERT-api-slo-burn.md
+  - interval: 1m
+    input_series:
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="200"}'
+        values: '0+6000x400'
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="500"}'
+        values: '0+0x400'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: EmsApiSloBurnFast
+        exp_alerts: []
+      - eval_time: 380m
+        alertname: EmsApiSloBurnSlow
+        exp_alerts: []
+  # a short blip (5xx for 3 minutes only) must not page: the 1 h window stays under the burn threshold
+  - interval: 1m
+    input_series:
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="200"}'
+        values: '0+6000x60 _x0'
+      - series: 'http_server_duration_seconds_count{route="/r",method="GET",status="500"}'
+        values: '0+0x57 0+300x3'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: EmsApiSloBurnFast
+        exp_alerts: []
+
+  # ---- KMS throttling: any throttled request in 5 minutes ----
+  - interval: 1m
+    input_series:
+      - series: 'kms_throttled_total'
+        values: '0 0 0 0 2 2 2'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: EmsKmsThrottling
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: EmsKmsThrottling
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: AWS KMS is throttling requests
+              emission: emitted
+              runbook: Docs/runbooks/RB-ALERT-kms-throttle.md
+
+  # ---- Audit chain lag > 60 s (for 1 m) ----
+  - interval: 30s
+    input_series:
+      - series: 'audit_chain_lag_seconds'
+        values: '5 5 70 80 90 95 5'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: EmsAuditChainLag
+        exp_alerts: []
+      - eval_time: 2m30s
+        alertname: EmsAuditChainLag
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: Audit chain lag above 60 s
+              emission: pending
+              runbook: Docs/runbooks/RB-ALERT-audit-chain.md
+      - eval_time: 3m
+        alertname: EmsAuditChainLag
+        exp_alerts: []
+
+  # ---- Kill-switch p99 > 5 s (probe histogram) ----
+  - interval: 1m
+    input_series:
+      - series: 'killswitch_propagation_seconds_bucket{le="1"}'
+        values: '0+10x20'
+      - series: 'killswitch_propagation_seconds_bucket{le="5"}'
+        values: '0+10x20'
+      - series: 'killswitch_propagation_seconds_bucket{le="+Inf"}'
+        values: '0+10x20'
+      # slow probe: from minute 10 every sample lands above 5 s
+      - series: 'killswitch_propagation_seconds_bucket{le="10"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: EmsKillSwitchPropagationSlow
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'killswitch_propagation_seconds_bucket{le="1"}'
+        values: '0+0x20'
+      - series: 'killswitch_propagation_seconds_bucket{le="5"}'
+        values: '0+0x20'
+      - series: 'killswitch_propagation_seconds_bucket{le="10"}'
+        values: '0+10x20'
+      - series: 'killswitch_propagation_seconds_bucket{le="+Inf"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EmsKillSwitchPropagationSlow
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: Kill-switch propagation p99 above the 5 s SLO (JOB-017 probe)
+              emission: emitted
+              runbook: Docs/runbooks/RB-ALERT-killswitch.md
+
+  # ---- Audit export missed 26 h / RLS violation ----
+  - interval: 1h
+    input_series:
+      - series: 'audit_export_last_success_timestamp'
+        values: '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: EmsAuditExportMissed
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: EmsAuditExportMissed
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: No successful audit WORM export for 26 h
+              emission: pending
+              runbook: Docs/runbooks/RB-ALERT-audit-export.md
+  - interval: 1m
+    input_series:
+      - series: 'rls_violation_total'
+        values: '0 0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: EmsRlsViolation
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: EmsRlsViolation
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: Row-level-security violation observed (production)
+              emission: pending
+              runbook: Docs/runbooks/RB-ALERT-rls-violation.md

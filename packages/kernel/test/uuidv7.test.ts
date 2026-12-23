@@ -22,7 +22,8 @@ describe('uuidv7', () => {
     expect(uuidv7Timestamp(ids.at(-1)!)).toBeGreaterThanOrEqual(base);
   });
 
-  it('generates 100 000 unique ids', () => {
+  // Same assertion; the per-test timeout only absorbs a CPU-starved CI runner (it timed out at the 5 s default).
+  it('generates 100 000 unique ids', { timeout: 30_000 }, () => {
     const set = new Set<string>();
     for (let i = 0; i < 100_000; i++) set.add(uuidv7());
     expect(set.size).toBe(100_000);

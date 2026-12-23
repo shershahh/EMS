@@ -1,0 +1,123 @@
+# EMS R0 alert rules (R0 LLD §14.1 "Alerts", PA-26 / REQ-R0-012). Prometheus rule format: vendor-neutral, the
+# observability backend itself is OPEN-R0-03. Metric names are the LLD §14.1 names as they reach a Prometheus-
+# compatible backend (OTel dots -> underscores). Verified by `pnpm test:alerts` (promtool, LLD-R0-TEST-058).
+#
+# `emission` annotation: "emitted" = the process exports the metric today; "pending" = the rule and its tests exist
+# but no R0 code exports the metric yet (GAP-R0-OBS-01). A pending rule cannot fire in production until then.
+groups:
+  - name: ems-r0-slo
+    rules:
+      # API availability SLO 99.9 %/month: multi-window, multi-burn-rate (fast 14.4x over 1h&5m, slow 6x over 6h&30m).
+      - alert: EmsApiSloBurnFast
+        expr: |
+          (sum(rate(http_server_duration_seconds_count{status=~"5.."}[1h])) / sum(rate(http_server_duration_seconds_count[1h])) > 14.4 * 0.001)
+          and
+          (sum(rate(http_server_duration_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_duration_seconds_count[5m])) > 14.4 * 0.001)
+        labels: { severity: page }
+        annotations:
+          summary: API availability error budget burning at >14.4x (SLO 99.9 %)
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-api-slo-burn.md
+      - alert: EmsApiSloBurnSlow
+        expr: |
+          (sum(rate(http_server_duration_seconds_count{status=~"5.."}[6h])) / sum(rate(http_server_duration_seconds_count[6h])) > 6 * 0.001)
+          and
+          (sum(rate(http_server_duration_seconds_count{status=~"5.."}[30m])) / sum(rate(http_server_duration_seconds_count[30m])) > 6 * 0.001)
+        labels: { severity: ticket }
+        annotations:
+          summary: API availability error budget burning at >6x (SLO 99.9 %)
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-api-slo-burn.md
+      - alert: EmsApiReadLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_duration_seconds_bucket{method="GET"}[10m]))) > 0.3
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: API read p95 above the 300 ms SLO
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-api-latency.md
+      - alert: EmsApiWriteLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE"}[10m]))) > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: API write p95 above the 500 ms SLO
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-api-latency.md
+      - alert: EmsKillSwitchPropagationSlow
+        expr: |
+          histogram_quantile(0.99, sum by (le) (rate(killswitch_propagation_seconds_bucket[10m]))) > 5
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: Kill-switch propagation p99 above the 5 s SLO (JOB-017 probe)
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-killswitch.md
+      - alert: EmsNotificationQueueLagP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(queue_lag_seconds_bucket{queue="notifications"}[10m]))) > 60
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: Notification queue lag p95 above 60 s
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-queue.md
+
+  - name: ems-r0-eventing
+    rules:
+      # "DLQ items older than 1 h = 0 (alert at first)": the first dead letter alerts at once.
+      - alert: EmsDlqFirstItem
+        expr: sum by (queue) (dlq_jobs) > 0
+        labels: { severity: page }
+        annotations:
+          summary: A dead-letter queue holds its first item
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-dlq.md
+      - alert: EmsDlqItemOlderThan1h
+        expr: max by (queue) (dlq_oldest_age_seconds) > 3600
+        labels: { severity: page }
+        annotations:
+          summary: A dead letter has waited more than 1 h
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-dlq.md
+      - alert: EmsQueueStarvation
+        expr: max by (queue) (queue_lag_seconds) > 300
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: Queue lag above the SLO for 5 minutes (starvation)
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-queue.md
+
+  - name: ems-r0-crypto-audit
+    rules:
+      - alert: EmsKmsThrottling
+        expr: sum(increase(kms_throttled_total[5m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: AWS KMS is throttling requests
+          emission: emitted
+          runbook: Docs/runbooks/RB-ALERT-kms-throttle.md
+      - alert: EmsAuditChainLag
+        expr: max(audit_chain_lag_seconds) > 60
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: Audit chain lag above 60 s
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-audit-chain.md
+      - alert: EmsAuditExportMissed
+        expr: time() - max(audit_export_last_success_timestamp) > 26 * 3600
+        labels: { severity: page }
+        annotations:
+          summary: No successful audit WORM export for 26 h
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-audit-export.md
+      - alert: EmsRlsViolation
+        expr: sum(increase(rls_violation_total[5m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: Row-level-security violation observed (production)
+          emission: pending
+          runbook: Docs/runbooks/RB-ALERT-rls-violation.md

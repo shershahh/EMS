@@ -25,6 +25,7 @@
     "@ems/kernel": "workspace:*",
     "@ems/notification": "workspace:*",
     "@ems/observability": "workspace:*",
+    "@opentelemetry/api": "1.10.0",
     "@ems/org": "workspace:*",
     "@ems/storage": "workspace:*",
     "@ems/tenancy": "workspace:*",

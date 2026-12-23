@@ -2,6 +2,9 @@
 
 ## Next exact action
 
+AUTHORITATIVE (2026-12-23, CKPT-R0-GAPS-1): JOB-016/018, SCIM/authz/masking tests and alert rules are done and locally verified; CI on the new push is UNVERIFIED. Next (single): read the CI result; then owner decisions: GAP-R0-OBS-01 (metric emitters design), CONF-R0-WEB-01, and whether to authorize R1 (release gate not passed; staging/soak/AWS/IdP vendor are backlog).
+
+(Superseded by CKPT-R0-GAPS-1:)
 AUTHORITATIVE (2026-12-23, CKPT-R0-WEB-RESIDUALS-1): PERF-R0-02 fixed with an injectable clock (D-59) and GAP-R0-WEB-02 mostly closed (D-58); locally verified (lint, format, typecheck 37/37, `test:unit` 36/36, web build, Playwright 31/31). CI on the pushed head is UNVERIFIED. Next (single): read the CI result on the pushed head; if green, owner decision on authorizing R1 engineering (release gate not passed; soak/AWS/IdP vendor are backlog). Open for the owner: CONF-R0-WEB-01 (DTO schemas into frozen contracts, ADR process).
 
 (Superseded by CKPT-R0-WEB-RESIDUALS-1:)
