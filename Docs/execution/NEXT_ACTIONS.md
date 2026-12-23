@@ -2,6 +2,32 @@
 
 ## Next exact action
 
+## Deferred items register (Phase A leftovers; each has an owner and a trigger, none is dropped)
+
+| Item | Why deferred | Trigger / when | Owner | Where recorded |
+|---|---|---|---|---|
+| A7 traceability checker | D5: shapes settle after SLC-R1-02 | after SLC-R1-02 merges, before SLC-R1-03 starts | main session | plan §5, §9 D5, §12 |
+| A5 leftovers: managed-PG PostGIS/btree_gin parity, `prisma db pull` stability (no R0 implementation, CONF-R1-IMPL-08) | external / no R0 baseline | before SLC-R1-07 DoR | owner (infra) + main session | BLOCKERS 'AD-01 spike result', D-R1-07 |
+| PostGIS test-image decision | needs SLC-R1-07 context | SLC-R1-07 DoR | main session | D-R1-07, plan §12 |
+| TEST-080 baseline `contracts/openapi/r0.json` (absent) | generated from the R0 API | SLC-R1-01 DoR | main session | plan §12 WP-SLC-R1-01 |
+| WP-PART (partition pipeline, CONF-R1-IMPL-05) | before first new partitioned table | before SLC-R1-04 and SLC-R1-07 | ems-backend | plan §10, D-R1-06 |
+| E1 WP-OBS metric emitters | design not ratified | ratify before SLC-R1-05 TEST-079 evidence | owner/architect | plan §5, §11 |
+| E2 staging + SLO dashboards | owner/infra | long lead; gates R1 release gate | owner | plan §11 |
+| O3..O14 owner inputs | needed per slice | per plan §6/§11 order | owner | plan §11 |
+| A3 audit depth (method/signature level) | audit was facade-name/FK level, done by main session | each slice DoR re-verifies the contracts it consumes | ems-architect or main session | CONF-R1-IMPL-06, plan §10 |
+| Agent calls refused in auto mode (context-mode plugin PreToolUse `Agent` hook) | owner decision 2026-12-23: option 3, leave auto mode for delegated work; plugin stays on | owner switches the session out of auto mode before any `ems-*` agent is spawned (DoR/security review in SLC-R1-01) | owner | memory note, plan §10 |
+| Plan §5 A0/A6 wording vs D-R1-03/D-R1-05 | text not yet annotated | fixed in the next plan edit (done with this register) | main session | D-R1-03, D-R1-05 |
+
+AUTHORITATIVE (2026-12-23, CKPT-R1-O1O2-1): owner answered O1 (module map confirmed, FREE = CORE_HR+LEAVE+ATTENDANCE) and O2 (CONFIG-HIERARCHY approved as written), D-R1-08. SLC-R1-01 owner inputs are complete. Next (single): owner authorizes commit/push of the Phase A records, then run `/ems-slice SLC-R1-01` (DoR first). Still open on the owner side: O4, O5, O8, O10, E2 (long lead). No R1 product code yet.
+
+SUPERSEDED (2026-12-23, CKPT-R1-PHASE-A-1): Phase A is complete except owner-side items. Done: A0-A3, A4 (plan §11), A5 (AD-01 spike, DB side PASS, D-R1-07), A6 (workpacks WP-SLC-R1-01/02, plan §12). Deferred by decision D5: A7 traceability checker (after SLC-R1-02). Waiting on the owner: O1 (module codes) and O2 (confirm CONFIG-HIERARCHY) to start SLC-R1-01; start O4, O5, O8, O10, E2 now (long lead). Next (single): owner authorizes commit/push of the Phase A records (branch `r1-governance-and-plan`), answers O1/O2, then run `/ems-slice SLC-R1-01` (DoR first). No R1 product code yet.
+
+SUPERSEDED (2026-12-23, CKPT-R1-RATIFIED-1): CONF-R1-IMPL-01..07 ratified by the owner. Next (single): commit and merge the A1-A3 records (branch `r1-governance-and-plan`, needs owner authorization), then run `/ems-slice SLC-R1-01` (Foundation, DoR first; includes MoneyString, DecimalString, no-money-number, PeriodStateFacade no-op port, boundary entries). WP-PART precedes SLC-R1-04/07. No R1 product code yet.
+
+(Superseded by CKPT-R1-RATIFIED-1:)
+AUTHORITATIVE (2026-12-23, CKPT-R1-A1A3-1): R1 plan steps A0-A3 are done (records only). Next (single): owner ratifies CONF-R1-IMPL-01..07 in `Docs/execution/BLOCKERS.md` and merges the PR of branch `r1-governance-and-plan`; then run `/ems-slice SLC-R1-01` (Foundation: DoR first, including the R0-owed MoneyString/DecimalString/no-money-number/PeriodStateFacade package and boundary entries). No R1 product code before that. R0 gate items remain backlog and gate R1's release.
+
+(Superseded by CKPT-R1-A1A3-1:)
 AUTHORITATIVE (2026-12-23, CKPT-R0-CI-FIXES-R1-PLAN-1): the owner asked to start R1; the plan is `Docs/execution/R1_EXECUTION_PLAN.md` (rev 2). Next (single): owner confirms the R0-gate exception wording and approves the plan, then run plan steps A0-A3 (branch from `origin/main`, update BLK-R1-01/CLAUDE.md release line/Master Index, CONF-R1-IMPL-01/02 via /ems-deviation, read-only R0-contract audit). No R1 product code before that. Also pending: read CI on `186e098` and commit the uncommitted infra and plan files (needs owner authorization).
 
 (Superseded by CKPT-R0-CI-FIXES-R1-PLAN-1:)

@@ -10,7 +10,7 @@ const updated =
     /Last updated\s+\*\*([^*]+)\*\*/,
   )?.[1] ?? 'unknown';
 const next = (
-  readText(root, 'Docs/execution/NEXT_ACTIONS.md').match(/\*\*AUTHORITATIVE[^\n]*/)?.[0] ?? ''
+  readText(root, 'Docs/execution/NEXT_ACTIONS.md').match(/\*{0,2}AUTHORITATIVE[^\n]*/)?.[0] ?? ''
 )
   .replace(/\*\*/g, '')
   .slice(0, 280);

@@ -1,4 +1,4 @@
-# EMS — R1 Execution Plan (PROPOSED, 2026-12-23, rev 2 after self-challenge; see §9)
+# EMS — R1 Execution Plan (rev 3, 2026-12-23: APPROVED by owner instruction; steps A0-A3 DONE; see §9 and §10)
 
 Status: **PROPOSAL for owner approval. No R1 code has been written.** Sources read in full for this plan: R1 LLD §1–2, §4.3–4.4,
 §6.4–6.5, §15.3, §16.2–16.4, §17 (`Docs/master/EMS_LLD_R1_v1.0.md`, APPROVED/FROZEN 2026-12-02), `EMS_LLD_Master_Index.md`,
@@ -100,9 +100,9 @@ only, not wired" in R0 — the main session must verify wiring + tests before cl
 - **A2** `/ems-deviation` ×2: CONF-R1-IMPL-01 (migration numbers 0101..0117 → 0020..0036, contiguity), CONF-R1-IMPL-02 (allowlist file). Owner ratifies; LLD untouched.
 - **A3** `ems-architect` read-only audit of every R0 contract R1 consumes (LLD §2.3 table, §19.1, §20 "Frozen Module Facades") vs as-built R0 code; output: table of exact differences + CONF items.
 - **A4** Owner decision package (§3), exactly the items that gate slices 01–05 first.
-- **A0** Branching: create `r1-implementation` from `origin/main`; one short-lived branch + PR per slice (`r1/slc-NN-name`), merge-commit style like R0, each PR must pass the two required checks. No long-lived R1 mega-PR (R0's single consolidated PR was hard to review and CI-flaky).
+- **A0** Branching (SUPERSEDED by D-R1-03: records live on `r1-governance-and-plan`, no `r1-implementation` branch): ~~create `r1-implementation` from `origin/main`~~; one short-lived branch + PR per slice (`r1/slc-NN-name`), merge-commit style like R0, each PR must pass the two required checks. No long-lived R1 mega-PR (R0's single consolidated PR was hard to review and CI-flaky).
 - **A5** AD-01 spike (PostGIS image, `prisma db pull` with `ext` excluded, RLS on partitioned table) as a throw-away package test; result recorded as a decision. Schedule before SLC-R1-07; may run in parallel with 01–02.
-- **A6** `R1_WORKPACKS.md`: written **just-in-time**, only for the slices about to start (01, 02, and the next pair), each with path ownership, agent briefs, TEST-IDs, owner inputs, entry gate. Later slices get theirs when their predecessors land, so briefs never go stale (no rework).
+- **A6** (as built: workpacks live in §12 of this file, D-R1-05; no separate `R1_WORKPACKS.md`) written **just-in-time**, only for the slices about to start (01, 02, and the next pair), each with path ownership, agent briefs, TEST-IDs, owner inputs, entry gate. Later slices get theirs when their predecessors land, so briefs never go stale (no rework).
 - **A7** (deferred until after slice 02 merges) Traceability checker (F4) as a local `node --test` tool over `Docs/traceability/TRACEABILITY_MATRIX.md`; a CI step is added only with owner approval (ci-policy pins). R1 feature-matrix entry: verify what `pnpm validate:feature-matrix` already covers before extending.
 - **Track E (parallel, not slice-bound):** (E1) **WP-OBS**: metric emitters for LLD §14.1 (GAP-R0-OBS-01). Proposed design, to be ratified by owner/architect before coding: a worker sampling job that reads per-tenant counts through tenant-scoped transactions with signed envelopes (the JOB-017/JOB-018 pattern) and publishes aggregate gauges; `platform_ro` stays unable to read `app.*`. Must land before slice 05's TEST-079 evidence. (E2) **Staging** environment + SLO dashboards: owner/infra action; the R1 release gate (7 green days) cannot start without it.
 
@@ -168,7 +168,7 @@ Concurrency rule (derived from F1 + R0 lessons): at most **two** slices in fligh
 
 ## 8. Immediate next action (single)
 
-Owner confirms §1 (R0-gate exception wording) and approves this plan → then execute A0, A1–A3 (branch, records + deviations + R0 contract audit), no product code.
+Owner ratifies CONF-R1-IMPL-01..07 (BLOCKERS.md) and merges the A1-A3 records PR; then start SLC-R1-01 with `/ems-slice SLC-R1-01` (DoR first; it must also decide/deliver the R0-owed items of §10). No product code before that.
 
 ## 9. Challenged decisions (rev 2)
 
@@ -190,3 +190,83 @@ Each row: the decision in rev 1, the strongest objection, alternatives considere
 | D12 | Order: 01 → 02 then waves | Billing (12) has the longest external lead time and only depends on 01 | start 12 right after 01 | **Kept**: 12 may run ∥ 02 (disjoint planes); the *requests* for its external inputs go out in A4 immediately. |
 | D13 | No dates | An approver may want a forecast | give estimate | **Kept, no dates**: no velocity data exists for this team shape; the Blueprint's weeks assume 8–10 engineers. A forecast would be invented. |
 | D14 | Edit `CLAUDE.md` in A1 | It is the guardrail file | leave it, update only records | **Kept**: CLAUDE.md itself says the release transition changes that one line + LLD list + `Docs/execution/*`; owner sees the diff before commit. |
+
+
+## 10. Steps A0-A3 result (2026-12-23, CKPT-R1-A1A3-1) and plan changes
+
+Owner instruction "R1 ko plan ke according implement kar. abhi kewal A1-A3" = approval of this plan and of the §1 exception wording (recorded as D-R1-01).
+
+| Step | Status | Evidence |
+|---|---|---|
+| A0 branching | DONE for governance work (branch `r1-governance-and-plan` from `origin/main`); slice branches `r1/slc-NN-*` are created per slice | `Docs/decisions/R1-DELEGATED-DECISIONS.md` D-R1-03 |
+| A1 records | DONE: `CLAUDE.md` active release = R1, Master Index R1 row, `CURRENT_STATE.md`, BLK-R1-01 (authorized with exception), checkpoint, NEXT_ACTIONS, progress, memory pointer | BLOCKERS "BLK-R1-01 update" |
+| A2 deviations | DONE: CONF-R1-IMPL-01 (migration numbers), -02 (allowlist path) recorded AWAITING-OWNER; no frozen file edited | BLOCKERS "CONF-R1-IMPL register" |
+| A3 R0 contract audit | DONE, partial depth (see "not examined" there): DB side fully matched (14/14 FK targets, CHECK values, extension, roles); code side found 3 R0-owed gaps and 2 info items | CONF-R1-IMPL-03..07 |
+
+**Plan changes caused by A3 (new prerequisites, each decided with `/ems-decide` in the slice DoR, not invented here):**
+- **SLC-R1-01 grows a "foundation gaps" package**: `MoneyString` + kernel `DecimalString` + `no-money-number` lint rule with fixtures (CONF-R1-IMPL-04) and the `PeriodStateFacade` no-op port + default binding (CONF-R1-IMPL-03), plus boundary entries in `eslint.config.mjs` for each new package (CONF-R1-IMPL-07).
+- **WP-PART (new, before SLC-R1-04 and SLC-R1-07)**: table-parameterised partition-creation script (as `migrator`) and generalisation of JOB-022/JOB-026 (CONF-R1-IMPL-05). A scheduled CI step needs owner approval (ci-policy pins).
+- The A3 agent audits were refused by the auto-mode classifier (a hook rewrites every Agent input); the main session did the audit. For later slices delegation may hit the same refusal: per CLAUDE.md, reissue once, then continue directly and tell the owner.
+- Deeper A3 items still to verify inside each slice DoR (not yet compared): per-method facade signatures, EVT-001..022 payloads, API-055 `razorpay` body, enum counts.
+
+## 11. A4 — Owner decision package (2026-12-23)
+
+Source: R1 LLD §16.3 (decisions, owners, recommendations, deadlines are quoted from it, not invented) plus the two engineering tracks of this plan. "Needed by" = the latest point the slice can still exit; the **Ask now** column is what must be started early because of lead time. Nothing below is decided by engineering; unanswered items keep their slice at "implemented, not launchable".
+
+| # | Decision / action | Owner (LLD) | LLD recommendation | Needed by | Ask now? |
+|---|---|---|---|---|---|
+| O1 | OPEN-R1-02 module entitlement codes: confirm the provisional map `CORE_HR`, `LEAVE`, `ATTENDANCE` (tickets under `CORE_HR`) and the FREE plan modules | Product Owner | provisional map (LLD §13.1) | before SLC-R1-01 seeds | **ANSWERED 2026-12-23 (D-R1-08): confirmed as provisional, FREE = all three** |
+| O2 | CONFIG-HIERARCHY: LLD header records it APPROVED as written; confirm no change (R1 config namespaces rest on it, RK-01) | Architecture Owner | approve as written | before SLC-R1-01 | **ANSWERED 2026-12-23 (D-R1-08): approved as written** |
+| O3 | OPEN-R1-01 plans, prices, payroll minimum, trial length, free/paid boundary | Product Owner | enter as plan versions in the console (two-person publish) | SLC-R1-12 exit / first paid subscription | later; staging uses clearly fake values |
+| O4 | OPEN-R1-04 GST rates, SAC per plan, platform billing entity / GSTIN / state; review of the GST state-code list | Business owner + tax advisor | enter as configuration (never in migrations), two-person | before the first paid invoice (SLC-R1-12/13) | **yes: engage the tax advisor now (lead time)** |
+| O5 | Razorpay account and sandbox credentials | Abhishek Sharma | — | SLC-R1-12 slice entry (LLD §17) | **yes: open the account now** |
+| O6 | OPEN-R1-05 legal-entity verification source | Abhishek Sharma | manual-review adapter until a vendor is chosen | before public self-signup launch (SLC-R1-13) | decide later; manual adapter is enough to build |
+| O7 | OPEN-R1-07 billable treatment of exited employees for tenants without payroll | Product Owner | confirm or replace the temporary "until end of exit month" rule | before the first paid invoice | later |
+| O8 | OPEN-R1-08 competitor export format(s) the import toolkit must support (R1 exit criterion needs at least one) | Product Owner | name at least one format | before SLC-R1-14 exit | **yes: samples of a real competitor export take time to obtain** |
+| O9 | OPEN-R1-06 R1 load profile and capacity budget | Product Owner + QA | — | TEST-079 / R1 exit | later |
+| O10 | OPEN-R1-03 counsel-approved residency DPA | Counsel | — | before the first production tenant upload | **yes: legal lead time** |
+| O11 | OPEN-R0-03 vendors: email/push, secret store, e-sign | Abhishek Sharma + security | — | per adapter: push before SLC-R1-11, secret store before SLC-R1-15 | decide before those slices |
+| O12 | OPEN-R0-06 retention seed values (incl. 3 new R1 record types) | Counsel + Compliance Owner | — | before the first live tenant | yes (with O10) |
+| O13 | OPEN-R0-07 Super-Admin #2 (two-person flows: grace extensions, price/tax publication) | Abhishek Sharma | — | before R1 launch | later |
+| O14 | OPEN-R0-01 RPO/RTO approval (the draft runbooks carry no numbers) | Abhishek Sharma | — | R1 launch | later |
+| E1 | Track E1 / WP-OBS: approve the metric-emitter design (GAP-R0-OBS-01) | Owner/architect | engineering proposal below | before SLC-R1-05's TEST-079 evidence | yes |
+| E2 | Track E2: staging environment and SLO dashboards (R1 release gate = 7 green days, BP §8.1) | Owner (infra) | — | before release verification | **yes: long pole** |
+
+**E1 proposal (engineering, not yet decided):** a worker sampling job per metric family, using the existing signed-envelope pattern (JOB-017/JOB-018): the tenant loop reads counts through tenant-scoped `tenantTx` and publishes aggregate gauges; `platform_ro` keeps no grant on `app.*` (TEST-007 stays true). Alternative considered: a `SECURITY DEFINER` aggregate function exposed to `platform_ro` (one query, but a new privileged DB object that the frozen R0 grants did not foresee). Recommendation: the job-based design, because it adds no privilege. Needs a `/ems-decide` record when approved.
+
+**Minimum to start SLC-R1-01:** O1 and O2 only (both answered 2026-12-23, D-R1-08; the SLC-R1-01 owner-input gate is open). Everything else can follow in the order of §6; O4, O5, O8, O10 and E2 should be started now because their lead time is longer than the engineering time.
+
+## 12. A5 result and A6 just-in-time workpacks (2026-12-23, CKPT-R1-PHASE-A-1)
+
+**A5 (AD-01 spike):** DB-side PASS, see `BLOCKERS.md` "AD-01 spike result" and D-R1-07. Open: managed-PostgreSQL extension parity (external), `prisma db pull` has no R0 implementation. The test-image decision (custom image on `postgres:16.16-alpine` + PostGIS, or explicit drop in setup) is made in the SLC-R1-07 DoR.
+
+**A7 (traceability checker):** deliberately deferred to after SLC-R1-02 (D5); not skipped.
+
+**Workpack rule (D-R1-05):** each workpack is only the starting brief. The slice's DoR (`ems-architect`, or the main session when the Agent tool is refused) must re-verify every line below against the LLD and live code before any implementation.
+
+### WP-SLC-R1-01 Foundation (PA-25; migrations 0102, 0103, 0101 optional early)
+
+- **Source:** LLD R1 §17 row SLC-R1-01 (`EMS_LLD_R1_v1.0.md:4269`); migration rows 0101..0103 (`:2855-2857`); config namespaces §6.6 (`:2899`); TEST-013, TEST-076, TEST-080 (`:3976`, `:4039`, `:4043`).
+- **Entry gate:** R0 S13 (waived by D-R1-01), CONFIG-HIERARCHY APPROVED as written (LLD header `:24`), owner inputs O1 (module-code map) and O2 (CONFIG-HIERARCHY confirmation), see §11.
+- **Scope = LLD row + ratified R0-owed gaps (D-R1-06):** seeds (R1 permissions, roles, templates, upload purposes, retention record types, event registry, webhook event types, person PII field catalog); `ref.*` tables of 0102; `app.versioned_row_freeze()`, `custom_field_values`, `notification_preferences` (0103); config namespaces; `DecimalString`; `CustomFieldFacade.project`; `StorageFacade.storeGenerated` and `EgressClient` skeleton; ESS/admin shells, PWA scaffold, i18n en/hi. Added by the ratified CONFs: `MoneyString`, kernel `DecimalString`, `no-money-number` lint rule, `PeriodStateFacade` no-op port (TEST-077), boundary entries.
+- **Migration number:** first free number is 0020 (D-R1-02); LLD IDs 0102/0103 are labels. 0101 (`ext`) follows D-R1-07: `CREATE EXTENSION IF NOT EXISTS`, PostGIS pre-created by the bootstrap role, Gate 1 stays scoped to `app`/`control`.
+- **Path ownership:** `ems-backend` owns `packages/db` (migrations, seeds), `packages/kernel`, `packages/contracts`, `packages/modules/*`; `ems-qa` owns test files; `ems-frontend` owns `apps/web` shells **only after** the API/contract exists; the main session owns `packages/db/gate1-control-allowlist.json`, composition roots, contracts catalog, lockfile, migration numbering, `eslint.config.mjs`.
+- **Acceptance (TEST-IDs):** TEST-013 (i18n key coverage), TEST-076 (Gate 1 incl. `ext`, no `search_path` change, tenant-leading GIN), TEST-080 (no ALTER/DROP on R0 objects, `oasdiff` vs R0 snapshot, R0 enums unchanged), TEST-077 (PeriodStateFacade stub), TEST-075 for every new `app` table. Gates: `/ems-gate` (typecheck, lint, unit, integration, ci-policy).
+- **DoR open points (must be resolved, not assumed):** exact module codes (O1); whether 0101 is applied early or in SLC-R1-07; location of `PeriodStateFacade` (recommended: kernel port + default binding); MoneyString contract shape from LLD §12.2 (`:3664`); no `r0.json` exists anywhere in the repo (`find` found none), so the TEST-080 `oasdiff` baseline (`contracts/openapi/r0.json`, LLD `:3202`) must be generated from the R0 API in SLC-R1-01 and recorded as a CONF/DoR item (not invented).
+- **Security review:** `ems-security` on the migration/RLS/seed diff and the egress skeleton.
+- **Rollback:** drop tables / delete seeds by key (LLD rows); feature flag stays off.
+
+### WP-SLC-R1-02 Employee master (HR-01, HR-08, HR-18, ES-02; migration 0104)
+
+- **Source:** LLD R1 §17 row (`:4270`); API-001..009 (`:2933-2941`); EVT-001..004 (`:3348-3351`, spec `:808-811`); TRC-R1-017/030/036/041; TEST-026, 042, 043, 044, 050, 055, 056 (`:3989-4019`); tables `employees`, `employment_records`, `employee_number_series`, `directory_entries`, `data_change_requests` (`:2858`).
+- **Entry gate:** SLC-R1-01 merged (config namespaces, PII field catalog, permissions seeds, custom-field projection).
+- **Scope:** core-hr repositories; hire / change / exit / cancel exit / void; `ReportingLinePort` and `ApproverResolverPort` (filling the R0 placeholders, `ReportingLinePort` absent by design, CONF-R1-IMPL-06); directory projector (JOB-022 hire/change/exit handling, JOB-016 activation/exit part); PII reveal with step-up; ESS profile (API-009); org chart (API-008); employees admin/directory/org-chart/profile UI.
+- **Path ownership:** `ems-backend`: `packages/modules/core-hr` and its API/worker wiring; `ems-qa`: tests; `ems-frontend`: `apps/web` after API-001..009 exist; main session: composition roots, event registry, contracts catalog, migration number.
+- **Acceptance:** the TEST-IDs above, plus invariants of LLD §5.4.1 (effective-dated, EXCLUDE overlap, unique active record per person+entity, reporting cycle/depth `DOMAIN_REPORTING_CYCLE` / `_DEPTH`), zero cross-tenant results in directory search (TEST-043, per-tenant HMAC keys, no plaintext names), Gate 8 query budgets.
+- **DoR open points:** (1) the slice row cites JOB-022 and JOB-016, while R0's JOB-022 is the partition check (CONF-R1-IMPL-05): confirm the R1 job-ID namespace (`LLD-R1-JOB-*`) vs R0 IDs before coding; (2) which R0 tables the person/PII flow reuses (`person_pii`, FK targets verified in A3); (3) REPORTS scope evaluation in the R0 authz engine is a stub or live? (verify in code); (4) no owner input in §11 is needed for this slice; employee-number series defaults come from config (LLD row "employee number series config") and are decided in the DoR.
+- **Security review:** mandatory (PII, step-up, ABAC trimming, blind-index search).
+- **Rollback:** flag off; tables stay.
+
+### Next pair
+
+SLC-R1-03 and SLC-R1-06 workpacks are written only when SLC-R1-01 and SLC-R1-02 are merged (D-R1-05).

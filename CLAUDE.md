@@ -8,8 +8,11 @@
 
 - **Project:** EMS --- Enterprise Employee Management System.
 - **Repository:** pnpm monorepo.
-- **Current implementation target:** R0. R1 implementation is gated by
-  the R0 release gate. (This is the single place the active release is
+- **Current implementation target:** R1. Owner-authorized 2026-12-23
+  with a recorded exception (D-R1-01): the R0 release gate has NOT
+  passed (staging soak, real AWS, IdP vendor, observability emitters are
+  backlog and block R1's own release gate). Execution plan:
+  `Docs/execution/R1_EXECUTION_PLAN.md`. (This is the single place the active release is
   named; hooks and agents read it. At a release transition change only
   this line, the LLD list below, and `Docs/execution/*`.)
 - **Canonical architecture and requirements live in `Docs/`.** Do not
@@ -61,8 +64,8 @@ Follow the governance hierarchy recorded in
     - `Docs/decisions/ADR-INDEX.md` and the approved ADR text.
 3.  Approved release LLD (frozen once approved):
     - R0: `Docs/master/EMS_LLD_R0_v1.0.md`
-    - R1: `Docs/master/EMS_LLD_R1_v1.0.md` (design only while R1
-      implementation is gated).
+    - R1: `Docs/master/EMS_LLD_R1_v1.0.md` (implementation authorized
+      2026-12-23 with exception D-R1-01; follow the slice plan).
 4.  Explicit human Architecture Owner approvals and decisions.
 5.  Current execution records, especially
     `Docs/execution/EXECUTION_CHECKPOINT.md`.
@@ -241,4 +244,5 @@ successful build, or report alone is not completion.
 When a session must stop because of context or tool limits, leave a
 concise, evidence-backed checkpoint with completed work, exact remaining
 work, blockers, and one next executable action. Never claim R0 release
-readiness unless the approved R0 release gate has actually passed.
+readiness (R0 or R1) unless that release's approved gate has actually
+passed.

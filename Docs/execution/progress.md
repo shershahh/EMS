@@ -543,3 +543,16 @@ JOB-018, JOB-016, SCIM HTTP/authz property/masking tests, worker metrics, alert 
 
 ## 2026-12-23 CKPT-R0-CI-FIXES-R1-PLAN-1
 CI flake fixes (kernel uuidv7 timeout, storage hook timeout; `038eca3`, `186e098`), R1 execution plan rev 2, Claude-infra hardening (hooks, skills, agents, CLAUDE.md). See EXECUTION_CHECKPOINT.md CKPT-R0-CI-FIXES-R1-PLAN-1.
+
+
+## 2026-12-23 CKPT-R1-A1A3-1
+R1 steps A1-A3 (authorization record, deviations, R0 contract audit). Agents A3a/A3b refused by the auto-mode classifier; audit done directly. See EXECUTION_CHECKPOINT.md CKPT-R1-A1A3-1, BLOCKERS CONF-R1-IMPL-01..07, `Docs/decisions/R1-DELEGATED-DECISIONS.md`.
+
+## 2026-12-23 CKPT-R1-RATIFIED-1
+Owner ratified CONF-R1-IMPL-01..07. Records updated (BLOCKERS, R1-DELEGATED-DECISIONS D-R1-02/06, checkpoint, NEXT_ACTIONS).
+
+## 2026-12-23 CKPT-R1-PHASE-A-1
+A4 owner decision package (plan §11), A5 AD-01 PostGIS/btree_gin spike (`packages/adr-004-spike`, 7/7, `pnpm --filter @ems/adr-004-spike spike`; DB side PASS; managed-PG parity and `prisma db pull` unverified), D-R1-07, A6 workpacks for SLC-R1-01/02 (plan §12). Gates: format:check, lint, typecheck, test:ci-policy green. A7 deferred (D5).
+
+## 2026-12-23 CKPT-R1-O1O2-1
+Owner answered O1 and O2 (D-R1-08). SLC-R1-01 owner-input gate open.

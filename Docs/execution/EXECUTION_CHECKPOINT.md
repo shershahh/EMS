@@ -2,7 +2,7 @@
 
 Single short entry point for a new session. Detail and history live in the files linked below; this
 file is overwritten at each checkpoint (git history keeps the old versions). Last updated
-**2026-12-23, CKPT-R0-CI-GREEN-1** (see the newest addendum at the end of this file: it supersedes §0/§3 below, which
+**2026-12-23, CKPT-R1-O1O2-1** (see the newest addendum at the end of this file: it supersedes §0/§3 below, which
 are history from 2026-12-16; branch HEAD `ae9ba4f`, pushed). §0 was the authoritative state on 2026-12-16; §4/§4a/§4b/§4c are per-checkpoint
 history (newest = §4c) and any "Next" inside them is superseded by §0/§6.
 
@@ -432,3 +432,15 @@ CI after CKPT-R0-GAPS-1 (`4804c03`): Quality gates failed first on `packages/ker
 R1: owner stated "R0 complete, start R1" (2026-12-23). Only a PLAN exists: `Docs/execution/R1_EXECUTION_PLAN.md` (rev 2, challenged decisions in §9); no R1 code. BLK-R1-01 is NOT yet updated (plan step A1, waits for the owner to confirm the R0-gate exception wording). Verified findings recorded there: R1 migration numbers 0101..0117 conflict with the contiguous-from-0001 migrator (`packages/db/src/migrate.ts:85-91`, R0 ends at 0019); allowlist file is `packages/db/gate1-control-allowlist.json`; no `tools/traceability/` exists.
 Claude infra changed (uncommitted, locally verified: `node --test .claude/hooks/` 15/15 incl. new `ems-state.test.mjs` with a mutation check; `pnpm lint`, `format:check`, `test:ci-policy` 30/30): Stop/SessionStart hooks now also flag release code COMMITTED after the checkpoint; new skills `/ems-slice`, `/ems-decide`; `/ems-checkpoint`, `/ems-gate`, `/ems-session-start` extended; all five agents carry a cite-or-stop / reuse-first / report protocol; CLAUDE.md gained a routing, evidence and record-keeping section (the "Current implementation target" line is intentionally unchanged until plan step A1).
 Not verified: live behaviour of agents under the new protocol text (needs a real delegated slice); CI on the newest push.
+
+
+## CKPT-R1-A1A3-1 (2026-12-23)
+Owner authorized R1 ("R1 ko plan ke according implement kar. abhi kewal A1-A3"). Done (records only, no product code): A1 (CLAUDE.md release line = R1, Master Index, CURRENT_STATE, BLK-R1-01 = AUTHORIZED WITH EXCEPTION D-R1-01, new `Docs/decisions/R1-DELEGATED-DECISIONS.md`); A2 (CONF-R1-IMPL-01 migration numbering, -02 allowlist path); A3 (R0 contract audit by the main session; the delegated read-only architect agents were refused by the auto-mode classifier). Findings (BLOCKERS "CONF-R1-IMPL register"): DB contracts R1 needs all present; R0-owed gaps: `PeriodStateFacade` absent (-03), `MoneyString` and `no-money-number` absent (-04), `partition-maintenance` pipeline absent and JOB-022 hard-coded to audit_events (-05); naming drift of frozen facade names (-06) and no eslint-plugin-boundaries/dependency-cruiser (-07). Evidence level: documents only; findings are code reads with `path:line`, not test runs. R0 release gate NOT passed; R1 slice code NOT started. Next: owner ratifies CONF-R1-IMPL-01..07, then `/ems-slice SLC-R1-01`.
+Also fixed (infra, locally verified: hook tests 15/15, lint clean): `.claude/hooks/ems-session-context.mjs` matched only bold `**AUTHORITATIVE` and therefore showed a stale 2026-12-22 next action at session start; it now matches the plain form too.
+
+## CKPT-R1-RATIFIED-1 (2026-12-23)
+Owner approved CONF-R1-IMPL-01..07 (D-R1-02 and D-R1-06 now RATIFIED). Records only; no code changed. Next: `/ems-slice SLC-R1-01`. Branch `r1-governance-and-plan` still has the A1-A3 records uncommitted (needs owner authorization to commit/push).
+
+> **Addendum 2026-12-23, CKPT-R1-PHASE-A-1 (supersedes CKPT-R1-A1A3-1 next action):** Phase A done except owner items. A4 plan §11; A5 spike result in BLOCKERS and D-R1-07 (locally verified, DB side only); A6 workpacks plan §12; A7 deferred by D5. Verified now: `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (37 cached tasks), `pnpm test:ci-policy` (30 pass). Nothing committed since `729cc73`; CI on the branch pushes not read. Next: see NEXT_ACTIONS (owner authorizes commit; O1/O2; then `/ems-slice SLC-R1-01`).
+
+> **Addendum 2026-12-23, CKPT-R1-O1O2-1:** owner answered O1/O2 (D-R1-08). Next action per NEXT_ACTIONS (commit authorization, then `/ems-slice SLC-R1-01`).
