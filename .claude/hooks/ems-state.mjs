@@ -54,5 +54,14 @@ export function staleness(root) {
       /* deleted file */
     }
   }
-  return { stale, checkpointMissing: false };
+  // Committed work: a clean tree must not hide a lagging checkpoint. Latest commit touching release code vs the later of
+  // (checkpoint mtime, latest commit touching the checkpoint). Records/infra paths are excluded, as above.
+  const ts = (args) => {
+    const v = git(root, ['log', '-1', '--format=%ct', ...args]);
+    return v ? Number(v) * 1000 : 0;
+  };
+  const codeTs = ts(['--', '.', ':!Docs/execution', ':!.claude', ':!CLAUDE.md', ':!.gitignore']);
+  const recordTs = Math.max(checkpoint, ts(['--', 'Docs/execution/EXECUTION_CHECKPOINT.md']));
+  const committedLag = codeTs > recordTs + 1000;
+  return { stale, checkpointMissing: false, committedLag };
 }

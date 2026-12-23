@@ -15,19 +15,19 @@ Docs/prompts/LLD_MASTER_PROMPT.md
 
 CURRENT PHASE (synchronized 2026-12-23, CKPT-R0-CI-GREEN-1):
 R0 IMPLEMENTATION FUNCTIONALLY COMPLETE and locally verified on `r0-consolidated-release` (HEAD `ae9ba4f`, pushed; CI verified per owner report); the R0 release gate has NOT passed (staging, 7-day soak, real AWS/IdP are backlog items, D-41). (Earlier text, 2026-12-10: "R0 IMPLEMENTATION IN PROGRESS … (PR #13)".) R0 LLD v1.0 = APPROVED (2026-12-01) / FROZEN.
-R1 LLD v1.0 = APPROVED (2026-12-02) / FROZEN; R1 IMPLEMENTATION BLOCKED until the R0 release gate (BLK-R1-01).
+R1 LLD v1.0 = APPROVED (2026-12-02) / FROZEN; R1 IMPLEMENTATION AUTHORIZED BY THE OWNER WITH EXCEPTION 2026-12-23 (D-R1-01, BLK-R1-01): the R0 release gate has not passed and still gates R1's release. (History, superseded 2026-12-23: "R1 IMPLEMENTATION BLOCKED until the R0 release gate".)
 Approval does not authorize implementation. Execution status and next task: `Docs/execution/EXECUTION_CHECKPOINT.md`.
 (History, superseded 2026-12-10: "Implementation not started anywhere … R0 implementation PAUSED" — the pause was lifted 2026-12-02.)
 
 CURRENT RELEASE:
-R0 (implementation). R1 = APPROVED / FROZEN, implementation-gated. R0 LLD, R1 LLD, FC-R0-v1.0, FC-R1-v1.0 and approved ADRs are immutable;
+R1 (implementation authorized 2026-12-23 with exception D-R1-01; R0 is merged on main, release gate not passed). R1 = APPROVED / FROZEN. R0 LLD, R1 LLD, FC-R0-v1.0, FC-R1-v1.0 and approved ADRs are immutable;
 any change needs separate documentation and explicit Architecture Owner authorization.
 (History, superseded 2026-12-10: "Next executable work = R0 implementation S00.")
 
 CURRENT RELEASE STATUS:
 R1 DESIGN = APPROVED / FROZEN (2026-12-02, CKPT-R1-APPROVAL): R1 LLD v1.0 incl. R1-P3-PATCH-01..04; FC-R1-v1.0 FROZEN (provisional portions
 preserved); LLD-R1-ADR-001..005 APPROVED (ADR-004 gated by AD-01 spike before SLC-R1-07).
-R1 IMPLEMENTATION = BLOCKED (BLK-R1-01). R1-FIRST-IMPLEMENTATION-SLICE = NONE.
+R1 IMPLEMENTATION = AUTHORIZED WITH EXCEPTION (BLK-R1-01, D-R1-01). R1-FIRST-IMPLEMENTATION-SLICE = SLC-R1-01 (after owner ratification of CONF-R1-IMPL-01..07). (History: was BLOCKED / NONE until 2026-12-23.)
 (History: design IN_PROGRESS → LLD complete CKPT-R1-P3 → PATCH-04 CKPT-R1-P4 → approved 2026-12-02.)
 R0: ARCHITECTURE APPROVED → BASELINE FROZEN → IMPLEMENTATION IN PROGRESS (synced 2026-12-10; history: "implementation not started; intentionally paused" was true on 2026-12-02 only).
 

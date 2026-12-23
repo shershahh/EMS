@@ -8,8 +8,11 @@
 
 - **Project:** EMS --- Enterprise Employee Management System.
 - **Repository:** pnpm monorepo.
-- **Current implementation target:** R0. R1 implementation is gated by
-  the R0 release gate. (This is the single place the active release is
+- **Current implementation target:** R1. Owner-authorized 2026-12-23
+  with a recorded exception (D-R1-01): the R0 release gate has NOT
+  passed (staging soak, real AWS, IdP vendor, observability emitters are
+  backlog and block R1's own release gate). Execution plan:
+  `Docs/execution/R1_EXECUTION_PLAN.md`. (This is the single place the active release is
   named; hooks and agents read it. At a release transition change only
   this line, the LLD list below, and `Docs/execution/*`.)
 - **Canonical architecture and requirements live in `Docs/`.** Do not
@@ -61,8 +64,8 @@ Follow the governance hierarchy recorded in
     - `Docs/decisions/ADR-INDEX.md` and the approved ADR text.
 3.  Approved release LLD (frozen once approved):
     - R0: `Docs/master/EMS_LLD_R0_v1.0.md`
-    - R1: `Docs/master/EMS_LLD_R1_v1.0.md` (design only while R1
-      implementation is gated).
+    - R1: `Docs/master/EMS_LLD_R1_v1.0.md` (implementation authorized
+      2026-12-23 with exception D-R1-01; follow the slice plan).
 4.  Explicit human Architecture Owner approvals and decisions.
 5.  Current execution records, especially
     `Docs/execution/EXECUTION_CHECKPOINT.md`.
@@ -137,10 +140,49 @@ Before making changes:
   `ems-frontend`, `ems-qa`, `ems-security`), integrates results, and
   independently verifies completion. Agents own disjoint paths; require
   file/line evidence; validate findings before acting on them.
-- Procedures live in skills (`/ems-session-start`, `/ems-gate`,
-  `/ems-checkpoint`); path-specific constraints in `.claude/rules/`;
-  deterministic safety in `.claude/settings.json` permissions and
-  `.claude/hooks/`. Do not grow this file into a runbook.
+- Procedures live in skills (`/ems-session-start`, `/ems-slice`,
+  `/ems-decide`, `/ems-gate`, `/ems-checkpoint`, `/ems-deviation`);
+  path-specific constraints in `.claude/rules/`; deterministic safety in
+  `.claude/settings.json` permissions and `.claude/hooks/`. Do not grow
+  this file into a runbook.
+
+## Routing, evidence and decisions
+
+Pick the tool by the task, not by habit:
+
+| Task                                                        | Use                                        |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| Start/resume a session                                      | `/ems-session-start`                       |
+| Build a numbered slice or multi-file feature                | `/ems-slice` (it delegates the rest)       |
+| Acceptance criteria, boundary/conflict check, diff review   | `ems-architect` (read-only)                |
+| Production code, migrations, wiring in api/worker/packages  | `ems-backend`                              |
+| `apps/web` UI                                               | `ems-frontend` (after the API exists)      |
+| Tests, running focused gates, failure triage                | `ems-qa`                                   |
+| Auth/tenancy/RLS/crypto/money/egress/PII/file-parsing diffs | `ems-security` (read-only)                 |
+| Choice the spec does not dictate                            | `/ems-decide`                              |
+| Spec silent, wrong or conflicting                           | `/ems-deviation` (never edit frozen files) |
+| Verify before claiming done                                 | `/ems-gate`                                |
+| After a milestone, decision, failure or commit              | `/ems-checkpoint`                          |
+
+Do the small things yourself (lookups, one-file edits); delegate only
+bounded work with disjoint paths. The main session owns shared files
+(composition roots, contracts catalog, seed registries, web router,
+lockfile, migration numbers).
+
+No guessing: every claim about code or spec carries `path:line` or a
+document/ID reference; anything not read or run is stated as unverified.
+If the approved docs are silent, record the gap and stop that point; do
+not invent. No rework: search for an existing pattern and any recorded
+decision (`Docs/decisions/*`, the release execution plan) before writing
+or re-deciding. For a non-trivial choice, state at least two
+alternatives and the strongest objection to your pick (`/ems-decide`),
+then record the verdict once.
+
+Where facts go: decisions in `Docs/decisions/<REL>-DELEGATED-DECISIONS.md`;
+status, evidence and the single next action in `Docs/execution/*`
+(`/ems-checkpoint`); durable preferences or non-derivable pointers in
+auto-memory (update the existing note, no duplicates). A Stop hook flags
+uncommitted or committed release work newer than the checkpoint.
 
 ## Environment constraints
 
@@ -202,4 +244,5 @@ successful build, or report alone is not completion.
 When a session must stop because of context or tool limits, leave a
 concise, evidence-backed checkpoint with completed work, exact remaining
 work, blockers, and one next executable action. Never claim R0 release
-readiness unless the approved R0 release gate has actually passed.
+readiness (R0 or R1) unless that release's approved gate has actually
+passed.

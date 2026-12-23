@@ -10,11 +10,11 @@ const updated =
     /Last updated\s+\*\*([^*]+)\*\*/,
   )?.[1] ?? 'unknown';
 const next = (
-  readText(root, 'Docs/execution/NEXT_ACTIONS.md').match(/\*\*AUTHORITATIVE[^\n]*/)?.[0] ?? ''
+  readText(root, 'Docs/execution/NEXT_ACTIONS.md').match(/\*{0,2}AUTHORITATIVE[^\n]*/)?.[0] ?? ''
 )
   .replace(/\*\*/g, '')
   .slice(0, 280);
-const { stale, checkpointMissing } = staleness(root);
+const { stale, checkpointMissing, committedLag } = staleness(root);
 
 process.stdout.write(
   [
@@ -23,11 +23,11 @@ process.stdout.write(
     `- Checkpoint last updated: ${updated}. Authoritative: Docs/execution/EXECUTION_CHECKPOINT.md §0/§6.`,
     checkpointMissing
       ? '- WARNING: EXECUTION_CHECKPOINT.md missing.'
-      : stale.length
-        ? `- STATE STALE: ${stale.length} changed path(s) are newer than the checkpoint (e.g. ${stale.slice(0, 2).join(', ')}). Reconcile with /ems-checkpoint before relying on it.`
+      : stale.length || committedLag
+        ? `- STATE STALE: ${stale.length} changed path(s) newer than the checkpoint${committedLag ? ' and release code committed after it' : ''} (e.g. ${stale.slice(0, 2).join(', ') || 'see git log'}). Reconcile with /ems-checkpoint before relying on it.`
         : '- State fresh: no release work newer than the checkpoint.',
     next && `- Next action: ${next}`,
-    '- Skills: /ems-session-start /ems-gate /ems-checkpoint /ems-deviation. Agents: ems-architect ems-backend ems-frontend ems-qa ems-security. Frozen specs are hook-protected.',
+    '- Skills: /ems-session-start /ems-slice /ems-decide /ems-gate /ems-checkpoint /ems-deviation. Agents: ems-architect ems-backend ems-frontend ems-qa ems-security. Frozen specs are hook-protected.',
   ]
     .filter(Boolean)
     .join('\n') + '\n',

@@ -151,6 +151,7 @@ describe('S04 audit (PostgreSQL, app_rw tenant tx + control_rw platform tx)', ()
     });
   };
 
+  let tearingDown = false;
   beforeAll(async () => {
     postgres = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
     const passwords = Object.fromEntries(ROLES.map((r) => [r, randomUUID().replace(/-/g, '')]));
@@ -165,11 +166,21 @@ describe('S04 audit (PostgreSQL, app_rw tenant tx + control_rw platform tx)', ()
     const url = (role: string) =>
       `postgres://${role}:${passwords[role]}@${postgres.getHost()}:${postgres.getPort()}/${postgres.getDatabase()}`;
     await migrateUp(url('migrator'));
+    // The container is stopped in afterAll while pooled server connections may still be open: Postgres then
+    // sends FATAL 57P01 (administrator command) to an idle client, which pg re-emits as a pool 'error' and,
+    // without a listener, as an uncaught exception that fails the run although every test passed (CI).
+    // Only that teardown error is ignored (and only once teardown started); any other pool error still throws.
+    const onPoolError = (e: Error & { code?: string }): void => {
+      if (tearingDown && e.code === '57P01') return;
+      throw e;
+    };
     appRw = new pg.Pool({ connectionString: url('app_rw'), max: 10 });
     controlRw = new pg.Pool({ connectionString: url('control_rw'), max: 10 });
     admin = new pg.Pool({ connectionString: postgres.getConnectionUri(), max: 2 });
+    for (const p of [appRw, controlRw, admin]) p.on('error', onPoolError);
   });
   afterAll(async () => {
+    tearingDown = true;
     await appRw?.end();
     await controlRw?.end();
     await admin?.end();

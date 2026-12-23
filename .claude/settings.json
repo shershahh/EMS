@@ -19,7 +19,14 @@
       "Bash(pnpm test:ci-policy)",
       "Bash(pnpm test:lint-policy)",
       "Bash(pnpm test:feature-matrix)",
-      "Bash(pnpm validate:feature-matrix)"
+      "Bash(pnpm validate:feature-matrix)",
+      "Bash(git fetch*)",
+      "Bash(pnpm --filter * typecheck)",
+      "Bash(pnpm --filter * build)",
+      "Bash(pnpm --filter * test:unit)",
+      "Bash(pnpm --filter * test:integration)",
+      "Bash(pnpm test:alerts)",
+      "Bash(node --test*)"
     ],
     "ask": [
       "Bash(git add*)",
