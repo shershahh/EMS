@@ -1,6 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Badge, Panel } from '@ems/ui';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { ApiError, type Resp } from './api/client.js';
 import { useI18n } from './i18n/index.js';
@@ -129,25 +129,30 @@ export function Table({
   );
 }
 
+/**
+ * One imperative action (create / save / approve ...) as a TanStack Query mutation (LLD §12: server state through
+ * TanStack Query). The call-site API is unchanged: `run(fn, okMessage)` never rejects, `busy` while pending, `note` shows
+ * the success or the Problem+JSON text, and `after` runs on success (typically a list reload).
+ */
 export function useAction(after?: () => void) {
   const { t } = useI18n();
-  const [msg, setMsg] = useState<string>();
-  const [err, setErr] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const m = useMutation({
+    mutationFn: async (a: { fn: () => Promise<unknown>; ok: string }): Promise<string> => {
+      await a.fn();
+      return a.ok;
+    },
+  });
   const run = async (fn: () => Promise<unknown>, ok = t('common.done')): Promise<void> => {
-    setBusy(true);
-    setErr(undefined);
-    setMsg(undefined);
     try {
-      await fn();
-      setMsg(ok);
+      await m.mutateAsync({ fn, ok });
       after?.();
-    } catch (e) {
-      setErr(errText(e));
-    } finally {
-      setBusy(false);
+    } catch {
+      /* surfaced through `m.error` in `note` */
     }
   };
+  const busy = m.isPending;
+  const msg = m.isSuccess ? m.data : undefined;
+  const err = m.isError ? errText(m.error) : undefined;
   const note = (
     <>
       {msg ? (

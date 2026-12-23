@@ -83,7 +83,7 @@ function harness(opts: { availability?: AvailabilityPort; failSchedule?: boolean
         return randomUUID();
       },
     },
-    conditions: new SandboxedConditionEvaluator(),
+    conditions: new SandboxedConditionEvaluator({ now: () => 0 }), // deterministic clock (PERF-R0-02)
     actions,
     directory: new SqlApproverDirectory(),
     notifier: {
@@ -1274,7 +1274,7 @@ describe('graph nodes: condition, notify, action, parallel / join', () => {
 describe('TEST-032 version pinning, via the definition service', () => {
   it('publishing v2 while a v1 instance is in flight: the instance continues on v1; new instances use v2', async () => {
     const defs = new WorkflowDefinitionService({
-      conditions: new SandboxedConditionEvaluator(),
+      conditions: new SandboxedConditionEvaluator({ now: () => 0 }), // deterministic clock (PERF-R0-02)
       actions: new InProcessWorkflowActionRegistry(),
     });
     const key = nextKey();

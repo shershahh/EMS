@@ -299,6 +299,20 @@ export const en = {
   'tenant.file': 'File to upload',
   'workflowdesigner.graph_json': 'Workflow graph (JSON)',
   'common.table': 'Data table',
+  'form.uuid': 'Enter a valid id (8-4-4-4-12 hexadecimal).',
+  'form.json': 'Enter valid JSON.',
+  'form.json_object': 'Enter a JSON object, for example {"key": "value"}.',
+  'form.https': 'The URL must start with https://.',
+  'form.decimal': 'Enter a non-negative number, for example 100 or 2.5.',
+  'users.suspend': 'Suspend',
+  'users.reactivate': 'Reactivate',
+  'platform.approve': 'Approve',
+  'platform.reject': 'Reject',
+  'tenant.permissions_selected': 'Permissions ({n} selected)',
+  'workflowdesigner.decisions_json':
+    'Decisions (JSON array of {nodeId?, decision: APPROVE|REJECT})',
+  'identityadmin.enforce_sso': 'Enforce SSO',
+  'identityadmin.mfa_required': 'Require MFA',
 } as const;
 
 export type MessageKey = keyof typeof en;

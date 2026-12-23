@@ -2,6 +2,8 @@
 import { useState } from 'react';
 
 import { config, type Json } from '../../api/client.js';
+import { Form, TextAreaField, useZodForm } from '../../forms/index.js';
+import { customFieldSchema } from '../../forms/schemas.js';
 import { Field, Section, Status, Table, useAction, useLoad } from '../../ui.js';
 import { useI18n } from '../../i18n/index.js';
 
@@ -15,7 +17,7 @@ export function Config() {
     [entity],
   );
   const act = useAction(cf.reload);
-  const [def, setDef] = useState('{\n  \n}');
+  const form = useZodForm(customFieldSchema, { definition: '{\n  \n}' });
   return (
     <>
       <Section title={t('tenant.entitlements_and_quotas')}>
@@ -49,18 +51,20 @@ export function Config() {
           />
         ) : null}
         <h3>{t('tenant.create_definition_json_body')}</h3>
-        <textarea
-          aria-label={t('tenant.create_definition_json_body')}
-          rows={6}
-          value={def}
-          onChange={(e) => setDef(e.target.value)}
-        />
-        <button
-          disabled={act.busy}
-          onClick={() => void act.run(() => config.createCustomField(JSON.parse(def) as Json))}
+        <Form
+          form={form}
+          onValid={(f) => act.run(() => config.createCustomField(JSON.parse(f.definition) as Json))}
         >
-          {t('common.create')}
-        </button>
+          <TextAreaField
+            form={form}
+            name="definition"
+            label={t('tenant.create_definition_json_body')}
+            rows={6}
+          />
+          <button type="submit" disabled={act.busy}>
+            {t('common.create')}
+          </button>
+        </Form>
         {act.note}
       </Section>
     </>

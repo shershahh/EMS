@@ -60,3 +60,113 @@ export const workflowDefinitionSchema = z.object({
   name: required,
   subjectType: required,
 });
+
+// --- Forms migrated from plain state (GAP-R0-WEB-02). Same rule as above: mirror only unambiguous shape rules. ---
+
+/** Any 8-4-4-4-12 hex id (v4 and v7 alike); deliberately not Zod's stricter uuid() so server-issued ids never fail. */
+const uuidLike = z
+  .string()
+  .trim()
+  .regex(
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+    'form.uuid',
+  );
+const optionalUuid = z.union([z.literal(''), uuidLike]);
+
+/** A JSON object typed into a textarea (the value stays a string; callers JSON.parse it after validation). */
+const jsonObject = z.string().superRefine((v, ctx) => {
+  try {
+    const parsed: unknown = JSON.parse(v);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+      ctx.addIssue({ code: 'custom', message: 'form.json_object' });
+  } catch {
+    ctx.addIssue({ code: 'custom', message: 'form.json' });
+  }
+});
+
+export const orgUnitSchema = z.object({
+  entity: required,
+  kind: z.enum(['DEPARTMENT', 'TEAM']),
+  code: required,
+  name: required,
+  parentId: optionalUuid,
+  effectiveFrom: date,
+});
+
+export const unitLoadSchema = z.object({ id: uuidLike });
+export const unitMoveSchema = z.object({ newParentId: uuidLike, effectiveFrom: date });
+export const unitCloseSchema = z.object({ effectiveTo: date });
+
+export const customFieldSchema = z.object({ definition: jsonObject });
+
+export const ssoSchema = z
+  .object({
+    samlMetadataUrl: optional,
+    samlMetadataXml: optional,
+    enforceSso: z.boolean(),
+    mfaRequired: z.boolean(),
+    version: z.union([z.literal(''), z.string().trim().regex(/^\d+$/, 'form.integer')]),
+  })
+  .superRefine((v, ctx) => {
+    if (v.samlMetadataUrl && !/^https:\/\//i.test(v.samlMetadataUrl))
+      ctx.addIssue({ code: 'custom', path: ['samlMetadataUrl'], message: 'form.https' });
+  });
+
+export const scimTokenSchema = z.object({ name: required, expiresAt: optional });
+export const scimRevokeSchema = z.object({ tokenId: required });
+
+export const channelConfigSchema = z.object({
+  channel: z.enum(['EMAIL', 'PUSH_WEB', 'IN_APP']),
+  enabled: z.boolean(),
+  senderName: optional,
+  replyTo: optional,
+});
+
+export const templateOverrideSchema = z.object({
+  subject: optional,
+  body: required,
+  variables: jsonObject,
+});
+
+export const transitionSchema = z.object({
+  target: z.enum([
+    'TRIAL',
+    'ACTIVE',
+    'PAST_DUE',
+    'RESTRICTED',
+    'SECURITY_LOCK',
+    'OFFBOARDING',
+    'UNLOCK',
+  ]),
+  reason: required,
+  emergency: z.boolean(),
+});
+
+export const entitlementSchema = z.object({
+  module: required,
+  source: z.enum(['CONSOLE', 'PLAN', 'TRIAL', 'BILLING']),
+  enabled: z.boolean(),
+});
+
+export const quotaSchema = z.object({
+  quota: required,
+  limit: z
+    .string()
+    .trim()
+    .regex(/^\d+(?:\.\d+)?$/, 'form.decimal'),
+});
+
+export const flagOverrideSchema = z
+  .object({
+    key: required,
+    scope: z.enum(['', 'GLOBAL', 'PLAN_TIER', 'TENANT']),
+    ref: optional,
+    value: optional,
+  })
+  .superRefine((v, ctx) => {
+    if (!v.scope) ctx.addIssue({ code: 'custom', path: ['scope'], message: 'form.required' });
+    else if (v.scope === 'PLAN_TIER' && !v.ref)
+      ctx.addIssue({ code: 'custom', path: ['ref'], message: 'form.required' });
+    else if (v.scope === 'TENANT' && !uuidLike.safeParse(v.ref ?? '').success)
+      ctx.addIssue({ code: 'custom', path: ['ref'], message: 'form.uuid' });
+  });

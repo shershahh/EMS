@@ -116,7 +116,7 @@ describe('DelegationService.create validation (API-053)', () => {
 
 describe('WorkflowDefinitionService validation', () => {
   const svc = new WorkflowDefinitionService({
-    conditions: new SandboxedConditionEvaluator(),
+    conditions: new SandboxedConditionEvaluator({ now: () => 0 }), // deterministic clock (PERF-R0-02)
     actions: new InProcessWorkflowActionRegistry(),
   });
 

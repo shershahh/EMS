@@ -11,7 +11,7 @@ export function Home() {
     <Section title={t('tenant.me')}>
       <Table rows={[{ ...me.user, tenantStatus: me.tenant.status }]} />
       <h3>{t('tenant.permissions')}</h3>
-      <p>{me.permissions.join(', ') || 'none'}</p>
+      <p>{me.permissions.join(', ') || t('common.none')}</p>
       <h3>{t('tenant.entitlements')}</h3>
       <pre>{JSON.stringify(me.entitlements, null, 2)}</pre>
     </Section>

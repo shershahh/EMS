@@ -57,8 +57,8 @@ test('org unit is created for the legal entity and shows in the tree', async () 
   await nav(page, 'Org tree');
   const t = panel(page, 'Organisation tree (API-025)');
   await t.getByLabel('Legal entity').selectOption({ index: 1 });
-  await t.getByLabel('code', { exact: true }).fill(`D${s}`);
-  await t.getByLabel('name', { exact: true }).fill(`Engineering dept ${s}`);
+  await t.getByLabel('Code', { exact: true }).fill(`D${s}`);
+  await t.getByLabel('Name', { exact: true }).fill(`Engineering dept ${s}`);
   await t.getByLabel('effectiveFrom').fill('2026-01-01');
   const created = page.waitForResponse(
     (r) => r.url().includes('/org/units') && r.request().method() === 'POST',

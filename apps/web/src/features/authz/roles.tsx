@@ -65,7 +65,7 @@ export function Roles() {
           onChange={(v) => setNr({ ...nr, name: v })}
         />
         <fieldset className="checklist">
-          <legend>Permissions ({nr.permissions.length} selected)</legend>
+          <legend>{t('tenant.permissions_selected', { n: nr.permissions.length })}</legend>
           {(perms.data ?? []).map((p) => {
             const key = String(p.key ?? p.code ?? '');
             return (

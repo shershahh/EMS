@@ -223,11 +223,19 @@ export function validateConditionExpression(
   else parseJsonLogic(expression);
 }
 
+/** Monotonic millisecond clock used to enforce the time budget; injectable so tests are deterministic (PERF-R0-02). */
+export type MonotonicClock = () => number;
+
 export class SandboxedConditionEvaluator implements ConditionEvaluator, ConditionCompiler {
-  constructor() {
+  private readonly now: MonotonicClock;
+
+  constructor(options: { now?: MonotonicClock } = {}) {
+    this.now = options.now ?? (() => performance.now());
     // The 10 ms budget is enforced on wall clock, so the first call of each engine (cold JIT, lazy module init) could
     // trip it and fail a legitimate condition closed. Warm both engines once; failures here are irrelevant.
-    for (let i = 0; i < 20; i++) {
+    // (Skipped when a clock is injected: the budget is then not wall-clock dependent.)
+    const warmUps = options.now ? 0 : 20;
+    for (let i = 0; i < warmUps; i++) {
       try {
         this.evaluate({ language: 'CEL', expression: '1 == 1', context: {} });
       } catch {
@@ -249,7 +257,7 @@ export class SandboxedConditionEvaluator implements ConditionEvaluator, Conditio
     const prepared =
       input.language === 'CEL' ? parseCel(input.expression) : parseJsonLogic(input.expression);
     const context = sanitizeContext(input.context);
-    const started = performance.now();
+    const started = this.now();
     let result: unknown;
     try {
       result =
@@ -260,7 +268,7 @@ export class SandboxedConditionEvaluator implements ConditionEvaluator, Conditio
       // Engine messages can echo context values; keep them out of the typed error.
       throw new ConditionEvaluationError('EVALUATION_ERROR', 'condition evaluation failed');
     }
-    if (performance.now() - started > CONDITION_TIME_BUDGET_MS)
+    if (this.now() - started > CONDITION_TIME_BUDGET_MS)
       throw new ConditionEvaluationError(
         'TIME_BUDGET_EXCEEDED',
         'condition exceeded the time budget',

@@ -4,118 +4,103 @@
 import { useState } from 'react';
 
 import { identityAdmin, type Json } from '../../api/client.js';
-import { Field, Section, Table, useAction } from '../../ui.js';
+import { CheckField, Form, TextAreaField, TextField, useZodForm } from '../../forms/index.js';
+import { scimRevokeSchema, scimTokenSchema, ssoSchema } from '../../forms/schemas.js';
+import { Section, Table, useAction } from '../../ui.js';
 import { useI18n } from '../../i18n/index.js';
 
 export function IdentityAdmin() {
   const { t } = useI18n();
-  const [sso, setSso] = useState({
+  const ssoForm = useZodForm(ssoSchema, {
     samlMetadataUrl: '',
     samlMetadataXml: '',
     enforceSso: false,
     mfaRequired: false,
+    // The server ETags the SSO row (If-Match required once it exists); there is no GET, so the last version is carried.
+    version: '',
   });
   const [ssoOut, setSsoOut] = useState<Json>();
-  // The server ETags the SSO row (If-Match required once it exists); there is no GET, so we carry the last version.
-  const [ssoVersion, setSsoVersion] = useState('');
   const a1 = useAction();
 
-  const [tok, setTok] = useState({ name: '', expiresAt: '' });
+  const tokForm = useZodForm(scimTokenSchema, { name: '', expiresAt: '' });
   const [issued, setIssued] = useState<{ id: string; prefix: string; secret: string }>();
-  const [revokeId, setRevokeId] = useState('');
+  const revokeForm = useZodForm(scimRevokeSchema, { tokenId: '' });
   const a2 = useAction();
 
   return (
     <>
       <Section title={t('identityadmin.sso_mfa_policy')}>
-        <Field
-          label={t('identityadmin.samlmetadataurl_https')}
-          value={sso.samlMetadataUrl}
-          onChange={(v) => setSso({ ...sso, samlMetadataUrl: v })}
-        />
-        <label className="field">
-          <span>{t('identityadmin.samlmetadataxml_alternative_to_url')}</span>
-          <textarea
-            rows={5}
-            value={sso.samlMetadataXml}
-            onChange={(e) => setSso({ ...sso, samlMetadataXml: e.target.value })}
+        <Form
+          form={ssoForm}
+          onValid={(f) =>
+            a1.run(async () => {
+              const res = await identityAdmin.putSso(
+                {
+                  enforceSso: f.enforceSso,
+                  mfaRequired: f.mfaRequired,
+                  ...(f.samlMetadataUrl ? { samlMetadataUrl: f.samlMetadataUrl } : {}),
+                  ...(f.samlMetadataXml ? { samlMetadataXml: f.samlMetadataXml } : {}),
+                },
+                f.version === '' ? undefined : Number(f.version),
+              );
+              const ver = (res.data as { version?: unknown }).version;
+              if (typeof ver === 'number') ssoForm.setValue('version', String(ver));
+              setSsoOut(res.data);
+            }, t('msg.sso_configuration_saved'))
+          }
+        >
+          <TextField
+            form={ssoForm}
+            name="samlMetadataUrl"
+            label={t('identityadmin.samlmetadataurl_https')}
           />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={sso.enforceSso}
-            onChange={(e) => setSso({ ...sso, enforceSso: e.target.checked })}
-          />{' '}
-          enforceSso
-        </label>{' '}
-        <label>
-          <input
-            type="checkbox"
-            checked={sso.mfaRequired}
-            onChange={(e) => setSso({ ...sso, mfaRequired: e.target.checked })}
-          />{' '}
-          mfaRequired
-        </label>
-        <Field
-          label={t('identityadmin.if_match_version_blank')}
-          value={ssoVersion}
-          onChange={setSsoVersion}
-        />
-        <p>
-          <button
-            disabled={a1.busy}
-            onClick={() =>
-              void a1.run(async () => {
-                const v = ssoVersion.trim();
-                const res = await identityAdmin.putSso(
-                  {
-                    enforceSso: sso.enforceSso,
-                    mfaRequired: sso.mfaRequired,
-                    ...(sso.samlMetadataUrl ? { samlMetadataUrl: sso.samlMetadataUrl } : {}),
-                    ...(sso.samlMetadataXml ? { samlMetadataXml: sso.samlMetadataXml } : {}),
-                  },
-                  v === '' ? undefined : Number(v),
-                );
-                const ver = (res.data as { version?: unknown }).version;
-                if (typeof ver === 'number') setSsoVersion(String(ver));
-                setSsoOut(res.data);
-              }, t('msg.sso_configuration_saved'))
-            }
-          >
-            {t('identityadmin.save')}
-          </button>
-        </p>
+          <TextAreaField
+            form={ssoForm}
+            name="samlMetadataXml"
+            label={t('identityadmin.samlmetadataxml_alternative_to_url')}
+            rows={5}
+          />
+          <CheckField form={ssoForm} name="enforceSso" label={t('identityadmin.enforce_sso')} />{' '}
+          <CheckField form={ssoForm} name="mfaRequired" label={t('identityadmin.mfa_required')} />
+          <TextField
+            form={ssoForm}
+            name="version"
+            label={t('identityadmin.if_match_version_blank')}
+          />
+          <p>
+            <button type="submit" disabled={a1.busy}>
+              {t('identityadmin.save')}
+            </button>
+          </p>
+        </Form>
         {a1.note}
         {ssoOut ? <Table rows={[ssoOut]} /> : null}
       </Section>
 
       <Section title={t('identityadmin.scim_tokens')}>
-        <Field
-          label={t('identityadmin.name')}
-          value={tok.name}
-          onChange={(v) => setTok({ ...tok, name: v })}
-        />
-        <Field
-          label={t('identityadmin.expiresat_optional_max_1')}
-          type="datetime-local"
-          value={tok.expiresAt}
-          onChange={(v) => setTok({ ...tok, expiresAt: v })}
-        />
-        <button
-          disabled={a2.busy || !tok.name}
-          onClick={() =>
-            void a2.run(async () => {
+        <Form
+          form={tokForm}
+          onValid={(f) =>
+            a2.run(async () => {
               const res = await identityAdmin.issueScimToken({
-                name: tok.name,
-                ...(tok.expiresAt ? { expiresAt: new Date(tok.expiresAt).toISOString() } : {}),
+                name: f.name,
+                ...(f.expiresAt ? { expiresAt: new Date(f.expiresAt).toISOString() } : {}),
               });
               setIssued(res.data);
             }, t('msg.token_issued'))
           }
         >
-          {t('identityadmin.issue_token')}
-        </button>
+          <TextField form={tokForm} name="name" label={t('identityadmin.name')} />
+          <TextField
+            form={tokForm}
+            name="expiresAt"
+            type="datetime-local"
+            label={t('identityadmin.expiresat_optional_max_1')}
+          />
+          <button type="submit" disabled={a2.busy}>
+            {t('identityadmin.issue_token')}
+          </button>
+        </Form>
         {issued ? (
           <div>
             <p className="ok">
@@ -126,18 +111,17 @@ export function IdentityAdmin() {
           </div>
         ) : null}
         <h3>{t('identityadmin.revoke_token')}</h3>
-        <Field label={t('identityadmin.token_id')} value={revokeId} onChange={setRevokeId} />
-        <button
-          disabled={a2.busy || !revokeId}
-          onClick={() =>
-            void a2.run(
-              () => identityAdmin.revokeScimToken(revokeId.trim()),
-              t('msg.token_revoked'),
-            )
+        <Form
+          form={revokeForm}
+          onValid={(f) =>
+            a2.run(() => identityAdmin.revokeScimToken(f.tokenId), t('msg.token_revoked'))
           }
         >
-          {t('identityadmin.revoke')}
-        </button>
+          <TextField form={revokeForm} name="tokenId" label={t('identityadmin.token_id')} />
+          <button type="submit" disabled={a2.busy}>
+            {t('identityadmin.revoke')}
+          </button>
+        </Form>
         {a2.note}
       </Section>
     </>

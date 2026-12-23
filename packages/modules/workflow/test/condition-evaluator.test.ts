@@ -10,7 +10,9 @@ import {
   type ConditionErrorCode,
 } from '../public/index.js';
 
-const ev = new SandboxedConditionEvaluator();
+// Deterministic clock (PERF-R0-02): elapsed time is always 0, so the suite never depends on runner speed.
+// The time budget itself is exercised with an explicit scripted clock in 'time budget' below.
+const ev = new SandboxedConditionEvaluator({ now: () => 0 });
 const cel = (expression: string, context: Record<string, unknown> = {}): boolean =>
   ev.evaluate({ language: 'CEL', expression, context });
 const jl = (rule: unknown, context: Record<string, unknown> = {}): boolean =>
@@ -132,6 +134,43 @@ describe('CEL — budgets', () => {
   });
 });
 
+describe('time budget (injected clock — deterministic)', () => {
+  // The evaluator reads the clock exactly twice per evaluate(): before and after the engine runs.
+  const scripted = (...ticks: number[]): SandboxedConditionEvaluator => {
+    const queue = [...ticks];
+    return new SandboxedConditionEvaluator({ now: () => queue.shift() ?? Number.NaN });
+  };
+  const run = (e: SandboxedConditionEvaluator, language: 'CEL' | 'JSONLOGIC'): boolean =>
+    e.evaluate({
+      language,
+      expression: language === 'CEL' ? '1 == 1' : '{"==":[1,1]}',
+      context: {},
+    });
+
+  it.each(['CEL', 'JSONLOGIC'] as const)('%s: exactly the budget is accepted', (language) => {
+    expect(run(scripted(100, 100 + CONDITION_TIME_BUDGET_MS), language)).toBe(true);
+  });
+
+  it.each(['CEL', 'JSONLOGIC'] as const)(
+    '%s: beyond the budget fails closed with TIME_BUDGET_EXCEEDED',
+    (language) => {
+      expect(codeOf(() => run(scripted(100, 100 + CONDITION_TIME_BUDGET_MS + 0.5), language))).toBe(
+        'TIME_BUDGET_EXCEEDED',
+      );
+    },
+  );
+
+  it('the default clock is real: construction without options still evaluates', () => {
+    expect(
+      new SandboxedConditionEvaluator().evaluate({
+        language: 'CEL',
+        expression: 'true',
+        context: {},
+      }),
+    ).toBe(true);
+  });
+});
+
 describe('JSONLogic — operator whitelist', () => {
   it('evaluates allowed operators', () => {
     expect(jl({ '>': [{ var: 'days' }, 3] }, { days: 5 })).toBe(true);
@@ -188,9 +227,6 @@ describe('JSONLogic — operator whitelist', () => {
     const ok = pad(4096 - base);
     const over = pad(4096 - base + 1);
     expect(ok.length).toBe(4096);
-    // Warm the engine first: the 10 ms evaluation budget is real, and a cold JIT on a loaded CI runner would trip it.
-    for (let i = 0; i < 20; i++)
-      ev.evaluate({ language: 'JSONLOGIC', expression: ok, context: {} });
     expect(over.length).toBe(4097);
     expect(codeOf(() => ev.evaluate({ language: 'JSONLOGIC', expression: ok, context: {} }))).toBe(
       'NO_THROW',

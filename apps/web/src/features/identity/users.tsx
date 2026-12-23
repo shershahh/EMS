@@ -38,7 +38,7 @@ export function Users() {
                   disabled={act.busy}
                   onClick={() => void act.run(() => users.patch(u.id, u.version, { status: next }))}
                 >
-                  {next === 'SUSPENDED' ? 'Suspend' : 'Reactivate'}
+                  {next === 'SUSPENDED' ? t('users.suspend') : t('users.reactivate')}
                 </button>
               );
             }}

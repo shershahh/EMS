@@ -4,6 +4,8 @@
 import { useState } from 'react';
 
 import { notificationAdmin, notifications, type Json, type TemplateDto } from '../../api/client.js';
+import { Form, TextAreaField, TextField, useZodForm } from '../../forms/index.js';
+import { templateOverrideSchema } from '../../forms/schemas.js';
 import { Section, Status, Table, useAction, useLoad } from '../../ui.js';
 import { useI18n } from '../../i18n/index.js';
 
@@ -12,15 +14,12 @@ export function TemplateEditor() {
   const l = useLoad('notificationAdmin.list', () => notificationAdmin.list(), []);
   const act = useAction(l.reload);
   const [sel, setSel] = useState<TemplateDto>();
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
-  const [vars, setVars] = useState('{}');
+  const form = useZodForm(templateOverrideSchema, { subject: '', body: '', variables: '{}' });
   const [preview, setPreview] = useState<Json>();
 
   const pick = (t: TemplateDto): void => {
     setSel(t);
-    setSubject(t.effective.subject ?? '');
-    setBody(t.effective.body);
+    form.reset({ subject: t.effective.subject ?? '', body: t.effective.body, variables: '{}' });
     setPreview(undefined);
   };
 
@@ -50,59 +49,54 @@ export function TemplateEditor() {
               version: sel.override ? sel.override.version : 0,
             })}
           </p>
-          <label className="field">
-            <span>{t('notificationadmin.subject')}</span>
-            <input value={subject} onChange={(e) => setSubject(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{t('notificationadmin.body')}</span>
-            <textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{t('notificationadmin.preview_variables_json_object')}</span>
-            <textarea rows={3} value={vars} onChange={(e) => setVars(e.target.value)} />
-          </label>
-          <p>
-            <button
-              disabled={act.busy}
-              onClick={() =>
-                void act.run(
-                  () =>
-                    notificationAdmin.putOverride(
-                      sel,
-                      { body, subject: subject === '' ? null : subject },
-                      sel.override?.version,
-                    ),
-                  t('msg.override_saved'),
-                )
-              }
-            >
-              {t('common.save_override')}
-            </button>{' '}
-            <button
-              disabled={act.busy}
-              onClick={() =>
-                void act.run(async () => {
-                  let variables: Json;
-                  try {
-                    variables = JSON.parse(vars) as Json;
-                  } catch {
-                    throw new Error(t('msg.variables_are_not_valid_json'));
-                  }
-                  const res = await notifications.preview(sel.key, {
-                    channel: sel.channel,
-                    locale: sel.locale,
-                    body,
-                    subject: subject === '' ? null : subject,
-                    variables,
-                  });
-                  setPreview(res.data);
-                }, t('msg.preview_rendered'))
-              }
-            >
-              {t('notificationadmin.preview')}
-            </button>
-          </p>
+          <Form
+            form={form}
+            onValid={(f) =>
+              act.run(
+                () =>
+                  notificationAdmin.putOverride(
+                    sel,
+                    { body: f.body, subject: f.subject === '' ? null : f.subject },
+                    sel.override?.version,
+                  ),
+                t('msg.override_saved'),
+              )
+            }
+          >
+            <TextField form={form} name="subject" label={t('notificationadmin.subject')} />
+            <TextAreaField form={form} name="body" label={t('notificationadmin.body')} rows={8} />
+            <TextAreaField
+              form={form}
+              name="variables"
+              label={t('notificationadmin.preview_variables_json_object')}
+              rows={3}
+            />
+            <p>
+              <button type="submit" disabled={act.busy}>
+                {t('common.save_override')}
+              </button>{' '}
+              <button
+                type="button"
+                disabled={act.busy}
+                onClick={() =>
+                  void form.handleSubmit((f) =>
+                    act.run(async () => {
+                      const res = await notifications.preview(sel.key, {
+                        channel: sel.channel,
+                        locale: sel.locale,
+                        body: f.body,
+                        subject: f.subject === '' ? null : f.subject,
+                        variables: JSON.parse(f.variables) as Json,
+                      });
+                      setPreview(res.data);
+                    }, t('msg.preview_rendered')),
+                  )()
+                }
+              >
+                {t('notificationadmin.preview')}
+              </button>
+            </p>
+          </Form>
           {act.note}
           {preview ? <pre>{JSON.stringify(preview, null, 2)}</pre> : null}
         </>

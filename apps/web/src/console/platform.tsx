@@ -1,13 +1,19 @@
 // Platform console (API-056..063, 069). Authenticated with a platform-realm token (MFA) supplied by the operator.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { getToken, platform, setToken, type FlagDto, type Json } from '../api/client.js';
 import { Dlq } from './dlq.js';
 import { KmsTelemetry } from './kms.js';
 import { StorageProviders } from './storage.js';
-import { Form, SelectField, TextField, useZodForm } from '../forms/index.js';
-import { provisionTenantSchema } from '../forms/schemas.js';
-import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../ui.js';
+import { CheckField, Form, SelectField, TextField, useZodForm } from '../forms/index.js';
+import {
+  entitlementSchema,
+  flagOverrideSchema,
+  provisionTenantSchema,
+  quotaSchema,
+  transitionSchema,
+} from '../forms/schemas.js';
+import { Field, Pager, Section, Status, Table, useAction, useLoad } from '../ui.js';
 import { useI18n } from '../i18n/index.js';
 
 // Accepted by API-061 (server: "source must be one of PLAN, CONSOLE, TRIAL, BILLING").
@@ -131,14 +137,17 @@ const TARGETS = [
 function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { t } = useI18n();
   const l = useLoad('platform.tenant', () => platform.tenant(id), [id]);
-  const [target, setTarget] = useState('ACTIVE');
-  const [reason, setReason] = useState('');
-  const [emergency, setEmergency] = useState(false);
-  const [module, setModule] = useState('');
-  const [enabled, setEnabled] = useState(true);
-  const [source, setSource] = useState('CONSOLE');
-  const [quota, setQuota] = useState('');
-  const [limit, setLimit] = useState('');
+  const transitionForm = useZodForm(transitionSchema, {
+    target: 'ACTIVE',
+    reason: '',
+    emergency: false,
+  });
+  const entitlementForm = useZodForm(entitlementSchema, {
+    module: '',
+    source: 'CONSOLE',
+    enabled: true,
+  });
+  const quotaForm = useZodForm(quotaSchema, { quota: '', limit: '' });
   const act = useAction(l.reload);
   const [out, setOut] = useState<Json>();
   return (
@@ -147,67 +156,65 @@ function TenantDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <Status l={l} />
       {l.data ? <Table rows={[l.data]} /> : null}
       <h3>{t('platform.transition')}</h3>
-      <label className="field">
-        <span>{t('platform.target')}</span>
-        <select value={target} onChange={(e) => setTarget(e.target.value)}>
-          {TARGETS.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
-      <Field label={t('platform.reason')} value={reason} onChange={setReason} />
-      <label>
-        <input
-          type="checkbox"
-          checked={emergency}
-          onChange={(e) => setEmergency(e.target.checked)}
-        />{' '}
-        {t('platform.emergency')}
-      </label>
-      <button
-        disabled={act.busy || !l.data}
-        onClick={() =>
-          void act.run(async () => {
+      <Form
+        form={transitionForm}
+        onValid={(f) =>
+          act.run(async () => {
             const r = await platform.transition(id, {
-              target,
-              reason,
-              emergency,
+              target: f.target,
+              reason: f.reason,
+              emergency: f.emergency,
               expectedStatusVersion: Number(l.data!.statusVersion),
             });
             setOut(r.data);
           }, t('msg.request_submitted'))
         }
       >
-        {t('platform.request_transition')}
-      </button>
+        <SelectField
+          form={transitionForm}
+          name="target"
+          label={t('platform.target')}
+          options={TARGETS}
+        />
+        <TextField form={transitionForm} name="reason" label={t('platform.reason')} />
+        <CheckField form={transitionForm} name="emergency" label={t('platform.emergency')} />
+        <button type="submit" disabled={act.busy || !l.data}>
+          {t('platform.request_transition')}
+        </button>
+      </Form>
       {out ? <pre>{JSON.stringify(out, null, 2)}</pre> : null}
       <h3>{t('platform.module_entitlement')}</h3>
-      <Field label={t('platform.module_code')} value={module} onChange={setModule} />
-      <Select
-        label={t('platform.source')}
-        value={source}
-        options={ENTITLEMENT_SOURCES}
-        onChange={setSource}
-      />
-      <label>
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />{' '}
-        {t('platform.enabled')}
-      </label>
-      <button
-        disabled={act.busy || !module}
-        onClick={() => void act.run(() => platform.setEntitlement(id, module, { enabled, source }))}
+      <Form
+        form={entitlementForm}
+        onValid={(f) =>
+          act.run(() =>
+            platform.setEntitlement(id, f.module, { enabled: f.enabled, source: f.source }),
+          )
+        }
       >
-        {t('platform.save_entitlement')}
-      </button>
+        <TextField form={entitlementForm} name="module" label={t('platform.module_code')} />
+        <SelectField
+          form={entitlementForm}
+          name="source"
+          label={t('platform.source')}
+          options={ENTITLEMENT_SOURCES}
+        />
+        <CheckField form={entitlementForm} name="enabled" label={t('platform.enabled')} />
+        <button type="submit" disabled={act.busy}>
+          {t('platform.save_entitlement')}
+        </button>
+      </Form>
       <h3>{t('platform.quota_limit')}</h3>
-      <Field label={t('platform.quota_code')} value={quota} onChange={setQuota} />
-      <Field label={t('platform.limit_decimal_string')} value={limit} onChange={setLimit} />
-      <button
-        disabled={act.busy || !quota}
-        onClick={() => void act.run(() => platform.setQuota(id, quota, limit))}
+      <Form
+        form={quotaForm}
+        onValid={(f) => act.run(() => platform.setQuota(id, f.quota, f.limit))}
       >
-        {t('platform.save_quota')}
-      </button>
+        <TextField form={quotaForm} name="quota" label={t('platform.quota_code')} />
+        <TextField form={quotaForm} name="limit" label={t('platform.limit_decimal_string')} />
+        <button type="submit" disabled={act.busy}>
+          {t('platform.save_quota')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );
@@ -242,7 +249,7 @@ function Approvals() {
                     )
                   }
                 >
-                  {d === 'APPROVE' ? 'Approve' : 'Reject'}
+                  {d === 'APPROVE' ? t('platform.approve') : t('platform.reject')}
                 </button>
               ))}
             </>
@@ -258,7 +265,10 @@ function Flags() {
   const { t } = useI18n();
   const l = useLoad('platform.flags', () => platform.flags(), []);
   const [v, setV] = useState<Record<string, string>>({});
-  const [ov, setOv] = useState({ key: '', scope: '', ref: '', value: '' });
+  const ovForm = useZodForm(flagOverrideSchema, { key: '', scope: '', ref: '', value: '' });
+  const ovScope = ovForm.watch('scope');
+  // A different scope means a different kind of reference (tier vs tenant id): never carry the old one over.
+  useEffect(() => ovForm.setValue('ref', ''), [ovScope, ovForm]);
   const act = useAction(l.reload);
   const typed = (f: FlagDto, raw: string): boolean | string | number =>
     f.valueType === 'BOOLEAN' || f.valueType === 'boolean'
@@ -296,51 +306,53 @@ function Flags() {
         />
       ) : null}
       <h3>{t('platform.override')}</h3>
-      <Select
-        label={t('platform.flag_key')}
-        value={ov.key}
-        options={['', ...(l.data?.items.map((i) => i.key) ?? [])]}
-        onChange={(x) => setOv({ ...ov, key: x })}
-      />
-      <Select
-        label={t('platform.scope')}
-        value={ov.scope}
-        options={['', ...FLAG_SCOPES]}
-        onChange={(x) => setOv({ ...ov, scope: x, ref: x === 'GLOBAL' ? '*' : '' })}
-      />
-      {ov.scope === 'PLAN_TIER' ? (
-        <Select
-          label={t('platform.plan_tier')}
-          value={ov.ref}
-          options={['', 'FREE', 'STANDARD', 'ENTERPRISE']}
-          onChange={(x) => setOv({ ...ov, ref: x })}
-        />
-      ) : ov.scope === 'TENANT' ? (
-        <Field
-          label={t('platform.tenant_id')}
-          value={ov.ref}
-          placeholder={t('platform.lowercase_tenant_uuid')}
-          onChange={(x) => setOv({ ...ov, ref: x })}
-        />
-      ) : null}
-      <Field
-        label={t('platform.value')}
-        value={ov.value}
-        onChange={(x) => setOv({ ...ov, value: x })}
-      />
-      <button
-        disabled={act.busy || !ov.key || !ov.scope || !ov.ref}
-        onClick={() => {
-          const f = l.data?.items.find((i) => i.key === ov.key);
-          if (f)
-            void act.run(
-              () => platform.setFlagOverride(ov.key, ov.scope, ov.ref, typed(f, ov.value)),
-              t('msg.override_saved'),
-            );
+      <Form
+        form={ovForm}
+        onValid={(f) => {
+          const flag = l.data?.items.find((i) => i.key === f.key);
+          if (!flag) return;
+          const ref = f.scope === 'GLOBAL' ? '*' : (f.ref ?? '');
+          return act.run(
+            () => platform.setFlagOverride(f.key, f.scope, ref, typed(flag, f.value ?? '')),
+            t('msg.override_saved'),
+          );
         }}
       >
-        {t('common.save_override')}
-      </button>
+        <SelectField
+          form={ovForm}
+          name="key"
+          label={t('platform.flag_key')}
+          options={['', ...(l.data?.items.map((i) => i.key) ?? [])]}
+          labelOf={(v) => (v === '' ? t('common.none') : v)}
+        />
+        <SelectField
+          form={ovForm}
+          name="scope"
+          label={t('platform.scope')}
+          options={['', ...FLAG_SCOPES]}
+          labelOf={(v) => (v === '' ? t('common.none') : v)}
+        />
+        {ovScope === 'PLAN_TIER' ? (
+          <SelectField
+            form={ovForm}
+            name="ref"
+            label={t('platform.plan_tier')}
+            options={['', 'FREE', 'STANDARD', 'ENTERPRISE']}
+            labelOf={(v) => (v === '' ? t('common.none') : v)}
+          />
+        ) : ovScope === 'TENANT' ? (
+          <TextField
+            form={ovForm}
+            name="ref"
+            label={t('platform.tenant_id')}
+            placeholder={t('platform.lowercase_tenant_uuid')}
+          />
+        ) : null}
+        <TextField form={ovForm} name="value" label={t('platform.value')} />
+        <button type="submit" disabled={act.busy}>
+          {t('common.save_override')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

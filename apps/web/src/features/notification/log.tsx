@@ -2,6 +2,8 @@
 import { useState } from 'react';
 
 import { notificationLog, notificationAdmin } from '../../api/client.js';
+import { CheckField, Form, SelectField, TextField, useZodForm } from '../../forms/index.js';
+import { channelConfigSchema } from '../../forms/schemas.js';
 import { Field, Pager, Section, Select, Status, Table, useAction, useLoad } from '../../ui.js';
 import { useI18n } from '../../i18n/index.js';
 
@@ -11,42 +13,24 @@ function Channels() {
   const { t } = useI18n();
   const l = useLoad('notificationLog.channelConfig', () => notificationLog.channelConfig(), []);
   const act = useAction(l.reload);
-  const [f, setF] = useState({ channel: 'EMAIL', enabled: true, senderName: '', replyTo: '' });
+  const form = useZodForm(channelConfigSchema, {
+    channel: 'EMAIL',
+    enabled: true,
+    senderName: '',
+    replyTo: '',
+  });
+  const channel = form.watch('channel');
   const current = (l.data?.['items'] as Record<string, unknown>[] | undefined) ?? [];
-  const row = current.find((c) => c['channel'] === f.channel);
+  const row = current.find((c) => c['channel'] === channel);
   return (
     <Section title={t('notificationlog.channels')}>
       <Status l={l} />
       {l.data ? <Table rows={current} /> : null}
       <h3>{t('notificationlog.enable_or_disable_a')}</h3>
-      <Select
-        label={t('notificationlog.channel')}
-        value={f.channel}
-        options={CHANNELS}
-        onChange={(v) => setF({ ...f, channel: v })}
-      />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={f.enabled}
-          onChange={(e) => setF({ ...f, enabled: e.target.checked })}
-        />
-        <span>{t('notificationlog.enabled')}</span>
-      </label>
-      <Field
-        label={t('notificationlog.sender_name_optional')}
-        value={f.senderName}
-        onChange={(v) => setF({ ...f, senderName: v })}
-      />
-      <Field
-        label={t('notificationlog.reply_to_optional')}
-        value={f.replyTo}
-        onChange={(v) => setF({ ...f, replyTo: v })}
-      />
-      <button
-        disabled={act.busy}
-        onClick={() =>
-          void act.run(
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(
             () =>
               notificationAdmin.putChannel(
                 {
@@ -61,8 +45,23 @@ function Channels() {
           )
         }
       >
-        {t('notificationlog.save_channel')}
-      </button>
+        <SelectField
+          form={form}
+          name="channel"
+          label={t('notificationlog.channel')}
+          options={CHANNELS}
+        />
+        <CheckField form={form} name="enabled" label={t('notificationlog.enabled')} />
+        <TextField
+          form={form}
+          name="senderName"
+          label={t('notificationlog.sender_name_optional')}
+        />
+        <TextField form={form} name="replyTo" label={t('notificationlog.reply_to_optional')} />
+        <button type="submit" disabled={act.busy}>
+          {t('notificationlog.save_channel')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

@@ -3,7 +3,9 @@ import { useState } from 'react';
 
 import { org, type Json } from '../../api/client.js';
 import { useEntityChoices } from './structure.js';
-import { Field, Section, Select, Status, useAction, useLoad } from '../../ui.js';
+import { Form, SelectField, TextField, useZodForm } from '../../forms/index.js';
+import { orgUnitSchema } from '../../forms/schemas.js';
+import { Field, Section, Status, useAction, useLoad } from '../../ui.js';
 import { useI18n } from '../../i18n/index.js';
 
 function TreeNodes({ nodes }: { nodes: Json[] }) {
@@ -28,8 +30,8 @@ export function OrgTree() {
   const l = useLoad('org.tree', () => org.tree({ asOf: asOf || undefined, depth: 10 }), [asOf]);
   const act = useAction(l.reload);
   const ent = useEntityChoices();
-  const [u, setU] = useState({
-    legalEntityId: '',
+  const form = useZodForm(orgUnitSchema, {
+    entity: '',
     kind: 'DEPARTMENT',
     code: '',
     name: '',
@@ -42,44 +44,41 @@ export function OrgTree() {
       <Status l={l} />
       {l.data ? <TreeNodes nodes={l.data} /> : null}
       <h3>{t('tenant.create_unit')}</h3>
-      <Select
-        label={t('common.legal_entity')}
-        value={u.legalEntityId}
-        options={ent.options}
-        onChange={(v) => setU({ ...u, legalEntityId: v })}
-      />
-      <Select
-        label={t('tenant.kind')}
-        value={u.kind}
-        options={['DEPARTMENT', 'TEAM']}
-        onChange={(v) => setU({ ...u, kind: v })}
-      />
-      {(['code', 'name', 'parentId'] as const).map((k) => (
-        <Field key={k} label={k} value={u[k]} onChange={(v) => setU({ ...u, [k]: v })} />
-      ))}
-      <Field
-        label={t('common.effectivefrom')}
-        type="date"
-        value={u.effectiveFrom}
-        onChange={(v) => setU({ ...u, effectiveFrom: v })}
-      />
-      <button
-        disabled={act.busy}
-        onClick={() =>
-          void act.run(() =>
+      <Form
+        form={form}
+        onValid={(f) =>
+          act.run(() =>
             org.createUnit({
-              legalEntityId: ent.idOf(u.legalEntityId),
-              kind: u.kind,
-              code: u.code,
-              name: u.name,
-              effectiveFrom: u.effectiveFrom,
-              ...(u.parentId ? { parentId: u.parentId } : {}),
+              legalEntityId: ent.idOf(f.entity),
+              kind: f.kind,
+              code: f.code,
+              name: f.name,
+              effectiveFrom: f.effectiveFrom,
+              ...(f.parentId ? { parentId: f.parentId } : {}),
             }),
           )
         }
       >
-        {t('common.create')}
-      </button>
+        <SelectField
+          form={form}
+          name="entity"
+          label={t('common.legal_entity')}
+          options={ent.options}
+        />
+        <SelectField
+          form={form}
+          name="kind"
+          label={t('tenant.kind')}
+          options={['DEPARTMENT', 'TEAM']}
+        />
+        <TextField form={form} name="code" label={t('common.code')} />
+        <TextField form={form} name="name" label={t('common.name')} />
+        <TextField form={form} name="parentId" label={t('orgadmin.newparentid')} />
+        <TextField form={form} name="effectiveFrom" type="date" label={t('common.effectivefrom')} />
+        <button type="submit" disabled={act.busy}>
+          {t('common.create')}
+        </button>
+      </Form>
       {act.note}
     </Section>
   );

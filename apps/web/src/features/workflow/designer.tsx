@@ -206,9 +206,7 @@ export function WorkflowDesigner() {
           <textarea rows={4} value={simCtx} onChange={(e) => setSimCtx(e.target.value)} />
         </label>
         <label className="field">
-          <span>
-            decisions (JSON array of {'{'}nodeId?, decision: APPROVE|REJECT{'}'})
-          </span>
+          <span>{t('workflowdesigner.decisions_json')}</span>
           <textarea
             rows={3}
             value={simDecisions}

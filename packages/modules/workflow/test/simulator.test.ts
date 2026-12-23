@@ -7,7 +7,7 @@ import {
   type ConditionEvaluator,
 } from '../public/index.js';
 
-const real = new SandboxedConditionEvaluator();
+const real = new SandboxedConditionEvaluator({ now: () => 0 }); // deterministic clock (PERF-R0-02)
 const approval = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   type: 'approval',
