@@ -532,3 +532,6 @@ Committed `5e4b78a` (all R0 completion work) and pushed `r0-consolidated-release
 
 ## CKPT-R0-WEB-MIGRATION-DONE-1 (2026-12-23)
 Web console migrated to the LLD §12 stack in phases P0..P6 (plan: WEB_STACK_MIGRATION_PLAN.md; decisions D-52..D-57). New: Playwright E2E suite apps/web/e2e (8 specs, 31 tests incl. axe EN/HI/dark), packages/ui, forms/schemas, router, Zustand store, features/* layout. Locally verified: E2E 31/31, build 20/20, typecheck 37/37, unit 36/36, integration 34/34, ci-policy 30/30, lint-policy 66/66, feature-matrix 19/19, lint/format clean, gitleaks and Semgrep clean. CI on the pushed head not yet read at the time of writing. Residuals: GAP-R0-WEB-02, CONF-R0-WEB-01.
+
+## CKPT-R0-WEB-RESIDUALS-1 (2026-12-23)
+PERF-R0-02 fixed by an injectable evaluator clock (D-59). GAP-R0-WEB-02 mostly closed: remaining admin forms on RHF+Zod, `useAction` on TanStack `useMutation`, English leaks moved to catalogs (D-58); QA-tenant retention and SPA-fallback decisions recorded (D-60). Locally verified (lint, format, typecheck, unit, build, Playwright 31/31); CI unverified. Open: CONF-R0-WEB-01 (owner), E2E CI job, workflow integration tests not re-run.

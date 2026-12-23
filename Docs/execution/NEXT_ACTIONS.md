@@ -2,6 +2,9 @@
 
 ## Next exact action
 
+AUTHORITATIVE (2026-12-23, CKPT-R0-WEB-RESIDUALS-1): PERF-R0-02 fixed with an injectable clock (D-59) and GAP-R0-WEB-02 mostly closed (D-58); locally verified (lint, format, typecheck 37/37, `test:unit` 36/36, web build, Playwright 31/31). CI on the pushed head is UNVERIFIED. Next (single): read the CI result on the pushed head; if green, owner decision on authorizing R1 engineering (release gate not passed; soak/AWS/IdP vendor are backlog). Open for the owner: CONF-R0-WEB-01 (DTO schemas into frozen contracts, ADR process).
+
+(Superseded by CKPT-R0-WEB-RESIDUALS-1:)
 AUTHORITATIVE (2026-12-23, CKPT-R0-WEB-MIGRATION-DONE-1): web console migrated to the LLD §12 stack and verified locally (Playwright 31/31 on the real dev stack plus all root gates, gitleaks and Semgrep clean); pushed. CI on `35b18ca`: Security green, Quality red only from the pre-existing time-budget flake PERF-R0-02 (workflow condition-evaluator). Next: fix/re-run that, confirm CI green, then owner decision on authorizing R1 engineering (release gate not passed). Optional first: GAP-R0-WEB-02 (remaining plain forms, i18n leaks, SPA fallback note) and an E2E/axe CI job.
 
 (Superseded by CKPT-R0-WEB-MIGRATION-DONE-1:)

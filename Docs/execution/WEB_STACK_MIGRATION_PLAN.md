@@ -32,3 +32,5 @@ restarted by Vite itself when `tools/dev/vite.dev.config.mjs` changes (no proces
 | P6 | `557d113` | E2E 31/31, typecheck, lint, build |
 
 Deviations from the plan above (honest): P1 keeps `useAction` state-based (D-56); P4 migrated six create/save forms, not "about 20" (GAP-R0-WEB-02); P5 ships Button/Badge/Panel/cn and uses Badge and Panel in screens, Button variants are not yet used; the first E2E runs found test-side defects (rate limits, paged tenant list, accumulated data), all fixed in the specs, and two real defects in my new code (form error inside the label changed the accessible name; helper split across feature files).
+
+Follow-up 2026-12-23 (D-58): the forms and `useAction` deviations above were closed afterwards; see BLOCKERS GAP-R0-WEB-02.
