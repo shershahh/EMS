@@ -13,6 +13,9 @@
     "problem",
     "tenant-context",
     "tenant-tx",
+    "idempotency",
+    "envelope",
+    "enqueue",
     "test",
     "vitest.config.ts"
   ],

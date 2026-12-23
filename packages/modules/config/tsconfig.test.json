@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": [
+    "domain",
+    "application",
+    "ports",
+    "infrastructure",
+    "public",
+    "test",
+    "vitest.config.ts"
+  ],
+  "exclude": ["dist"]
+}

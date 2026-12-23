@@ -40,7 +40,10 @@ describe('LLD-R0-TEST-013 Gate 1 RLS scanner', () => {
   };
 
   /** Applies `sql` as migrator in a rolled-back transaction and returns what Gate 1 reports. */
-  const scanWith = (sql: string, controlAllowlist: string[] = []): Promise<Gate1Violation[]> =>
+  const scanWith = (
+    sql: string,
+    controlAllowlist: readonly string[] = loadControlAllowlist(),
+  ): Promise<Gate1Violation[]> =>
     withClient(c().url('migrator'), async (m) => {
       await m.query('BEGIN');
       try {
@@ -77,7 +80,7 @@ describe('LLD-R0-TEST-013 Gate 1 RLS scanner', () => {
       CREATE UNIQUE INDEX ON app.g1_child (tenant_id, country) WHERE country IS NOT NULL;
       ${partitioned}
       CREATE TABLE control.g1_tenant (id uuid PRIMARY KEY);`;
-    expect(await scanWith(sql, ['g1_tenant'])).toEqual([]);
+    expect(await scanWith(sql, [...loadControlAllowlist(), 'g1_tenant'])).toEqual([]);
   });
 
   it.each<[Gate1Code, string]>([
@@ -151,7 +154,9 @@ describe('LLD-R0-TEST-013 Gate 1 RLS scanner', () => {
   });
 
   it('reports an allowlisted control table that does not exist', async () => {
-    expect(codes(await scanWith('SELECT 1', ['g1_missing']))).toEqual(['control-allowlist-stale']);
+    expect(codes(await scanWith('SELECT 1', [...loadControlAllowlist(), 'g1_missing']))).toEqual([
+      'control-allowlist-stale',
+    ]);
   });
 
   it('names the offending object', async () => {

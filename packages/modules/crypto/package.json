@@ -1,0 +1,41 @@
+{
+  "name": "@ems/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS crypto module (R0 LLD §5.4.9 LLD-R0-DOM-009, slice S05). S05-C1: ESDK v2 envelope encryption under per-tenant KEK-A / KEK-B and the platform Class C key (encryptField / decryptField), AWS KMS adapter, tenant key inventory read through platform_ro. Blind indexes, PV-01/PV-02, JOB-018/019 and API-066 are not in this checkpoint (see Docs/execution/S05_CRYPTO_ELIGIBILITY.md).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@aws-crypto/client-node": "5.0.2",
+    "@aws-sdk/client-kms": "3.1186.0",
+    "@ems/kernel": "workspace:*",
+    "@opentelemetry/api": "1.10.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@opentelemetry/sdk-metrics": "3.1.2",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

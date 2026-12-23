@@ -14,6 +14,8 @@ import {
 
 import { createApp } from '../../src/app.js';
 import type { ReadinessCheck } from '../../src/health/readiness.js';
+import type { PlatformDeps } from '../../src/platform/platform-deps.js';
+import type { TenantApiDeps } from '../../src/platform/tenant-compose.js';
 
 export class CollectingReader extends MetricReader {
   protected async onShutdown(): Promise<void> {}
@@ -25,7 +27,12 @@ export interface Harness {
   readonly reader: CollectingReader;
   readonly telemetry: Telemetry;
   readonly lines: string[];
-  build(checks: readonly ReadinessCheck[], timeoutMs?: number): Promise<NestFastifyApplication>;
+  build(
+    checks: readonly ReadinessCheck[],
+    timeoutMs?: number,
+    platform?: PlatformDeps,
+    tenant?: TenantApiDeps,
+  ): Promise<NestFastifyApplication>;
   logRecords(): Record<string, unknown>[];
 }
 
@@ -50,12 +57,14 @@ export function createHarness(): Harness {
     reader,
     telemetry,
     lines,
-    build: (checks, timeoutMs = 500) =>
+    build: (checks, timeoutMs = 500, platform, tenant) =>
       createApp({
         logger,
         http: new HttpServerTelemetry('api'),
         readinessChecks: checks,
         readinessTimeoutMs: timeoutMs,
+        ...(platform ? { platform } : {}),
+        ...(tenant ? { tenant } : {}),
       }),
     logRecords: () => lines.map((line) => JSON.parse(line) as Record<string, unknown>),
   };

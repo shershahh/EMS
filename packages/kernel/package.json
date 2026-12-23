@@ -22,6 +22,7 @@
     "test:integration": "pnpm run generate && vitest run --project integration"
   },
   "dependencies": {
+    "@ems/contracts": "workspace:*",
     "@opentelemetry/api": "1.10.0"
   },
   "devDependencies": {

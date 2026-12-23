@@ -1,0 +1,20 @@
+{
+  "name": "@ems/dev-idp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS DEV-ONLY identity provider (OPEN-R0-02 deferred): OIDC code+PKCE for the tenant and platform realms plus an IdpManagement HTTP API, built on LocalIdentityProvider. NEVER for production; refuses to start when EMS_ENV/NODE_ENV is production.",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@ems/identity": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

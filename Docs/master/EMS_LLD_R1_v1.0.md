@@ -14,7 +14,7 @@
 |---|---|
 | Document | `Docs/master/EMS_LLD_R1_v1.0.md` |
 | Release | R1 — weeks 7–16 — Core HR, leave, basic attendance, tickets, billing and free tier [BP] §8.2, §8.3 p38 |
-| Version | 1.0 (draft) |
+| Version | 1.0 — APPROVED / FROZEN 2026-12-02 (metadata synced 2026-12-10; was "1.0 (draft)") |
 | Status | **APPROVED** — R1 design approved by the Architecture Owner (2026-12-02); snapshot **FC-R1-v1.0 FROZEN** with its provisional portions (§20). Implementation: BLOCKED until the R0 release gate (BLK-R1-01) |
 | Blueprint | EMS Master Blueprint v5.1 (59 pages), canonical, unmodified |
 | Prerequisite releases | R0 — APPROVED 2026-12-01, baseline `FC-R0-v1.0` FROZEN. R0 implementation is intentionally paused (Architecture Owner sequencing decision 2026-12-02: R1 LLD design before R0 S00 implementation). R1 *implementation* starts only after the R0 release gate passes [BP] §8.1 |

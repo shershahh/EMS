@@ -8,8 +8,10 @@ import {
 } from '@ems/observability';
 
 import { createApp } from './app.js';
-import { loadConfig } from './config.js';
+import { loadConfig, platformSettings, tenantSettings } from './config.js';
 import { PostgresReadinessCheck } from './health/postgres-readiness.js';
+import { composePlatform } from './platform/compose.js';
+import { composeTenantApi } from './platform/tenant-compose.js';
 
 const SERVICE = 'api';
 
@@ -25,11 +27,26 @@ async function main(): Promise<void> {
   const logger = createLogger({ service: SERVICE, env: config.EMS_ENV, level: config.LOG_LEVEL });
   const db = new PostgresReadinessCheck(config.DATABASE_URL, config.READINESS_TIMEOUT_MS, logger);
 
+  // All-or-nothing (see config.ts): either every platform variable is set and the platform-operator API
+  // is served, or none is and its routes are not registered. A partial set already failed in loadConfig.
+  const settings = platformSettings(config);
+  if (!settings)
+    logger.warn({}, 'platform-operator API not configured: /platform routes are not served');
+  const platform = settings ? composePlatform(settings, { logger }) : undefined;
+  // The tenant API shares the platform's pools, Redis, KMS/crypto and job producer (same all-or-nothing gate).
+  const tenantConfig = tenantSettings(config);
+  const tenant =
+    platform && tenantConfig
+      ? composeTenantApi(tenantConfig, platform.shared, platform.deps, { logger })
+      : undefined;
+
   const app = await createApp({
     logger,
     http: new HttpServerTelemetry(SERVICE),
     readinessChecks: [db],
     readinessTimeoutMs: config.READINESS_TIMEOUT_MS,
+    ...(platform ? { platform: platform.deps } : {}),
+    ...(tenant ? { tenant: tenant.deps } : {}),
   });
 
   let stopping = false;
@@ -38,6 +55,8 @@ async function main(): Promise<void> {
     stopping = true;
     logger.info({ signal }, 'shutting down');
     await app.close();
+    await tenant?.close();
+    await platform?.close();
     await db.close();
     await telemetry.shutdown();
   };

@@ -1,0 +1,47 @@
+{
+  "name": "@ems/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS worker deployable (R0 LLD \u00a74.3, \u00a79.2): BullMQ consumers and schedulers. S03/S04 slice: eventing relay JOB-001/002/003, cleanup JOB-004, DLQ monitor JOB-005, audit chain JOB-006/007, approval expiry.",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@aws-sdk/client-kms": "3.1186.0",
+    "@ems/audit": "workspace:*",
+    "@ems/authz": "workspace:*",
+    "@ems/config": "workspace:*",
+    "@ems/control-plane": "workspace:*",
+    "@ems/crypto": "workspace:*",
+    "@ems/eventing": "workspace:*",
+    "@ems/identity": "workspace:*",
+    "@ems/kernel": "workspace:*",
+    "@ems/notification": "workspace:*",
+    "@ems/observability": "workspace:*",
+    "@ems/org": "workspace:*",
+    "@ems/storage": "workspace:*",
+    "@ems/tenancy": "workspace:*",
+    "@ems/workflow": "workspace:*",
+    "ioredis": "6.1.1",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "3.1186.0",
+    "@ems/db": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

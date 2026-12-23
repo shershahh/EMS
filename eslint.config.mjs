@@ -31,6 +31,14 @@ const noDb = {
     'Architecture boundary: only backend code may depend on @ems/db (web and contracts must not).',
 };
 
+// S06-B2 implementation decision: dependency direction is control-plane -> config, never the reverse
+// (config owns entitlement domain logic; control-plane owns the write APIs, outbox and Redis mirrors).
+const noControlPlane = {
+  group: ['@ems/control-plane'],
+  message:
+    'Architecture boundary: @ems/config must not depend on @ems/control-plane (control-plane -> config only).',
+};
+
 // R0 LLD §4.4 [BP-CONSTRAINT] §1.1 p15: `PrismaClient` may be imported only in
 // packages/kernel/tenant-tx and packages/modules/*/infrastructure (through the TenantTx provider).
 const prismaClientAllowed = [
@@ -123,6 +131,17 @@ const ioInTenantTx = [
       'No dynamic import inside a TenantTx callback (R0 LLD §5.4.1 no-io-in-tenant-tx): load clients outside the transaction.',
   },
 ];
+// R0 LLD §9.2 / §15.3 lint row: "`queue.add` ban outside EnqueueService". BullMQ is the only way to add a
+// job, so importing it is confined to the eventing infrastructure (the publisher and worker factory, the
+// one place that mints and enqueues signed envelopes); everything else enqueues through that module.
+const bullmqBan = [
+  {
+    selector:
+      "ImportDeclaration[source.value='bullmq'], ImportExpression[source.value='bullmq'], CallExpression[callee.name='require'][arguments.0.value='bullmq']",
+    message:
+      'BullMQ may be imported only in packages/modules/eventing/infrastructure (R0 LLD §9.2: jobs are enqueued only by EnqueueService / the relay with a signed envelope). Use the eventing public API.',
+  },
+];
 // `no-restricted-imports` does not see require() or import(); these cover the same modules.
 const childProcessCalls = [
   {
@@ -145,7 +164,13 @@ export default defineConfig([
       // R0 LLD §15.3 lint row: `no-eval`; `no-implied-eval` covers string timers and Function-like eval.
       'no-eval': 'error',
       'no-implied-eval': 'error',
-      'no-restricted-syntax': ['error', ...rawUnsafe, ...modeBStatementNames, ...ioInTenantTx],
+      'no-restricted-syntax': [
+        'error',
+        ...rawUnsafe,
+        ...modeBStatementNames,
+        ...ioInTenantTx,
+        ...bullmqBan,
+      ],
     },
   },
 
@@ -171,16 +196,99 @@ export default defineConfig([
         ...childProcessCalls,
         ...modeBStatementNames,
         ...ioInTenantTx,
+        ...bullmqBan,
       ],
     },
   },
 
   // Boundaries
   { files: ['apps/web/**'], rules: restrict(noDb, noApps) },
+  { files: ['packages/ui/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/contracts/**'], rules: restrict(noDb, noApps) },
   { files: ['packages/db/**'], rules: restrict(noApps) },
   // S00-C10: observability is a leaf module (no database, no applications).
   { files: ['packages/modules/observability/**'], rules: restrict(noDb, noApps) },
+  // S02-C2a: control-plane module — no applications, no @ems/db in production code (it reads
+  // `control` through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/control-plane/**'],
+    ignores: ['packages/modules/control-plane/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/control-plane/test/**'], rules: restrict(noApps) },
+  // S05-C1: crypto module — same shape as control-plane (reads control.tenant_keys through a
+  // platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/crypto/**'],
+    ignores: ['packages/modules/crypto/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/crypto/test/**'], rules: restrict(noApps) },
+  // S07-C2a: identity module — token verification + the platform_ro operator directory; no @ems/db in
+  // production code and no applications; its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/identity/**'],
+    ignores: ['packages/modules/identity/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/identity/test/**'], rules: restrict(noApps) },
+  // S10-C2: storage module — same shape as crypto (reads control.tenant_storage_configs /
+  // storage_providers through a platform_ro pg pool); its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/storage/**'],
+    ignores: ['packages/modules/storage/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/storage/test/**'], rules: restrict(noApps) },
+  // S06-B1: config module — same shape as storage/crypto (reads ref.modules and
+  // control.tenant_entitlements through a platform_ro pg pool); its tests may use @ems/db fixtures.
+  {
+    files: ['packages/modules/config/**'],
+    ignores: ['packages/modules/config/test/**'],
+    rules: restrict(noDb, noApps, noControlPlane),
+  },
+  { files: ['packages/modules/config/test/**'], rules: restrict(noApps, noControlPlane) },
+  // S07-S09: authz and org modules — no @ems/db in production code, no applications; tests may use @ems/db fixtures.
+  {
+    files: ['packages/modules/authz/**', 'packages/modules/org/**'],
+    ignores: ['packages/modules/authz/test/**', 'packages/modules/org/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  {
+    files: ['packages/modules/authz/test/**', 'packages/modules/org/test/**'],
+    rules: restrict(noApps),
+  },
+  // S11-C2a: notification module — writes app.notifications only through the caller's TenantTx;
+  // no database package in production code; its tests may use the @ems/db migration fixtures.
+  {
+    files: ['packages/modules/notification/**'],
+    ignores: ['packages/modules/notification/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/notification/test/**'], rules: restrict(noApps) },
+  // S03-C2b: eventing module — the one place BullMQ is imported; PostgreSQL only through the caller's /
+  // its own TenantTx; its tests may use @ems/db fixtures.
+  {
+    files: ['packages/modules/eventing/**'],
+    ignores: ['packages/modules/eventing/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/eventing/test/**'], rules: restrict(noApps) },
+  {
+    files: ['packages/modules/eventing/infrastructure/**', 'packages/modules/eventing/test/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...rawUnsafe, ...modeBStatementNames, ...ioInTenantTx],
+    },
+  },
+  // S04-C2/C3: audit module — PostgreSQL only through the caller's / its own TenantTx or the platform tx port.
+  {
+    files: ['packages/modules/audit/**'],
+    ignores: ['packages/modules/audit/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/audit/test/**'], rules: restrict(noApps) },
+  // S12-C2a: workflow module — pure graph validator; no database package, no applications.
+  { files: ['packages/modules/workflow/**'], rules: restrict(noDb, noApps) },
   // S01-C3: the kernel is a leaf (no applications, no database package in production code).
   // tenant-tx is a PrismaClient-allowed location (R0 LLD §4.4); its tests may use @ems/db fixtures.
   {
@@ -193,6 +301,17 @@ export default defineConfig([
     ignores: ['packages/kernel/tenant-tx/test/**'],
     rules: restrictAllowingPrisma(noDb, noApps),
   },
+  // Tenancy module: owns the production PrismaClient composition (R0 LLD §4.4; infrastructure only).
+  {
+    files: ['packages/modules/tenancy/infrastructure/**'],
+    rules: restrictAllowingPrisma(noDb, noApps),
+  },
+  {
+    files: ['packages/modules/tenancy/**'],
+    ignores: ['packages/modules/tenancy/infrastructure/**', 'packages/modules/tenancy/test/**'],
+    rules: restrict(noDb, noApps),
+  },
+  { files: ['packages/modules/tenancy/test/**'], rules: restrict(noApps) },
   { files: ['packages/kernel/test/**'], rules: restrict(noApps) },
   { files: ['packages/kernel/tenant-tx/test/**'], rules: restrictAllowingPrisma(noApps) },
   // S00-C10: the api deployable. This block replaces the server-apps `no-restricted-imports`
@@ -223,7 +342,7 @@ export default defineConfig([
 
   // Web: browser + React hooks
   {
-    files: ['apps/web/src/**/*.{ts,tsx}'],
+    files: ['apps/web/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat['recommended-latest']],
   },

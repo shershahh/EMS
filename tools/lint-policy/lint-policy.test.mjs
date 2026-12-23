@@ -74,7 +74,7 @@ describe('PrismaClient import restriction (R0 LLD §4.4, §15.3)', () => {
   }
   for (const path of [
     'packages/kernel/tenant-tx/src/fixture.ts',
-    'packages/modules/org/infrastructure/fixture.ts',
+    'packages/modules/example/infrastructure/fixture.ts',
   ]) {
     it(`passes in allowed location ${path}`, () => passes(path, importIt));
   }
@@ -126,6 +126,26 @@ describe('S00-C10 workspace boundaries (apps/api, packages/modules/observability
       'packages/modules/observability/src/fixture.ts',
       "import { x } from '@ems/api';\n\nexport const y = x;\n",
       'no-restricted-imports',
+    ));
+});
+
+describe('S06-B2 dependency direction (control-plane -> config only)', () => {
+  it('config production code may not import control-plane', () =>
+    fails(
+      'packages/modules/config/src/fixture.ts',
+      "import { x } from '@ems/control-plane';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+  it('config tests may not import control-plane', () =>
+    fails(
+      'packages/modules/config/test/fixture.ts',
+      "import { x } from '@ems/control-plane';\n\nexport const y = x;\n",
+      'no-restricted-imports',
+    ));
+  it('control-plane may import config through its entry point', () =>
+    passes(
+      'packages/modules/control-plane/src/fixture.ts',
+      "import { x } from '@ems/config';\n\nexport const y = x;\n",
     ));
 });
 
@@ -189,20 +209,24 @@ describe('$queryRawUnsafe / $executeRawUnsafe (LLD-R0-SEC-006)', () => {
   ];
   for (const [label, code] of bad) {
     it(`fails on a ${label}`, () =>
-      fails('packages/modules/org/infrastructure/fixture.ts', decl + code, 'no-restricted-syntax'));
+      fails(
+        'packages/modules/example/infrastructure/fixture.ts',
+        decl + code,
+        'no-restricted-syntax',
+      ));
   }
   it('fails in api code too (scope block keeps the rule)', () =>
     fails('apps/api/src/fixture.ts', decl + bad[1][1], 'no-restricted-syntax'));
   it('passes with a constant literal', () =>
     passes(
-      'packages/modules/org/infrastructure/fixture.ts',
+      'packages/modules/example/infrastructure/fixture.ts',
       decl +
         "export const a = () => prisma.$queryRawUnsafe('SELECT 1');\n" +
         'export const b = () => prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = 1000`);\n',
     ));
   it('passes with the $queryRaw tagged template', () =>
     passes(
-      'packages/modules/org/infrastructure/fixture.ts',
+      'packages/modules/example/infrastructure/fixture.ts',
       decl +
         'export const q = (id: string) => prisma.$queryRaw`SELECT * FROM t WHERE id = ${id}`;\n',
     ));
@@ -213,7 +237,7 @@ describe('ADR-003 Mode A: no statementNameGenerator outside the spike (ERRATA-R0
     "declare const PrismaPg: new (o: object) => unknown;\n\nexport const a = new PrismaPg({ statementNameGenerator: () => 's1' });\n";
   for (const path of [
     'packages/kernel/tenant-tx/src/fixture.ts',
-    'packages/modules/identity/infrastructure/fixture.ts',
+    'packages/modules/example/infrastructure/fixture.ts',
     'apps/api/src/fixture.ts',
   ]) {
     it(`fails in ${path}`, () => fails(path, modeB, 'no-restricted-syntax'));
@@ -239,7 +263,7 @@ describe('S01-C3: PrismaClient from the generated client path (ADR-003 spike F-4
   for (const path of [
     'packages/kernel/tenant-tx/fixture.ts',
     'packages/kernel/tenant-tx/test/fixture.ts',
-    'packages/modules/identity/infrastructure/fixture.ts',
+    'packages/modules/example/infrastructure/fixture.ts',
   ])
     it(`passes in allowed location ${path}`, () => passes(path, generated));
   it('still allows type-only Prisma helpers from the generated path elsewhere', () =>
@@ -297,4 +321,34 @@ describe('S01-C3 kernel boundaries', () => {
       "export * from '@ems/api';\n",
       'no-restricted-imports',
     ));
+});
+
+describe('S03-C2b: BullMQ import confined to the eventing infrastructure (R0 LLD §9.2 / §15.3 `queue.add` ban)', () => {
+  const imp = "import { Queue } from 'bullmq';\nexport const q = (n: string) => new Queue(n);\n";
+  for (const path of [
+    'packages/modules/org/application/fixture.ts',
+    'packages/modules/notification/application/fixture.ts',
+    'packages/kernel/envelope/fixture.ts',
+    'apps/api/src/fixture.ts',
+    'packages/modules/eventing/application/fixture.ts',
+  ])
+    it(`fails in ${path}`, () => fails(path, imp, 'no-restricted-syntax'));
+  it('fails on dynamic import and require()', () => {
+    return Promise.all([
+      fails(
+        'packages/modules/org/application/fixture.ts',
+        "export const m = () => import('bullmq');\n",
+        'no-restricted-syntax',
+      ),
+      fails(
+        'apps/api/src/fixture.ts',
+        "declare const require: (m: string) => unknown;\nexport const m = require('bullmq');\n",
+        'no-restricted-syntax',
+      ),
+    ]);
+  });
+  it('passes in the eventing infrastructure and its tests', async () => {
+    await passes('packages/modules/eventing/infrastructure/fixture.ts', imp);
+    await passes('packages/modules/eventing/test/fixture.ts', imp);
+  });
 });

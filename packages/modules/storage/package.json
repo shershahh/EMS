@@ -1,0 +1,39 @@
+{
+  "name": "@ems/storage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EMS storage module (R0 LLD §5.4.10 LLD-R0-DOM-010, slice S10). S10-C2: IStorageProvider port ([BP] §3.4.2), S3-compatible adapter on @aws-sdk/client-s3 (CF-R2 / S3 ap-south-1 / MinIO), key layout, StorageRouterService.forTenant, capability probe runner. Upload pipeline, probe persistence, API-047..052/064/065 and JOB-010/015/021/025 are not in this checkpoint (see Docs/execution/EXECUTION_CHECKPOINT.md).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/public/index.d.ts",
+      "default": "./dist/public/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1186.0",
+    "@aws-sdk/lib-storage": "3.1186.0",
+    "@aws-sdk/s3-request-presigner": "3.1186.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@ems/db": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

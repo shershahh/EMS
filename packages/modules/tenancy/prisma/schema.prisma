@@ -1,0 +1,11 @@
+// Production Prisma schema of @ems/tenancy. The EMS schema is SQL-first (R0 LLD §6.4) and Prisma Migrate is
+// never used: all access is parameterised raw SQL inside TenantTx, so no model is mapped. The client exists
+// to provide the Mode A (ADR-003) driver-adapter transaction machinery.
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -1,0 +1,75 @@
+# EMS local development stack (no AWS account needed). Images are the ones the integration tests pin.
+# Start: docker compose -f tools/dev/docker-compose.dev.yml up -d --wait
+# Credentials below are throwaway, local-only, bound to 127.0.0.1.
+name: ems-dev
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ems-dev-superuser
+      POSTGRES_DB: ems
+    ports:
+      - '127.0.0.1:15433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d ems']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # R0 LLD §5.2 / BP §5.3: redis-queue noeviction, redis-control noeviction + persistence, redis-cache allkeys-lru.
+  redis-queue:
+    image: redis:7.4.7-alpine@sha256:02f2cc4882f8bf87c79a220ac958f58c700bdec0dfb9b9ea61b62fb0e8f1bfcf
+    command: ['redis-server', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis-control:
+    image: redis:7.4.7-alpine@sha256:02f2cc4882f8bf87c79a220ac958f58c700bdec0dfb9b9ea61b62fb0e8f1bfcf
+    command: ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6381:6379'
+    volumes:
+      - redis-control:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis-cache:
+    image: redis:7.4.7-alpine@sha256:02f2cc4882f8bf87c79a220ac958f58c700bdec0dfb9b9ea61b62fb0e8f1bfcf
+    command: ['redis-server', '--maxmemory', '256mb', '--maxmemory-policy', 'allkeys-lru']
+    ports:
+      - '127.0.0.1:6382:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # KMS + S3 (Object Lock). LocalStack community keeps state in memory: KMS keys (tenant KEKs) do NOT survive a
+  # container restart; keep it running, or re-provision tenants after a restart.
+  localstack:
+    image: localstack/localstack:4.9.2@sha256:59373b4a27dba3ec15c4db0b7455f0cb68c8a42300e2cbbe362b440f9a131697
+    environment:
+      SERVICES: kms,s3
+    ports:
+      - '127.0.0.1:4566:4566'
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://localhost:4566/_localstack/health']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:
+  redis-control:
