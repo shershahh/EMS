@@ -2,6 +2,9 @@
 
 ## Next exact action
 
+AUTHORITATIVE (2026-12-23, CKPT-R0-CI-FIXES-R1-PLAN-1): the owner asked to start R1; the plan is `Docs/execution/R1_EXECUTION_PLAN.md` (rev 2). Next (single): owner confirms the R0-gate exception wording and approves the plan, then run plan steps A0-A3 (branch from `origin/main`, update BLK-R1-01/CLAUDE.md release line/Master Index, CONF-R1-IMPL-01/02 via /ems-deviation, read-only R0-contract audit). No R1 product code before that. Also pending: read CI on `186e098` and commit the uncommitted infra and plan files (needs owner authorization).
+
+(Superseded by CKPT-R0-CI-FIXES-R1-PLAN-1:)
 AUTHORITATIVE (2026-12-23, CKPT-R0-GAPS-1): JOB-016/018, SCIM/authz/masking tests and alert rules are done and locally verified; CI on the new push is UNVERIFIED. Next (single): read the CI result; then owner decisions: GAP-R0-OBS-01 (metric emitters design), CONF-R0-WEB-01, and whether to authorize R1 (release gate not passed; staging/soak/AWS/IdP vendor are backlog).
 
 (Superseded by CKPT-R0-GAPS-1:)

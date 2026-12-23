@@ -539,3 +539,7 @@ PERF-R0-02 fixed by an injectable evaluator clock (D-59). GAP-R0-WEB-02 mostly c
 
 ## 2026-12-23 CKPT-R0-GAPS-1
 JOB-018, JOB-016, SCIM HTTP/authz property/masking tests, worker metrics, alert rules + promtool tests, runbook drafts. See EXECUTION_CHECKPOINT.md CKPT-R0-GAPS-1, D-61..D-64, GAP-R0-OBS-01, GAP-R0-TEST-04.
+
+
+## 2026-12-23 CKPT-R0-CI-FIXES-R1-PLAN-1
+CI flake fixes (kernel uuidv7 timeout, storage hook timeout; `038eca3`, `186e098`), R1 execution plan rev 2, Claude-infra hardening (hooks, skills, agents, CLAUDE.md). See EXECUTION_CHECKPOINT.md CKPT-R0-CI-FIXES-R1-PLAN-1.
