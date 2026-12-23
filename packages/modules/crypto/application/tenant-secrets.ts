@@ -72,6 +72,11 @@ export class TenantSecretKeys {
     return { mac: createHmac('sha256', secret).update(data).digest(), keyVersion: version };
   }
 
+  /** Version of the tenant's ACTIVE secret of `purpose` (same cache entry as `hmac`; fails closed when none). */
+  async activeVersion(tenantId: string, purpose: TenantSecretPurpose): Promise<number> {
+    return (await this.load(tenantId, purpose)).version;
+  }
+
   /**
    * PV-02 core: a fresh 32-byte secret wrapped under the class KEK. The caller (provisioning saga)
    * inserts the row `(tenant, purpose, version, kms_key_arn = wrapping KEK, wrapped_material)`.

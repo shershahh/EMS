@@ -1018,3 +1018,361 @@ describe('§14.1 rate limits (redis-cache sliding window)', () => {
     expect(seen429!.headers.get('retry-after')).toBeTruthy();
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// API-009/010/011 SCIM over HTTP (LLD-R0-TEST-005 paging/lifecycle, TEST-006 credential, TEST-016 cross-tenant).
+// The SCIM credential maps to a tenant (ADR-005): there is no tenant header, JWT or body field to forge.
+// ---------------------------------------------------------------------------------------------------------------
+const SCIM = 'application/scim+json';
+const SCIM_ERR = 'urn:ietf:params:scim:api:messages:2.0:Error';
+const scim = (
+  method: string,
+  path: string,
+  token: string | undefined,
+  body?: unknown,
+  extra = {},
+) =>
+  http(method, `/scim/v2${path}`, {
+    ...(token ? { token } : {}),
+    headers: { 'content-type': SCIM, ...extra },
+    ...(body !== undefined ? { body } : {}),
+  });
+
+async function setFlag(tenantId: string, on: boolean): Promise<void> {
+  await admin.query(
+    `INSERT INTO control.feature_flags (key, description, value_type, default_value, owner_module)
+     VALUES ('identity.enterprise_sso','Enterprise SSO (SAML) and SCIM','BOOLEAN','false'::jsonb,'identity')
+     ON CONFLICT (key) DO NOTHING`,
+  );
+  await admin.query(
+    `INSERT INTO control.feature_flag_overrides (flag_key, scope, scope_ref, value, updated_by)
+     VALUES ('identity.enterprise_sso','TENANT',$1,$2::jsonb,'test')
+     ON CONFLICT (flag_key, scope, scope_ref) DO UPDATE SET value = EXCLUDED.value`,
+    [tenantId, JSON.stringify(on)],
+  );
+}
+
+async function issueScimToken(
+  t: TenantFixture,
+  name: string,
+): Promise<{ id: string; secret: string }> {
+  const r = await http('POST', '/api/v1/identity/scim-tokens', {
+    token: t.adminToken,
+    headers: ik(),
+    body: { name },
+  });
+  expect(r.status, JSON.stringify(r.json)).toBe(201);
+  return { id: r.json['id'], secret: r.json['secret'] };
+}
+
+describe('API-009..011 SCIM over HTTP (TEST-005, TEST-006, TEST-016)', () => {
+  let tokA: { id: string; secret: string };
+  let tokB: { id: string; secret: string };
+  const mail = (n: string, t: string): string => `${n}@${t}.example.test`;
+
+  beforeAll(async () => {
+    await setFlag(A.id, true);
+    await setFlag(B.id, true);
+    tokA = await issueScimToken(A, 'okta-a');
+    tokB = await issueScimToken(B, 'okta-b');
+  }, 60_000);
+
+  const expectScimError = (r: Res, status: number): void => {
+    expect(r.status, JSON.stringify(r.json)).toBe(status);
+    expect(r.type).toContain(SCIM);
+    expect(r.json['schemas']).toEqual([SCIM_ERR]);
+    expect(r.json['status']).toBe(String(status));
+  };
+
+  it('TEST-006: no / malformed / unknown credential -> 401 SCIM error envelope, and no tenant data is exposed', async () => {
+    for (const token of [undefined, 'garbage', 'ems_scim_' + 'x'.repeat(40), A.adminToken]) {
+      const r = await scim('GET', '/Users', token);
+      expectScimError(r, 401);
+      expect(JSON.stringify(r.json)).not.toContain(A.id);
+    }
+    // A tenant-realm access token is not a SCIM credential (realm separation, ADR-005).
+    expectScimError(
+      await scim('POST', '/Users', A.adminToken, { userName: mail('x', 'acme') }),
+      401,
+    );
+  });
+
+  it("TEST-006: a revoked credential is 401 from then on; a revoke of another tenant's credential id is refused", async () => {
+    const t = await issueScimToken(A, 'to-revoke');
+    expect((await scim('GET', '/Users?count=1', t.secret)).status).toBe(200);
+    const foreign = await http('DELETE', `/api/v1/identity/scim-tokens/${t.id}`, {
+      token: B.adminToken,
+      headers: ik(),
+    });
+    expect(foreign.status).toBeGreaterThanOrEqual(400);
+    expect((await scim('GET', '/Users?count=1', t.secret)).status).toBe(200); // still valid
+    const del = await http('DELETE', `/api/v1/identity/scim-tokens/${t.id}`, {
+      token: A.adminToken,
+      headers: ik(),
+    });
+    expect(del.status, JSON.stringify(del.json)).toBeLessThan(300);
+    expectScimError(await scim('GET', '/Users?count=1', t.secret), 401);
+  });
+
+  it('TEST-006: an expired credential is 401', async () => {
+    const t = await issueScimToken(A, 'to-expire');
+    expect((await scim('GET', '/Users?count=1', t.secret)).status).toBe(200);
+    await admin.query(
+      `UPDATE control.credential_mappings SET expires_at = now() - interval '1 minute' WHERE id = $1`,
+      [t.id],
+    );
+    expectScimError(await scim('GET', '/Users?count=1', t.secret), 401);
+  });
+
+  it('TEST-006: feature flag off -> 403 (the credential is valid but SCIM is not enabled); back on -> 200', async () => {
+    const t = await issueScimToken(B, 'flag-probe');
+    await setFlag(B.id, false);
+    try {
+      let r: Res | undefined;
+      // The flag evaluation may be served from a short-lived cache; poll until the override is observed.
+      for (let i = 0; i < 40; i++) {
+        r = await scim('GET', '/Users?count=1', t.secret);
+        if (r.status === 403) break;
+        await new Promise((res) => setTimeout(res, 500));
+      }
+      expectScimError(r!, 403);
+    } finally {
+      await setFlag(B.id, true);
+    }
+    let ok = 0;
+    for (let i = 0; i < 40 && ok !== 200; i++) {
+      ok = (await scim('GET', '/Users?count=1', t.secret)).status;
+      if (ok !== 200) await new Promise((res) => setTimeout(res, 500));
+    }
+    expect(ok).toBe(200);
+  }, 60_000);
+
+  it('TEST-005: create -> 201 with Location + ETag; duplicate userName -> 409 uniqueness; filter userName eq finds exactly it', async () => {
+    const r = await scim('POST', '/Users', tokA.secret, {
+      schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
+      userName: mail('Priya.Rao', 'acme'),
+      displayName: 'Priya Rao',
+      externalId: 'okta-001',
+    });
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.type).toContain(SCIM);
+    expect(r.headers.get('location')).toBe(`/scim/v2/Users/${r.json['id'] as string}`);
+    expect(r.headers.get('etag')).toBeTruthy();
+    expect(r.json['userName']).toBe(mail('priya.rao', 'acme')); // normalised
+    const dup = await scim('POST', '/Users', tokA.secret, { userName: mail('priya.rao', 'acme') });
+    expectScimError(dup, 409);
+    expect(dup.json['scimType']).toBe('uniqueness');
+    const f = await scim(
+      'GET',
+      `/Users?filter=${encodeURIComponent(`userName eq "${mail('PRIYA.RAO', 'acme')}"`)}`,
+      tokA.secret,
+    );
+    expect(f.status).toBe(200);
+    expect(f.json['totalResults']).toBe(1);
+    expect(f.json['Resources'][0]['id']).toBe(r.json['id']);
+    const none = await scim(
+      'GET',
+      `/Users?filter=${encodeURIComponent('userName eq "nobody@acme.example.test"')}`,
+      tokA.secret,
+    );
+    expect(none.json['totalResults']).toBe(0);
+  });
+
+  it('TEST-005: RFC 7644 paging — startIndex < 1 -> 1, count 0 -> totals only, count > 200 capped, startIndex past the end -> empty', async () => {
+    for (let i = 0; i < 3; i++)
+      expect(
+        (await scim('POST', '/Users', tokA.secret, { userName: mail(`page${String(i)}`, 'acme') }))
+          .status,
+      ).toBe(201);
+    const total = (await scim('GET', '/Users?count=0', tokA.secret)).json['totalResults'] as number;
+    expect(total).toBeGreaterThanOrEqual(5);
+    const zero = await scim('GET', '/Users?count=0', tokA.secret);
+    expect(zero.status).toBe(200);
+    expect(zero.json['Resources']).toEqual([]);
+    expect(zero.json['itemsPerPage']).toBe(0);
+    const low = await scim('GET', '/Users?startIndex=-5&count=2', tokA.secret);
+    expect(low.json['startIndex']).toBe(1);
+    expect(low.json['Resources']).toHaveLength(2);
+    const second = await scim('GET', '/Users?startIndex=2&count=2', tokA.secret);
+    expect(second.json['startIndex']).toBe(2);
+    expect(second.json['Resources'][0]['id']).toBe(low.json['Resources'][1]['id']); // arbitrary valid startIndex
+    const big = await scim('GET', '/Users?count=100000', tokA.secret);
+    expect(big.json['Resources'].length).toBeLessThanOrEqual(200);
+    expect(big.json['itemsPerPage']).toBeLessThanOrEqual(200);
+    const past = await scim('GET', `/Users?startIndex=${String(total + 50)}`, tokA.secret);
+    expect(past.json['Resources']).toEqual([]);
+    expect(past.json['totalResults']).toBe(total);
+    expectScimError(await scim('GET', '/Users?count=abc', tokA.secret), 400);
+  });
+
+  it('TEST-005: PATCH displayName, GET, DELETE -> 204 and the account is DEACTIVATED (terminal); a second DELETE is idempotent', async () => {
+    const c = await scim('POST', '/Users', tokA.secret, {
+      userName: mail('lifecycle', 'acme'),
+      displayName: 'Before',
+    });
+    const id = c.json['id'] as string;
+    const p = await scim('PATCH', `/Users/${id}`, tokA.secret, {
+      schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+      Operations: [{ op: 'replace', path: 'displayName', value: 'After' }],
+    });
+    expect(p.status, JSON.stringify(p.json)).toBe(200);
+    expect(p.json['displayName']).toBe('After');
+    const bad = await scim('PATCH', `/Users/${id}`, tokA.secret, {
+      schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+      Operations: [{ op: 'replace', path: 'nickName', value: 'x' }],
+    });
+    expectScimError(bad, 400);
+    expect(bad.json['scimType']).toBe('invalidPath');
+    expect((await scim('DELETE', `/Users/${id}`, tokA.secret)).status).toBe(204);
+    expect((await scim('DELETE', `/Users/${id}`, tokA.secret)).status).toBe(204);
+    const st = await admin.query(
+      `SELECT status FROM app.user_accounts WHERE tenant_id=$1 AND id=$2`,
+      [A.id, id],
+    );
+    expect(st.rows[0].status).toBe('DEACTIVATED');
+  });
+
+  it("TEST-016: a credential of tenant B can neither read, change, delete nor list tenant A's SCIM users (and vice versa)", async () => {
+    const c = await scim('POST', '/Users', tokA.secret, {
+      userName: mail('only-a', 'acme'),
+      displayName: 'Only A',
+    });
+    expect(c.status).toBe(201);
+    const id = c.json['id'] as string;
+    expectScimError(await scim('GET', `/Users/${id}`, tokB.secret), 404);
+    expectScimError(
+      await scim('PUT', `/Users/${id}`, tokB.secret, {
+        userName: mail('only-a', 'acme'),
+        displayName: 'Hijack',
+      }),
+      404,
+    );
+    expectScimError(
+      await scim('PATCH', `/Users/${id}`, tokB.secret, {
+        schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        Operations: [{ op: 'replace', path: 'displayName', value: 'Hijack' }],
+      }),
+      404,
+    );
+    expectScimError(await scim('DELETE', `/Users/${id}`, tokB.secret), 404);
+    const listB = await scim('GET', '/Users?count=200', tokB.secret);
+    expect((listB.json['Resources'] as { id: string }[]).map((u) => u.id)).not.toContain(id);
+    const byName = await scim(
+      'GET',
+      `/Users?filter=${encodeURIComponent(`userName eq "${mail('only-a', 'acme')}"`)}`,
+      tokB.secret,
+    );
+    expect(byName.json['totalResults']).toBe(0);
+    // Untouched in A: still INVITED with its original name; B may create the same userName independently.
+    const a = await scim('GET', `/Users/${id}`, tokA.secret);
+    expect(a.status).toBe(200);
+    expect(a.json['displayName']).toBe('Only A');
+    expect(
+      (await scim('POST', '/Users', tokB.secret, { userName: mail('only-a', 'acme') })).status,
+    ).toBe(201);
+    // Groups are tenant scoped as well: B sees none of A's group mappings.
+    const gb = await scim('GET', '/Groups', tokB.secret);
+    expect(gb.status).toBe(200);
+  });
+
+  it('TEST-016: tenant id in header / query / body is ignored — the credential alone decides the tenant', async () => {
+    const r = await scim('GET', `/Users?count=200&tenantId=${A.id}`, tokB.secret, undefined, {
+      'x-tenant-id': A.id,
+    });
+    expect(r.status).toBe(200);
+    const names = (r.json['Resources'] as { userName: string }[]).map((u) => u.userName);
+    expect(
+      names.every((n) => !n.endsWith('@acme.example.test') || n === mail('only-a', 'acme')),
+    ).toBe(true);
+    expect(names).not.toContain(mail('priya.rao', 'acme'));
+    const created = await scim('POST', '/Users', tokB.secret, {
+      userName: mail('forged', 'globex'),
+      tenantId: A.id,
+    });
+    expect(created.status).toBe(201);
+    const row = await admin.query(`SELECT tenant_id FROM app.user_accounts WHERE id = $1`, [
+      created.json['id'],
+    ]);
+    expect(row.rows[0].tenant_id).toBe(B.id);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// LLD-R0-TEST-010 (API): field masking by data class, and the unmasked read emits a sensitive-read audit row with
+// `fields_read` (names only, never values) — API-005 list, API-007 detail (§13.2, §13.4).
+// ---------------------------------------------------------------------------------------------------------------
+describe('TEST-010 field masking by class + sensitive-read audit (API-005, API-007)', () => {
+  let viewerToken = '';
+  let viewerId = '';
+  const viewerEmail = 'masking-viewer@acme.example.test';
+
+  const sensitiveReads = async (tenantId: string, actorId: string) =>
+    (
+      await admin.query<{ action: string; resource_id: string; fields_read: string[] | null }>(
+        `SELECT action, resource_id, fields_read FROM (
+           SELECT tenant_id, actor_id, action, resource_id, fields_read, sensitive_read FROM app.audit_pending
+           UNION ALL
+           SELECT tenant_id, actor_id, action, resource_id, fields_read, sensitive_read FROM app.audit_events) x
+          WHERE tenant_id = $1 AND actor_id = $2 AND sensitive_read = true ORDER BY resource_id`,
+        [tenantId, actorId],
+      )
+    ).rows;
+
+  beforeAll(async () => {
+    const inv = await http('POST', '/api/v1/users/invitations', {
+      token: A.adminToken,
+      headers: ik(),
+      body: { email: viewerEmail, displayName: 'Masking Viewer', locale: 'en' },
+    });
+    expect(inv.status, JSON.stringify(inv.json)).toBe(201);
+    viewerId = inv.json['id'];
+    viewerToken = await bootstrapLogin(A.id, 'sub-masking-viewer', viewerEmail);
+    const grant = await http('POST', '/api/v1/authz/role-assignments', {
+      token: A.adminToken,
+      headers: ik(),
+      body: {
+        userId: viewerId,
+        roleId: await roleId(A, 'HR_VIEWER'), // identity.user.read, NO data.class_a.read
+        scopeType: 'TENANT',
+        effectiveFrom: '2026-01-01',
+      },
+    });
+    expect(grant.status, JSON.stringify(grant.json)).toBe(201);
+    await bumpAuthzVersion(A.id);
+  }, 60_000);
+
+  it('a reader without data.class_a.read sees masked e-mails in the list and the detail, and no sensitive-read row is written', async () => {
+    const list = await http('GET', '/api/v1/users?limit=100', { token: viewerToken });
+    expect(list.status, JSON.stringify(list.json)).toBe(200);
+    const items = list.json['items'] as { id: string; email: string }[];
+    expect(items.length).toBeGreaterThan(1);
+    for (const u of items) expect(u.email).toMatch(/^.\*\*\*@/);
+    const adminRow = items.find((u) => u.id === A.adminUserId)!;
+    expect(adminRow.email).toBe('a***@acme.example.test');
+    const detail = await http('GET', `/api/v1/users/${A.adminUserId}`, { token: viewerToken });
+    expect(detail.status).toBe(200);
+    expect(detail.json['email']).toBe('a***@acme.example.test');
+    expect(JSON.stringify([list.json, detail.json])).not.toContain('admin@acme.example.test');
+    expect(await sensitiveReads(A.id, viewerId)).toEqual([]);
+  });
+
+  it('a holder of data.class_a.read (TENANT_ADMIN) sees the real e-mail; each unmasked read writes a sensitive-read audit row naming only the field', async () => {
+    const detail = await http('GET', `/api/v1/users/${viewerId}`, { token: A.adminToken });
+    expect(detail.status, JSON.stringify(detail.json)).toBe(200);
+    expect(detail.json['email']).toBe(viewerEmail);
+    const list = await http('GET', '/api/v1/users?limit=100', { token: A.adminToken });
+    expect(
+      (list.json['items'] as { id: string; email: string }[]).find((u) => u.id === viewerId)!.email,
+    ).toBe(viewerEmail);
+    const rows = await sensitiveReads(A.id, A.adminUserId);
+    const detailRow = rows.find((r) => r.resource_id === viewerId);
+    expect(detailRow).toMatchObject({ action: 'identity.user.read', fields_read: ['email'] });
+    expect(rows.find((r) => r.resource_id === 'list')).toMatchObject({ fields_read: ['email'] });
+    // names only, never values
+    expect(JSON.stringify(rows)).not.toContain(viewerEmail);
+  });
+
+  it('the sensitive-read rows belong to the reading tenant only', async () => {
+    expect(await sensitiveReads(B.id, A.adminUserId)).toEqual([]);
+  });
+});

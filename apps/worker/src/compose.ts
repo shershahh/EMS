@@ -40,6 +40,7 @@ import {
   DR_REGION,
   KmsRequestTally,
   RedisKmsTelemetryStore,
+  TenantSecretBlindIndexer,
 } from '@ems/crypto';
 import { RedisControlStatusSubscriber } from '@ems/control-plane';
 import {
@@ -64,7 +65,14 @@ import { controlRelayTick, dlqMonitorTick, startLoop } from './jobs/platform-job
 import type { JobLike } from './jobs/ports.js';
 import { RELAY_TENANT_JOB, relaySchedulerTick, relayTenantHandler } from './jobs/relay-jobs.js';
 import { PROVISIONING_STEP_JOB, provisioningHandler } from './jobs/provisioning-jobs.js';
+import { createWorkerMetrics } from './metrics.js';
 import { buildCryptoWiring } from './crypto-wiring.js';
+import {
+  CONTROL_RECONCILE_EVERY_MS,
+  CONTROL_RECONCILE_JOB,
+  controlReconcileTick,
+} from './jobs/control/reconcile-job.js';
+import { HMAC_REINDEX_JOB, hmacReindexHandler } from './jobs/crypto/hmac-reindex-job.js';
 import { connectionFromUrl } from './redis-connection.js';
 import { buildModuleWiring } from './module-wiring.js';
 import { PlatformRoTenantLister } from './tenants.js';
@@ -216,6 +224,18 @@ export async function startWorker(
       }),
     }),
   );
+  // JOB-018 (operator-triggered): bring a tenant's HMAC-A blind indexes to the ACTIVE key version after a rotation.
+  handlers.set(
+    HMAC_REINDEX_JOB,
+    hmacReindexHandler({
+      keyring,
+      tenantTx,
+      crypto: cryptoWiring.crypto,
+      secrets: cryptoWiring.secrets,
+      blind: new TenantSecretBlindIndexer(cryptoWiring.secrets),
+      onResult: (r) => log.info({ ...r }, 'crypto.hmac.reindex done'),
+    }),
+  );
   // API-046 chain verification (tenant job on the platform queue); result state lives in redis-cache (shared with the API).
   handlers.set(
     AUDIT_VERIFY_JOB,
@@ -281,6 +301,7 @@ export async function startWorker(
     onDeadLetter: (d) => log.error({ ...d }, 'job dead-lettered'),
   });
 
+  const workerMetrics = createWorkerMetrics();
   const dlq = new BullMqDlqInspector(queueConn, QUEUES);
   const probeSub = config.KILLSWITCH_PROBE_TENANT_ID ? redisControl.duplicate() : undefined;
   probeSub?.on('error', () => undefined);
@@ -290,11 +311,13 @@ export async function startWorker(
           publisher: new RedisControlStatusStore(redisControl),
           subscriber: new RedisControlStatusSubscriber(probeSub),
           probeTenantId: config.KILLSWITCH_PROBE_TENANT_ID,
-          onSample: (smp) =>
+          onSample: (smp) => {
+            workerMetrics.recordKillSwitch(smp);
             log.info(
               { ...smp, statusVersion: String(smp.statusVersion) },
               'killswitch.propagation.ms',
-            ),
+            );
+          },
           onSloBreach: (i) => log.error(i, 'kill-switch SLO breach'),
         })
       : undefined;
@@ -402,6 +425,18 @@ export async function startWorker(
       onError,
       FIRST_RUN_DELAY_MS,
     ),
+    startLoop(
+      CONTROL_RECONCILE_JOB,
+      CONTROL_RECONCILE_EVERY_MS,
+      () =>
+        controlReconcileTick({
+          pool: platformRo,
+          enqueue,
+          onOrphans: (o) => log.error({ orphans: o }, 'tenants without routing or storage config'),
+        }),
+      onError,
+      FIRST_RUN_DELAY_MS,
+    ),
     ...(probe
       ? [
           startLoop(
@@ -422,7 +457,7 @@ export async function startWorker(
       () =>
         dlqMonitorTick({
           inspector: dlq,
-          onDepth: () => undefined,
+          onDepth: (queue, depth) => workerMetrics.setDlqDepth(queue, depth),
           onAlert: (queue, depth) => log.error({ queue, depth }, 'DLQ is not empty'),
         }),
       onError,
