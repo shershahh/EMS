@@ -160,12 +160,20 @@ describe('LLD-R0-TEST-068 + ADR-003 acceptance: TenantTx through PgBouncer (Mode
     await tenantTx(ctxFor(tA), (tx) => tx.$queryRaw`SELECT 1`);
     const leaks = await Promise.all(
       Array.from({ length: 200 }, () =>
-        h().prisma.$transaction(async (tx) => {
-          const r = await tx.$queryRaw<
-            Array<{ t: string | null; n: bigint }>
-          >`SELECT current_setting('app.current_tenant', true) AS t, (SELECT count(*) FROM app.kernel_probe) AS n`;
-          return r[0];
-        }),
+        h().prisma.$transaction(
+          async (tx) => {
+            const r = await tx.$queryRaw<
+              Array<{ t: string | null; n: bigint }>
+            >`SELECT current_setting('app.current_tenant', true) AS t, (SELECT count(*) FROM app.kernel_probe) AS n`;
+            return r[0];
+          },
+          // 200 concurrent starts queue behind the 20 pooled server connections; Prisma's default 2 s
+          // maxWait makes the LAST starts depend on host throughput (CI P2028 "Unable to start a
+          // transaction"). This test proves "no tenant context leaks across reused connections", not
+          // start latency (that is the 1 000-TenantTx test below, which tolerates start refusals), so
+          // the wait is widened; the 200 concurrent transactions and the leak assertion are unchanged.
+          { maxWait: 30_000, timeout: 30_000 },
+        ),
       ),
     );
     expect(leaks.filter((r) => (r?.t ?? '') !== '' || Number(r?.n) !== 0)).toEqual([]);
