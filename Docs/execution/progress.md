@@ -535,3 +535,7 @@ Web console migrated to the LLD §12 stack in phases P0..P6 (plan: WEB_STACK_MIG
 
 ## CKPT-R0-WEB-RESIDUALS-1 (2026-12-23)
 PERF-R0-02 fixed by an injectable evaluator clock (D-59). GAP-R0-WEB-02 mostly closed: remaining admin forms on RHF+Zod, `useAction` on TanStack `useMutation`, English leaks moved to catalogs (D-58); QA-tenant retention and SPA-fallback decisions recorded (D-60). Locally verified (lint, format, typecheck, unit, build, Playwright 31/31); CI unverified. Open: CONF-R0-WEB-01 (owner), E2E CI job, workflow integration tests not re-run.
+
+
+## 2026-12-23 CKPT-R0-GAPS-1
+JOB-018, JOB-016, SCIM HTTP/authz property/masking tests, worker metrics, alert rules + promtool tests, runbook drafts. See EXECUTION_CHECKPOINT.md CKPT-R0-GAPS-1, D-61..D-64, GAP-R0-OBS-01, GAP-R0-TEST-04.
