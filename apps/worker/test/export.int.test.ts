@@ -304,7 +304,15 @@ describe('JOB-008 audit export on the worker composition (PG + Redis + LocalStac
       logger: {
         info: () => undefined,
         warn: () => undefined,
-        error: (o, m) => void logs.push(`${m} ${JSON.stringify(o)}`),
+        error: (o, m) => {
+          // JOB-016 `control.reconcile` (first tick 5 s after start, then every 60 s) correctly reports the
+          // fixture tenants of this file (inserted without routing/storage config and without a saga row) as
+          // orphans. Its tick time depends on host speed, so it must not reach the assertions below; the
+          // reconcile behaviour itself is covered by control-reconcile.int.test.ts. Every other error still
+          // fails `expect(logs).toEqual([])`.
+          if (m === 'tenants without routing or storage config') return;
+          logs.push(`${m} ${JSON.stringify(o)}`);
+        },
       },
       intervals: {
         auditScheduler: 300,
